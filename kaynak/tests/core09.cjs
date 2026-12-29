@@ -21,7 +21,6 @@ new AsyncFunction(...Object.keys(args),body+`
 await Promise.all(Object.entries(DATA).map(async ([k,s])=>images[k]=await loadImage(Buffer.from(s.split(',')[1],'base64'))))
 makeGrids()
 assignHabitats()
-seedCamps()
 buildAtlas()
 resize()
 session=1

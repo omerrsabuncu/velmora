@@ -34,9 +34,14 @@ citizens.push(
   {kind:'person', t:23, x:8340, y:5260, w:218, name:'Parşömenci',action:'scrolls'}
 )
 const scenery = SCENE.forest.map(([t, x, y, w, f, v, zone]) => ({ kind: 'land', x, y, t, w, f, v, zone }))
-const spawn = spawnGroups.flatMap(([species, level, locs]) =>
-  locs.map(([x, y]) => ({ species, level, x, y })),
+// Slotlar camps.js içindedir: tek kişilik (4), parti (5) ve elit (1). Her slotta tek tür ve tek seviye bulunur.
+const spawn = CAMPS.flatMap((rows, z) =>
+  rows.flatMap(([kind, sort, level, spots], n) =>
+    spots.map(([x, y]) => ({ species: sort, level, x, y, zone: z, camp: z * 10 + n, pack: { parti: 2 }[kind] || 0, elite: kind === 'elit' })),
+  ),
 )
+for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 10 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
+const camps = [] // assignHabitats doldurur
 // A shared, 16-unit navigation lattice keeps both banks connected only at bridges.
 const grid = 16,
   nx = W / grid,

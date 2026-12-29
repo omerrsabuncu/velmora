@@ -38,52 +38,8 @@ function profile(r) {
 function rebirthDelay(m) {
   return (
     1000 *
-    (m.kind === 3 ? (m.species === 'alpha' ? 180 : 480) : m.elite ? 480 : m.pack ? 38 : 13 + 0.54 * m.level)
+    (m.kind === 3 ? (m.species === 'alpha' ? 180 : 480) : m.elite ? 480 : m.pack ? 20 : 13 + 0.54 * m.level)
   )
-}
-// Keep all legacy indices. Build two packs along walkable lanes and a separate elite.
-function seedCamps() {
-  for (let z = 1; z <= 10; z++) {
-    const center = areas[z],
-      local = spawn.filter((m) => m.zone === z && bestiary[m.species][1] !== 3)
-    const high = z === 10 ? 35 : areas[z + 1].low - 1
-    const spots = []
-    for (let ring of [540, 730, 960, 360, 1120])
-      for (let a = 0; a < 24; a++) {
-        const p = stepAt(center, (a * PI) / 12, ring)
-        if (zoneAt(p.x, p.y) !== z || !onFloor(null, p.x, p.y)) continue
-        const free = min(...spawn.filter((m) => m.zone === z).map((m) => dst(m, p)))
-        if (free < 154) continue
-        const room = []
-        for (let j = 0; j < 10; j++) {
-          const q = stepAt(p, (j * PI) / 5, 188)
-          if (zoneAt(q.x, q.y) === z && walkLine(p, q) && !local.some((m) => dst(m, q) < 123)) room.push(q)
-        }
-        if (room.length >= 4) spots.push({ p, room, score: min(free, 470) + room.length * 34 })
-      }
-    spots.sort((a, b) => b.score - a.score)
-    const used = []
-    for (let { p, room } of spots) {
-      if (used.some((q) => dst(p, q) < 545)) continue
-      const id = used.length,
-        count = id === 0 ? 3 : id === 1 ? 5 : 1
-      if (id === 2 && z < 3) break
-      const pack = [p]
-      for (let q of room) if (pack.length < count && pack.every((u) => dst(u, q) > 138)) pack.push(q)
-      if (pack.length !== count) continue
-      used.push(p)
-      for (let [j, q] of pack.entries())
-        spawn.push({
-          ...q,
-          zone: z,
-          species: habitats[z][(id + j) % 3][0],
-          level: id === 0 ? floor((center.low + high) / 2) : high,
-          pack: id + 1,
-          elite: id === 2,
-        })
-      if (used.length === 3) break
-    }
-  }
 }
 // Direct shots, free-aim projectiles, placed effects, or centered abilities.
 const aimMode=i=>spells[i].mode

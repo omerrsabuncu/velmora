@@ -518,7 +518,6 @@ async function init() {
   await Promise.all([document.fonts.load('15px Plex'), document.fonts.load('bold 15px Plex'), document.fonts.load('15px Plex', 'ğşİ'), document.fonts.load('bold 15px Plex', 'ğşİ'), document.fonts.load('15px Caps', 'aŞ')])
   makeGrids()
   assignHabitats()
-  seedCamps()
   buildAtlas()
   resize()
   createUI()

@@ -81,3 +81,10 @@
 - Gece: `gloomLayer` karanlığı, `pierce` ışıkları deler. `companyLights` diğer oyuncuların ışığıdır (son.js). Bulut gölgesi yalnız hızlı makinede çizilir.
 - Yol kenarı `terrain/bake.cjs` içindeki `roadGap` ve `cellAt` ile dağılır. Yürüme alanı değişmez.
 - Sırada (kullanıcı erteledi): kamerayı yaklaştırma, kuşanılan asa ve zırhın büyücüde görünmesi, ekonomi (35. seviye süresi, düşüş, parçalama, +8 ve üstü).
+
+## Yaratık slotları
+- Oyundaki yaratıklar `camps.js` içindedir (`terrain/camps.cjs` üretir, sayılar elle de değiştirilebilir). Bölge başına 3 tek kişilik slot (4 yaratık), 1 parti slotu (5) ve 3. bölgeden sonra 1 elit. Her slotta tek tür ve tek seviye vardır; yolların, köprülerin ve şehir kapılarının çevresi boştur. Toplam 180.
+- `camps` slot listesidir (`assignHabitats` doldurur). Haritada seçili bölgenin slotları seviyeleriyle görünür, tıklanınca oraya yol çizilir.
+- Doğma: tek kişilik 13 + 0,54 × seviye sn, parti 20 sn, elit ve son boss 480 sn, Kül Yele 180 sn.
+- Yaratık sırası (anahtar) herkeste aynı olmalıdır: slotlar değişince `pr` (son.js ve sunucu.js) artırılır. Şu an 3.
+- `world.js` içindeki spawnGroups yalnız zemin çizimi içindir; değiştirilirse ağaç ve taşların yeri kayar.

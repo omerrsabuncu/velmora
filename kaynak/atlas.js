@@ -5,6 +5,9 @@ function project96({x,y}){return pos(x*1536/W,y*1024/H)}
 function inverse96({x,y}){return pos(x*W/1536,y*H/1024)}
 const mapPlaces=PIN.map(([x,y],z)=>[x*1536/W,(z?y:5200)*1024/H,(z?y:5200)*1024/H+74])
 const levelLine=z=>z?'Sv. '+areas[z].desc.split(' ')[1]:'Güvenli bölge'
+// Haritada seçili bölgenin slotları ve öne çıkan tür
+let campZone=0,campFoe=null
+const campOf=(species,elite=false)=>camps.find(c=>c.species===species&&c.elite===elite)||camps.find(c=>c.species===species)
 function buildAtlas(){
   parchment.width=1536;parchment.height=1024
   const c=parchment.getContext('2d')
@@ -134,8 +137,16 @@ function chartPaint(){
     if(z)text(levelLine(z),x,baseline+27,23,'#ffedc3',182)
     if(z===4||z===10)text('♛',x+39,y-28,34,'#ffcf48')
   })
+  for(const v of camps)if(v.zone===campZone){
+    const p=project96(v),lit=v===landmark||(!v.elite&&!v.boss&&v.species===campFoe),color=v.boss?'#ffcf48':v.elite?'#d79bff':v.party?'#ff8a73':'#fff0cf'
+    c.save();c.translate(p.x,p.y)
+    c.shadowColor=v===landmark?'#ffaf19':'#000';c.shadowBlur=v===landmark?18:8
+    c.fillStyle=lit?'#4a2a12f2':'#17100bdd';c.strokeStyle=color;c.lineWidth=v===landmark?4:lit?3:2
+    c.beginPath();c.arc(0,0,v.party||v.boss?19:16,0,T);c.fill();c.stroke();c.restore()
+    text(v.boss?'♛':v.elite?'◆':String(v.level),p.x,p.y+7,v.boss||v.elite?20:19,color)
+  }
   for(const b of G.boxes){const p=project96(b);text('◆',p.x,p.y,18,'#ffd05c')}
-  if(landmark&&!areas.includes(landmark)){
+  if(landmark&&!areas.includes(landmark)&&!camps.includes(landmark)){
     const a=project96(itinerary?.at(-1)||landmark);text('⚑',a.x,a.y,42)
   }
   const {x,y}=project96(G)
@@ -154,6 +165,8 @@ function chartPaint(){
 function chartTarget(e){
   const r=$('mapcanvas').getBoundingClientRect()
   const x=(e.clientX-r.left)/r.width*1536,y=(e.clientY-r.top)/r.height*1024
+  const near=camps.filter(v=>v.zone===campZone).map(v=>{const p=project96(v);return [hypot(x-p.x,y-p.y),v]}).sort((a,b)=>a[0]-b[0])[0]
+  if(near&&near[0]<24)return near[1]
   let best=-1,score=Infinity
   mapPlaces.forEach(([a,b,t],j)=>{
     if(abs(x-a)<113&&y>b-53&&y<t+39){
@@ -172,8 +185,9 @@ function showMap(){
   function selectSite(dest,who){
     landmark=dest;rollover=null
     z=zoneAt(dest.x,dest.y)
-    species=who||habitats[z][0]?.[0]
-    elite=false
+    species=who||dest.species||habitats[z][0]?.[0]
+    elite=!!dest.elite
+    campZone=z;campFoe=species
     itinerary=preview96(dest)
     journal();chartPaint()
   }
@@ -191,8 +205,8 @@ function showMap(){
         return '<button '+pin+' class="'+(G.pin===id?'active':'')+'" aria-label="'+v.name+'" data-hint="item:'+id+'"><i>'+relic(id)+(G.pin===id?'<em>◆</em>':'')+'</i></button>'
       }).join('')
       const hasElite=spawn.some(m=>m.zone===z&&m.species===species&&m.elite)
-      body='<div class="foes96">'+row+'</div><div class="grade96">'+(hasElite?'<button data-j="elite" class="'+(elite?'active':'')+'">◆ '+(elite?'Bölgeye dön':'Elitin yerini göster')+'</button>':bestiary[species][1]===3?'♛ Boss':'◆')+'</div>'+
-        '<div class="gains96">Ganimet · '+ranks[regionGrade(z)]+'</div><div class="drops96">'+cards+'</div><small>Eşyayı incelemek için üzerine gel.<br>Takip etmek için ekipmana tıkla.</small>'
+      body='<div class="foes96">'+row+'</div><div class="grade96">'+(hasElite?'<button data-j="elite" class="'+(elite?'active':'')+'">◆ '+(elite?'Slota dön':'Elitin yerini göster')+'</button>':bestiary[species][1]===3?'♛ Boss':'◆')+'</div>'+
+        '<div class="gains96">Ganimet · '+ranks[regionGrade(z)]+'</div><div class="drops96">'+cards+'</div><small>Eşyayı incelemek için üzerine gel.<br>Takip etmek için ekipmana tıkla.<br>Daire içindeki sayı slotun seviyesidir; kırmızı parti, mor elit.</small>'
     }
     book.innerHTML='<header>'+areas[z].name+'</header><span>'+levelLine(z)+'</span>'+body+action('march','Yola çık　➤','march96')
   }
@@ -205,10 +219,10 @@ function showMap(){
     if(foe){species=foe;elite=false}
     if(j==='elite'){
       elite=!elite
-      landmark=elite?spawn.find(m=>m.zone===z&&m.species===species&&m.elite):areas[z]
+      landmark=campOf(species,elite)||areas[z]
       itinerary=preview96(landmark)
     }
-    if(foe){landmark=bestiary[foe][1]===3?spawn.find(m=>m.species===foe):areas[z];itinerary=preview96(landmark)}
+    if(foe){campFoe=foe;landmark=campOf(foe)||areas[z];itinerary=preview96(landmark)}
     if(pin){
       G.pin=G.pin===pin?null:pin
       G.pinHunt=G.pin?{species:items[pin].source,elite:false}:null
@@ -281,7 +295,7 @@ function showMap(){
   const pinElite=matched&&G.pinHunt.elite?spawn.find(m=>m.elite&&m.species===chosenFoe):null
   if(pinSource){
     const pinBoss=bestiary[pinSource][1]===3&&spawn.find(m=>m.species===pinSource)
-    selectSite(pinElite||pinBoss||areas[artIndex[pinSource].zone],pinSource)
+    selectSite(pinElite||pinBoss||campOf(pinSource)||areas[artIndex[pinSource].zone],pinSource)
     if(pinElite){elite=true;journal()}
     journal()
   }else if(path.length){

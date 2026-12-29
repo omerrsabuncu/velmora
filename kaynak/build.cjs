@@ -44,6 +44,7 @@ fs.writeFileSync(
     .replace('/*GAME*/', () =>
       [
         'world',
+        'camps',
         'areas',
         'magic',
         'catalog',

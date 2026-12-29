@@ -98,13 +98,17 @@ for (let [zone, list] of habitats.entries())
     ]
   }
 function assignHabitats() {
-  const counters = areas.map(() => 0)
+  camps.length = 0
   for (const p of spawn) {
-    let z = zoneAt(p.x, p.y)
-    if (z === 0) throw Error('Şehir içinde av noktası')
-    if (p.species !== 'emperor' && p.species !== 'alpha') p.species = habitats[z][counters[z]++ % 3][0]
-    p.zone = z
-    p.level = clamp(p.level, areas[z].low, z === 10 ? 35 : areas[z + 1].low - 1)
+    if (typeof p.species === 'number') p.species = habitats[p.zone][p.species][0]
+    if (zoneAt(p.x, p.y) !== p.zone) throw Error('Slot bölge dışında: ' + p.zone)
+    let c = camps.find((v) => v.camp === p.camp)
+    if (!c) camps.push((c = { camp: p.camp, zone: p.zone, species: p.species, level: p.level, elite: p.elite, party: p.pack === 2, boss: bestiary[p.species][1] === 3, x: 0, y: 0, n: 0 }))
+    c.x += p.x; c.y += p.y; c.n++
+  }
+  for (const c of camps) {
+    c.x = round(c.x / c.n); c.y = round(c.y / c.n)
+    c.name = bestiary[c.species][0] + ' · Sv. ' + c.level + (c.boss ? ' · Boss' : c.elite ? ' · Elit' : ' · ' + c.n + ' yaratık' + (c.party ? ' · Parti' : ''))
   }
 }
 function flightHeight(gait) {

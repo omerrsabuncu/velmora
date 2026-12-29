@@ -44,7 +44,7 @@ for(const branch of [1,2,3])for(const group of [1,3,5]){
   const attacks=[...chapters[branch],0,1,2].filter(i=>learnable(i)&&spells[i].f&&i!==37).sort((a,b)=>spells[b].f-spells[a].f)
   attacks.push(5)
   goTo(areas[10])
-  const pack=group===3?1:group===5?2:0
+  const pack=group===5?2:0
   const locals=monsters.filter(m=>m.zone===10&&!m.elite&&m.kind!==3&&(m.pack||0)===pack)
   assert(locals.length>=group)
   let t=0
