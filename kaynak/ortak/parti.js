@@ -340,4 +340,4 @@ socialStyle.textContent = `#hud #ortak{pointer-events:none}#hud #ortak .olag{whi
 #hud #panels.ksosyal{left:50%;top:46%}#hud .kdostlar{width:520px;padding-bottom:18px}#hud .kisiekle{display:flex;gap:8px;margin:6px 0 4px}#hud .kisiekle input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #4a392c;background:#0b0807;color:#f0e4cb;font:500 16px Plex,serif}#hud .kisiekle input:focus-visible{outline:1px solid #c99a55}
 #hud #panels .kdostlar h3{margin:13px 0 5px;font:400 18px Caps,serif;color:#dccaa6;text-align:left}#hud .kdost{max-height:270px;overflow:auto}#hud .kisi{display:flex;align-items:center;gap:8px;min-height:42px;padding:2px 4px 2px 10px;border-bottom:1px solid #2b1f18}#hud .kisi b{flex:1;font-weight:500;color:#efe3c8}#hud .kisi small{font-size:14px;color:#a99a83}#hud .kisi.kapali b{color:#8d8171}#hud .kbos{padding:8px 10px;color:#a99a83;font-size:15px}#hud .kparti>.btn{margin-top:8px}`
 document.head.append(socialStyle)
-connectNet()
+if (!window.VELMORA_DENEME) connectNet()

@@ -88,3 +88,7 @@
 - Doğma: tek kişilik 13 + 0,54 × seviye sn, parti 20 sn, elit ve son boss 480 sn, Kül Yele 180 sn.
 - Yaratık sırası (anahtar) herkeste aynı olmalıdır: slotlar değişince `pr` (son.js ve sunucu.js) artırılır. Şu an 3.
 - `world.js` içindeki spawnGroups yalnız zemin çizimi içindir; değiştirilirse ağaç ve taşların yeri kayar.
+
+## Deneme alanı
+- `ortak/deneme.js` yalnız `window.VELMORA_DENEME` varken çalışır. Sunucu programındaki "Deneme alanı" düğmesi oyunu geçici bir dosyaya yazıp ayrı pencerede açar (sunucu-ana.js, `deneme`). Sunucuya bağlanmaz, kayıt tutmaz.
+- Kullanıcı büyüleri "kalsın / kalksın" diye işaretleyip listeyi kopyalayabilir. Büyü sadeleştirme (17 → 11 aktif büyü) önerildi, kullanıcı denedikten sonra karar verecek; ondan önce büyü çıkarma.

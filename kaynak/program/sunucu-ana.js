@@ -112,6 +112,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('bilgi', info)
   ipcMain.handle('engelle', (_, k) => { core.engelle(String(k)); push() })
   ipcMain.handle('sifirla', async (_, k) => core.sifirla(String(k)))
+  // Deneme alanı: oyunun aynısı, sunucuya bağlanmadan ve kayıt tutmadan ayrı pencerede açılır.
+  let test = null
+  ipcMain.handle('deneme', () => {
+    if (test && !test.isDestroyed()) { test.show(); test.focus(); return '' }
+    try {
+      const html = depo.oyun(surum), at = html.indexOf('<script>'), file = path.join(app.getPath('userData'), 'deneme.html')
+      if (at < 0) throw Error('oyun dosyası beklenenden farklı')
+      fs.writeFileSync(file, Buffer.concat([html.subarray(0, at), Buffer.from('<script>window.VELMORA_DENEME=1;window.VELMORA_NO=' + surum.no + '</script>'), html.subarray(at)]))
+      test = new BrowserWindow({ width: 1440, height: 860, minWidth: 900, minHeight: 600, backgroundColor: '#0b0908', title: 'Velmora · Deneme alanı', icon, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } })
+      test.maximize()
+      test.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      test.webContents.on('will-prevent-unload', (e) => e.preventDefault())
+      test.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') { test.setFullScreen(!test.isFullScreen()); e.preventDefault() } })
+      test.on('closed', () => { test = null })
+      test.loadFile(file)
+      return ''
+    } catch (e) { return 'Deneme alanı açılamadı: ' + e.message }
+  })
   ipcMain.handle('klasor', () => shell.openPath(saves))
   ipcMain.handle('oto', (_, on) => { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on, args: ['--gizli'] }); push() })
   ipcMain.handle('denetle', () => { depo.durum.sabit = 0; depo.durum.yasak = []; depo.yaz(); return denetle(true) })
