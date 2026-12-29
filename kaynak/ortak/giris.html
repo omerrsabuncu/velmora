@@ -27,8 +27,9 @@ label.tik{display:flex;align-items:center;gap:9px;margin:-4px 0 14px;cursor:poin
 <p id="no"></p></main><script>(()=>{'use strict'
 const $=(i)=>document.getElementById(i),A=window.VELMORA,DOTS='••••••••';let token='',tokenName='',creating=false,net=null,old=''
 const err=(s)=>{$('hata').textContent=s||''}
-const show=(d)=>{const n=$('durum');if(!n)return;n.textContent=d.n||'Sunucuya bağlanılıyor…';n.className='alt '+(d.d==='acik'?'acik':d.d==='ara'?'':'sorun');const bad=!['acik','ara'].includes(d.d);$('yine').hidden=!bad;if(bad)$('ayar').hidden=false}
-A.durum(show);A.surum().then((n)=>{$('no').textContent='Sürüm '+n;window.VELMORA_NO=n})
+const show=(d)=>{const n=$('durum');if(!n)return;n.textContent=d.n||'Sunucuya bağlanılıyor…';n.className='alt '+(d.d==='acik'?'acik':d.d==='ara'?'':'sorun');const bad=!['acik','ara'].includes(d.d);$('yine').hidden=!bad;if(bad)$('ayar').hidden=false;if(d.d==='acik')label()}
+A.durum(show);const label=()=>A.surum().then((n)=>{window.VELMORA_NO=n;const e=$('no');if(e)e.textContent='Sürüm '+n})
+label()
 const tab=(n)=>{creating=n;err();$('sGir').setAttribute('aria-selected',!n);$('sYeni').setAttribute('aria-selected',n);$('tekrarK').hidden=!n;$('sifreY').textContent=n?'Şifre (en az 6 karakter)':'Şifre';$('gir').textContent=n?'Hesabı aç':'Oyuna gir';if(n&&$('sifre').value===DOTS)$('sifre').value=''}
 $('sGir').onclick=()=>tab(false);$('sYeni').onclick=()=>tab(true)
 A.bilgi().then((b)=>{show(b.durum);$('ad').value=b.ad;$('adres').value=b.adres;if(b.adres)$('ayar').hidden=false;token=b.anahtar;tokenName=b.ad;if(token)$('sifre').value=DOTS;if(!b.ad)tab(true);(b.ad?$('gir'):$('ad')).focus()})
@@ -50,7 +51,7 @@ $('dosya').onclick=()=>$('sec').click()
 $('sec').onchange=async()=>{const f=$('sec').files[0];$('sec').value='';if(!f)return
   try{const t=await f.text(),o=JSON.parse(t);if(f.size>600000||!Number.isInteger(o.level)||!Array.isArray(o.bag))throw 0;old=t;$('eskiMetin').textContent=o.level+'. seviye karakter seçildi. Şimdi oyuna gir.'}catch{err('Bu dosya bir Velmora karakteri değil.')}}
 async function load(){err();$('yukle').hidden=false
-  try{const r=await fetch('/oyun',{headers:{'X-Oturum':net.sid}});if(!r.ok)throw 0;const html=await r.text();if(html.length<1e6)throw 0
+  try{const r=await fetch('/oyun',{headers:{'X-Oturum':net.sid}});if(!r.ok)throw 0;const html=await r.text();await label();if(html.length<1e6)throw 0
     window.VELMORA_NET=net;document.open();document.write(html);document.close()
   }catch{$('yukle').hidden=true;$('giris').hidden=false;document.querySelector('.sekme').hidden=false;tab(false);err('Oyun açılamadı. Tekrar dene.')}}
 })()</script></body></html>
