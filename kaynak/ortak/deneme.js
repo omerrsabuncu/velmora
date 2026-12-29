@@ -23,11 +23,15 @@ if (window.VELMORA_DENEME) (() => {
     return out
   }
   function dummies() {
-    monsters = layout().map(([x, y], k) => {
-      const m = monster({ species: S.mob, x: spot.x + x, y: spot.y + y, level: S.mobLevel, zone: G.zone, elite: S.elite, pack: 0 }, k)
+    // Haritanın gerçek yaratıkları da yerindedir; yalnız kuklaların durduğu yer boş kalır.
+    const world = spawn.map(monster)
+    for (const m of world) if (dst(m, { x: spot.x + 330, y: spot.y }) < 430) { m.dead = true; m.died = -99; G.resp[m.key] = Infinity }
+    const own = layout().map(([x, y], k) => {
+      const m = monster({ species: S.mob, x: spot.x + x, y: spot.y + y, level: S.mobLevel, zone: G.zone, elite: S.elite, pack: 0 }, world.length + k)
       return Object.assign(m, { dead: false, d: 3, record: { species: S.mob, x: m.x, y: m.y, level: S.mobLevel, zone: G.zone, elite: S.elite, pack: 0 }, slows: [] })
     })
-    target = monsters[0]; poke = null; effects = []; due = []
+    monsters = [...world, ...own]
+    target = own[0]; poke = null; effects = []; due = []
   }
   function arena() {
     const c = camps.find((v) => v.zone === S.zone && !v.elite && !v.boss)
@@ -91,13 +95,15 @@ if (window.VELMORA_DENEME) (() => {
   hurt = (m, amount, c, source = -1) => {
     if (m.dead) return
     const h = m.hp
-    if (S.immortal) m.hp = 1e9
+    const keep = S.immortal && m.record // yalnız kuklalar ölümsüzdür
+    if (keep) m.hp = 1e9
     _hurtT(m, amount, c, source)
-    const v = (S.immortal ? 1e9 : h) - m.hp
-    if (S.immortal) { m.hp = h - v; if (m.hp <= 0) m.hp = m.maxhp }
+    const v = (keep ? 1e9 : h) - m.hp
+    if (keep) { m.hp = h - v; if (m.hp <= 0) m.hp = m.maxhp }
     count(m, v, source)
   }
   think = (m, dt) => {
+    if (!m.record) return _thinkT(m, dt)
     if (m.dead) {
       if (now - m.died > 2.4) { Object.assign(m, monster(m.record, m.key), { dead: false, died: null, slows: [], record: m.record, d: 3 }); effect('ring', m, '#ab8a5b', 0.5, 54) }
       return
@@ -122,7 +128,7 @@ if (window.VELMORA_DENEME) (() => {
   function use(i) {
     const s = spells[i]
     if (s.passive) return toast('Pasif: kendiliğinden çalışır. Dalı seçince açılır.')
-    let m = target && !target.dead ? target : monsters.find((q) => !q.dead)
+    let m = target && !target.dead ? target : monsters.filter((q) => !q.dead).sort((a, b) => dst(G, a) - dst(G, b))[0]
     if (!m) return
     target = m; cast = null; locks = 0; voltage = null; intention = null; stopPath()
     if (!back) back = { x: G.x, y: G.y }
@@ -222,12 +228,13 @@ if (window.VELMORA_DENEME) (() => {
         row('Ekipman', ...pickOne([[-1, 'Yok'], [0, 'Low'], [1, 'Middle'], [2, 'High']], S.gear, (v) => set('gear', v))),
         row('Artı', ...range(0, 10, S.plus, (v) => set('plus', v))),
         row('Kural', flag('all', 'Bütün büyüler açık', build), flag('free', 'Beklemesiz'), flag('mana', 'Sınırsız mana'), flag('tough', 'Ölümsüzüm')),
-        node('', 'Hedefler', 'h4'),
+        node('', 'Kuklalar', 'h4'), node('', 'Buradakiler yanındaki kuklalar içindir. Haritadaki yaratıklar kendi yerlerinde; yürüyerek veya haritadan git.', 'p'),
         row('Tür', choose(habitats.flat().map(([id, name]) => [id, name]), S.mob, (v) => set('mob', v))),
         row('Seviye', ...range(1, 35, S.mobLevel, (v) => set('mobLevel', v))),
         row('Sayı', ...pickOne([[1, '1'], [3, '3'], [5, '5'], [8, '8']], S.count, (v) => set('count', v))),
         row('Dizilim', ...pickOne([['toplu', 'Toplu'], ['geniş', 'Dağınık'], ['sıra', 'Sıra']], S.shape, (v) => set('shape', v))),
         row('Davranış', ...pickOne([[false, 'Dursun'], [true, 'Saldırsın']], S.real, (v) => set('real', v))),
+        row('', btn('Kuklalara dön', false, () => { stopPath(); target = null; enter(S.zone, spot.x, spot.y); dummies() })),
         row('Can', flag('immortal', 'Ölmesin', build), flag('elite', 'Elit', build)),
         node('', 'Görüntü', 'h4'),
         row('Yer', choose(areas.map((a, z) => [z, a.name]).slice(1), S.zone, (v) => set('zone', +v))),

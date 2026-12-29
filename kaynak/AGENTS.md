@@ -90,7 +90,7 @@
 - `world.js` içindeki spawnGroups yalnız zemin çizimi içindir; değiştirilirse ağaç ve taşların yeri kayar.
 
 ## Deneme alanı
-- `ortak/deneme.js` yalnız `window.VELMORA_DENEME` varken çalışır. Sunucu programındaki "Deneme alanı" düğmesi oyunu geçici bir dosyaya yazıp ayrı pencerede açar (sunucu-ana.js, `deneme`). Sunucuya bağlanmaz, kayıt tutmaz.
+- `ortak/deneme.js` yalnız `window.VELMORA_DENEME` varken çalışır.  Haritadaki gerçek yaratıklar yerindedir; kuklalar (`m.record` taşıyanlar) onların ardına eklenir, "Ölmesin" yalnız kuklalar içindir. Sunucu programındaki "Deneme alanı" düğmesi oyunu geçici bir dosyaya yazıp ayrı pencerede açar (sunucu-ana.js, `deneme`). Sunucuya bağlanmaz, kayıt tutmaz.
 - Kullanıcı büyüleri "kalsın / kalksın" diye işaretleyip listeyi kopyalayabilir. Büyü sadeleştirme (17 → 11 aktif büyü) önerildi, kullanıcı denedikten sonra karar verecek; ondan önce büyü çıkarma.
 
 ## Batık Mezarlık (11. bölge), zindan kapısı ve anahtar
