@@ -176,6 +176,7 @@ function drawWorld() {
     }
   }
   for (let m of monsters) {
+    if (raging(m)) { ellipse(m.x, m.y, 66 + 5 * sin(t * 9), 36, '#ff3b2ac0', false, 3); ellipse(m.x, m.y, 62, 34, '#ff2a1a2a', true) }
     if (m.guard > now && !m.dead) ellipse(m.x, m.y, 77, 43, '#fbe28a', false, 3)
     if (m.pending?.heavy) {
       let o = m.pending,
@@ -482,7 +483,7 @@ function drawSpell(z) {
 function drawLabels() {
   labels = []
   let u = (ui * sizeUnit.text * G.opts.text) / 100
-  for (let o of citizens) {
+  for (let o of [...citizens, gate]) {
     let p = screenPoint(o),
       x = p.x,
       y = p.y + 16 * u

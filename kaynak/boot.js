@@ -164,7 +164,7 @@ function hitTest(x, y) {
     tag?.o ||
     box ||
     alive[0] ||
-    citizens.find((o) => abs(p.x - o.x) < o.w * 0.46 && abs((p.y - o.y)*camera.pitch + o.w * 0.45) < o.w * 0.49)
+    [...citizens, gate].find((o) => abs(p.x - o.x) < o.w * 0.46 && abs((p.y - o.y)*camera.pitch + o.w * 0.45) < o.w * 0.49)
   )
 }
 document.addEventListener('pointerdown', soundStart)

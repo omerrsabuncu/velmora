@@ -62,10 +62,12 @@ for(const [id,name,slot,grade,source,art,req,bonus] of [...catalog,...retired]){
 // Her av bölgesinin tek malzemesi vardır. Bölgedeki bütün yaratıklar aynısını düşürür.
 const matterNames=['Nehir İncisi','Altın Başak','Ay İpeği','Kül Postu','Ham Kehribar','Sis Nilüferi','Kırık Arma','Kırağı Kristali','Lav Camı','Kızıl Sancak Parçası']
 const matters=matterNames.map((_,j)=>'mat_'+(j+1))
-const matterOf=species=>'mat_'+artIndex[species].zone
+const matterOf=species=>'mat_'+lootZone(artIndex[species].zone)
 for(const [j,id] of matters.entries())
   items[id]={...item(matterNames[j],0,hideValue[j+1],areas[j+1].name+' malzemesi. Potçu’ya satılır.'),matter:j}
 const isMatter=id=>matters.includes(id)
+// Anahtar çantada durmaz (G.keys sayısıdır): satılmaz, atılmaz, verilmez. Bu satır yalnız çizim ve açıklama içindir.
+items.cryptKey={...item('Mezarlık Anahtarı',0,0,'Batık Mezarlık bekçilerinden düşer (%3, en geç 80 yaratıkta bir). Zindan kapısını bir kez açar. Verilemez, satılamaz.'),grade:2,key:true}
 function meets(v,s=G){
   return v.slot>=0 && s.level>=v.level &&
     (!v.req.length || v.req.some(([a,b])=>s.base[3]>=a && s.base[4]>=b))
@@ -130,6 +132,8 @@ function fresh() {
     x: HOME.x,
     y: HOME.y,
     d: 3,
+    keys: 0, // Batık Mezarlık anahtarı
+    keyLuck: 0, // son anahtardan beri kesilen bekçi
     kills: [0, 0, 0, 0],
     visited: areas.map((a, i) => i === 0),
     clock: 1030,
@@ -155,11 +159,11 @@ function valid(s) {
   const point = v => number(v.x,W) && number(v.y,H)
   const list = (v,n) => Array.isArray(v) && v.length===n
   const stack = v => itemStack(v) && (isPot(v.id)||scrolls.includes(v.id)||isMatter(v.id)||items[v.id].slot>=0) && v.n<=999
-  const box = b => b && b.kind==='box' && nat(b.zone,10) && point(b) &&
+  const box = b => b && b.kind==='box' && nat(b.zone,PIN.length-1) && point(b) &&
     nat(b.id) && nat(b.until,1e14) && Array.isArray(b.goods) && b.goods.length>0 && b.goods.length<=6 && b.goods.every(itemStack)
   const cfg=s?.opts
   return !!(s && s.version===14 && (s.wlock===undefined||list(s.wlock,12)) && (s.pinHunt==null||(typeof s.pinHunt.elite==='boolean'&&typeof s.pinHunt.species==='string'&&Object.hasOwn(bestiary,s.pinHunt.species))) && list(s.quickPot,2) && s.quickPot.every((id,k)=>isPot(id)&&items[id].kind===['hp','mp'][k]) && Array.isArray(s.reserve)&&s.reserve.length<=76&&s.reserve.every(v=>itemStack(v)&&(isPot(v.id)||isMatter(v.id))) && (s.pin===null || catalog.some(([id])=>s.pin===id)) && cfg && point(s) && nat(s.level,35) && s.level &&
-    nat(s.d,7) && nat(s.zone,10) && ['hp','mp','clock'].every(k=>number(s[k])) &&
+    nat(s.d,7) && nat(s.zone,PIN.length-1) && nat(s.keys??0,99) && nat(s.keyLuck??0,80) && ['hp','mp','clock'].every(k=>number(s[k])) &&
     ['gold','points','balance','dropId','xp'].every(k=>nat(s[k])) &&
     (s.level===35?s.xp===0:s.xp<levelCost(s.level)) &&
     ['silent','done','finalBoss'].every(k=>typeof s[k]==='boolean') &&
@@ -198,8 +202,11 @@ function upgradeState(s) {
 }
 function migrate(s){
   const old=placeState(legacyState(s))
-  const next=old?.version===12 ? mergeState(old) : old
-  return next?.version===13 ? singleBranch(next) : next
+  let next=old?.version===12 ? mergeState(old) : old
+  if(next?.version===13)next=singleBranch(next)
+  // Sonradan eklenen bölge (Batık Mezarlık) eski kayıtta yoktur.
+  if(Array.isArray(next?.visited))while(next.visited.length<areas.length)next.visited.push(false)
+  return next
 }
 // V12 → V13: av kesesi çantaya, sekiz sayfa 22 yuvaya, dal puanları ana dala taşınır. Sürüm değiştiği için bir kez çalışır.
 function mergeState(s){

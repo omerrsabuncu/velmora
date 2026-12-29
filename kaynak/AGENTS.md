@@ -92,3 +92,12 @@
 ## Deneme alanı
 - `ortak/deneme.js` yalnız `window.VELMORA_DENEME` varken çalışır. Sunucu programındaki "Deneme alanı" düğmesi oyunu geçici bir dosyaya yazıp ayrı pencerede açar (sunucu-ana.js, `deneme`). Sunucuya bağlanmaz, kayıt tutmaz.
 - Kullanıcı büyüleri "kalsın / kalksın" diye işaretleyip listeyi kopyalayabilir. Büyü sadeleştirme (17 → 11 aktif büyü) önerildi, kullanıcı denedikten sonra karar verecek; ondan önce büyü çıkarma.
+
+## Batık Mezarlık (11. bölge), zindan kapısı ve anahtar
+- Yerler `world.js` içindeki `CRYPT`'tedir (ada, su, kapı önü, patikalar, iskeleler). `zoneAt` önce mezarlığa bakar, eski bölge hesabı `baseZone`'dur. `bake.cjs` mezarlığı bilmez; zemin ve eşyaları `terrain/crypt.cjs` ekler.
+- `bake.cjs` yeniden çalıştırılırsa çıktıları `terrain/source/valley7-taban.webp`, `overview-taban.webp`, `scene-taban.json` olarak kopyala, sonra `node terrain/crypt.cjs` çalıştır.
+- Bekçiler `areas.js` içindeki `GUARDS` listesidir ve `spawn` sonuna eklenir (eski anahtarlar kaymaz). Çizimleri hazır karelerdir, rengi `ground.js` `SKINS` verir (`artIndex.skin` 13–15).
+- `warden` koşar, `stomp` ile sersemletir (`stunned`, 1,1 sn; ardından 3,5 sn bağışıklık). `fury` canı %35 altında `raging`. İkisi üç vuruşta bir kanatır. `wyrm` zehirler, ateş atar; 2–3 kişiliktir, 240 sn'de doğar.
+- Anahtar çantada durmaz: `G.keys` (en çok 99) ve `G.keyLuck`. `keyRoll` her hak sahibinde ayrı çalışır: %3, en geç 80. bekçide kesin. Takas eklenirse anahtar dışarıda kalmalı.
+- Kapı `gate` (`areas.js`), penceresi `gateWindow` (`windows.js`). Zindanın içi henüz yok; kullanıcı onayı beklenir (1–4 kişi, 3 oda, ara boss, son boss önerildi).
+- Mezarlık ganimeti Kara Surlar ile ortaktır (`lootZone`). `pr: 4`.

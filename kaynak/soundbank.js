@@ -189,7 +189,7 @@ function creatureFX(m, event) {
 let footSide = 0
 function surface(zone, road) {
   if (zone === 8) return 'snow'
-  if (zone === 6) return 'marsh'
+  if (zone === 6 || zone === 11) return 'marsh'
   if (zone === 9) return 'ash'
   if (!zone || road || zone === 7 || zone === 10) return 'stone'
   return ['stone', 'grass', 'grass', 'leaves', 'grit', 'grit', 'marsh', 'stone', 'snow', 'ash', 'stone'][
@@ -242,7 +242,7 @@ function mixRegion() {
   const ctx = audioCtx,
     t = ctx.currentTime,
     zone = G.zone,
-    buffer = sounds['region' + zone]
+    buffer = sounds['region' + (zone === 11 ? 7 : zone)]
   airBus.gain.setTargetAtTime(G.silent || document.hidden ? 0 : G.opts.wind * 0.008, t, 0.048)
   if (!buffer) return
   if (regionVoice?.zone !== zone) {

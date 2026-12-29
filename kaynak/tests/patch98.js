@@ -15,7 +15,7 @@ const prices=[1000,2000,3000,5000,9000,14000,20000,28000,38000,50000]
 for(const [z,list] of habitats.entries())for(const [species] of list){
   const m={species,elite:false},seen=new Set()
   for(let n=0;n<400;n++)for(const e of [false,true])for(const o of lootFor({...m,elite:e&&!!eliteDrops[species]}))if(isMatter(o.id))seen.add(o.id)
-  assert.deepEqual([...seen],['mat_'+z]);assert.equal(priceFor('mat_'+z),prices[z-1])
+  assert.deepEqual([...seen],['mat_'+lootZone(z)]);assert.equal(priceFor('mat_'+lootZone(z)),prices[lootZone(z)-1])
 }
 console.log('10 regions, normal, elite and boss give the same material')
 // Eski kayıt
@@ -62,7 +62,7 @@ console.log('Shops: one step, cancel, poor and full bag never charge')
 {
   const where={}
   for(const table of [fieldDrops,eliteDrops])for(const [sp,pool] of Object.entries(table)){
-    const z=artIndex[sp].zone
+    const z=lootZone(artIndex[sp].zone)
     for(const id in pool){(where[id]??=new Set()).add(z);assert(items[id].grade<=regionGrade(z)+(sp==='alpha'?1:0),id)}
     assert(Object.keys(pool).length<=7)
   }
@@ -103,7 +103,7 @@ console.log('Shops: one step, cancel, poor and full bag never charge')
 }
 for(let z=1;z<=10;z++){
   const list=regionLoot(z),all=new Set(habitats[z].flatMap(([s])=>[...Object.keys(fieldDrops[s]),...Object.keys(eliteDrops[s]||{})]))
-  assert.equal(new Set(list).size,list.length);for(const id of all)assert(list.includes(id));assert(list.includes('mat_'+z))
+  assert.equal(new Set(list).size,list.length);for(const id of all)assert(list.includes(id));assert(list.includes('mat_'+lootZone(z)))
 }
 console.log('Region loot list is complete and has no repeats')
 {

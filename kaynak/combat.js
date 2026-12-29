@@ -8,6 +8,10 @@ function profile(r) {
     boss = bestiary[r.species][1] === 3
   const tier = boss
     ? 'boss'
+    : r.species === 'wyrm'
+      ? 'wyrm'
+    : r.species === 'warden' || r.species === 'fury'
+      ? 'guard'
     : r.elite
       ? 'elite'
       : roles.weak.includes(r.species)
@@ -17,11 +21,11 @@ function profile(r) {
           : 'normal'
   const budget = 26 + 5.2*l + .009*l*l
   const factor = l<5?[0,3.9,5.1,6.3,7.5][l]:9.55+.49*l
-  const mult = { weak: .76, normal: 1, heavy: 1.33, elite: 2.65, boss: r.species === 'alpha' ? 6.6 : 14 }[
+  const mult = { weak: .76, normal: 1, heavy: 1.33, elite: 2.65, guard: 1.9, wyrm: 11, boss: r.species === 'alpha' ? 6.6 : 14 }[
     tier
   ]
-  const armor = { weak: 0, normal: 3, heavy: 8, elite: 10, boss: 12 }[tier] + l * 0.33
-  const attack = (10 + 2.34 * l) * { weak: 0.84, normal: 1, heavy: 1.18, elite: 1.32, boss: 1.32 }[tier]
+  const armor = { weak: 0, normal: 3, heavy: 8, elite: 10, guard: 9, wyrm: 12, boss: 12 }[tier] + l * 0.33
+  const attack = (10 + 2.34 * l) * { weak: 0.84, normal: 1, heavy: 1.18, elite: 1.32, guard: 1, wyrm: 1.42, boss: 1.32 }[tier]
   return {
     tier,
     armor,
@@ -38,7 +42,7 @@ function profile(r) {
 function rebirthDelay(m) {
   return (
     1000 *
-    (m.kind === 3 ? (m.species === 'alpha' ? 180 : 480) : m.elite ? 480 : m.pack ? 20 : 13 + 0.54 * m.level)
+    (m.kind === 3 ? (m.species === 'alpha' ? 180 : 480) : m.species === 'wyrm' ? 240 : m.elite ? 480 : m.pack ? 20 : 13 + 0.54 * m.level)
   )
 }
 // Direct shots, free-aim projectiles, placed effects, or centered abilities.
@@ -47,7 +51,8 @@ const manualAim=i=>['line','ground','cone','wall','blink'].includes(aimMode(i))
 const aimTitle=i=>({line:'Çizgi',ground:'Zemin',blink:'Nokta',unit:'Hedef',self:'Kendin',cone:'Koni',wall:'Duvar'})[aimMode(i)]
 let aiming = null,
   webUntil = 0,
-  venom = null
+  venom = null,
+  stunned = 0 // oyuncu sersemledi
 function cursorGround() {
   if (!lastMouse) return null
   return worldPoint(lastMouse.x, lastMouse.y)
@@ -139,6 +144,17 @@ const patterns = {
   lancer: 'rush',
   eye: 'bolt',
   emperor: 'flame',
+  warden: 'stomp',
+  fury: 'stomp',
+  wyrm: 'flame',
+}
+// Öfkeli Bekçi canı azalınca hızlanır ve daha sert vurur. Durum candan hesaplanır, her ekranda aynıdır.
+const raging = (m) => m.species === 'fury' && !m.dead && m.hp < m.maxhp * 0.35
+// Bekçinin her üçüncü vuruşu kanatır, ejderin ısırığı zehirler.
+function wound(m) {
+  if (gameOver) return
+  if (m.species === 'wyrm') venom = { source: m, next: now + 1, ticks: 3 }
+  else if ((m.species === 'warden' || m.species === 'fury') && m.swings % 3 === 0) venom = { source: m, next: now + 1, ticks: 4, kan: true }
 }
 function tactic(m, d) {
   if (!m.active || m.root>now || m.cool > now || m.specialAt > now || m.pending) return false
@@ -154,6 +170,9 @@ function tactic(m, d) {
       ][m.phase][m.castCount % (m.phase ? 3 : 2)]
     else type = m.castCount % 2 ? 'leap' : 'slam'
   }
+  // Zincirli Bekçi uzaktakinin üstüne koşar, yakındakini yere vurup sersemletir.
+  if (m.species === 'warden' && d > 170) type = 'rush'
+  if (m.species === 'wyrm' && m.castCount % 3 === 2) type = 'slam'
   if (type === 'guard') {
     if (d > 360) return false
     m.guard = now + 1.65
@@ -173,15 +192,15 @@ function tactic(m, d) {
     return true
   }
   const rush = type === 'rush' || type === 'leap',
-    slam = type === 'slam'
+    slam = type === 'slam' || type === 'stomp'
   if (d > (slam ? (boss ? 340 : 198) : rush ? 445 : 536) || (rush && d < 155)) return false
   const p = slam ? m : G
-  const radius = (slam ? 204 : type === 'leap' ? 92 : type === 'bolt' ? 102 : 141) * (boss ? 1.32 : 1)
+  const radius = (slam ? 204 : type === 'leap' ? 92 : type === 'bolt' ? 102 : 141) * (boss ? 1.32 : m.species === 'wyrm' ? 1.25 : 1)
   const duration = (boss ? 1.22 : rush ? 0.68 : 0.91) - m.phase * 0.1
   m.pending = { x: p.x, y: p.y, radius, heavy: true, duration, end: now + duration, type }
   m.castCount++
   m.cool = now + duration + 0.75
-  m.specialAt = now + (boss ? 4.8 - m.phase * 0.64 : m.elite ? 4.7 : 7.6)
+  m.specialAt = now + (boss ? 4.8 - m.phase * 0.64 : m.elite ? 4.7 : m.tier === 'guard' ? 6 : 7.6)
   m.d = dir(ang(m, p === m ? G : p))
   if (boss) tone('warn')
   return true
@@ -199,8 +218,13 @@ function resolveSpecial(m, p) {
   effect('quake', p, c, 0.48, p.radius)
   burst(p, c, 17, 180, 29)
   if (dst(G, p) > p.radius) return
-  hitPlayer(m.attack * (m.kind === 3 ? 2 : chill || poison ? 0.82 : 1.42), m)
+  hitPlayer(m.attack * (m.kind === 3 ? 2 : m.species === 'wyrm' ? 1.9 : raging(m) ? 1.8 : chill || poison ? 0.82 : 1.42), m)
   if (chill) webUntil = now + (p.type === 'web' ? 2.2 : 1.6)
+  if (p.type === 'stomp' && !gameOver && now > stunned + 3.5) { // art arda sersemletme yok
+    stunned = now + 1.1
+    stopPath()
+    floating(G, 'Sersemledin', '#ffe27a', 150)
+  }
   if (poison) venom = { source: m, next: now + 1, ticks: 3 }
   if (p.type === 'drain') m.hp = min(m.maxhp, m.hp + m.attack * 1.45)
 }

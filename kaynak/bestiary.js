@@ -53,12 +53,18 @@ const habitats = [
     ['eye', 'Mühür Gözü', 'spirit', 2, 1],
     ['emperor', 'Kızıl Hükümdar', 'blade', 3, 1.68],
   ],
+  // Batık Mezarlık. Son iki sayı: hazır çizim karesi ve üstüne gelen renk (ground.js, SKINS).
+  [
+    ['wyrm', 'Mezar Ejderi', 'heavy', 1, 1.62, 20, 13],
+    ['warden', 'Zincirli Bekçi', 'heavy', 1, 1.36, 28, 14],
+    ['fury', 'Öfkeli Bekçi', 'blade', 0, 1.36, 19, 15],
+  ],
 ]
 const bestiary = {},
   artIndex = {}
 let atlasCount = 0
 for (let [zone, list] of habitats.entries())
-  for (let [species, name, gait, kind, size] of list) {
+  for (let [species, name, gait, kind, size, art, skin] of list) {
     const boss = kind === 3,
       weight = gait === 'heavy' ? 1.27 : kind === 1 ? 1.18 : kind === 2 ? 1.08 : 1,
       speed = {
@@ -71,7 +77,7 @@ for (let [zone, list] of habitats.entries())
         coil: 121,
         spirit: 138,
       }[gait]
-    artIndex[species] = { frame: atlasCount++, gait, zone }
+    artIndex[species] = { frame: art ?? atlasCount++, gait, zone, skin: skin || 0 }
     bestiary[species] = [
       name,
       kind,
@@ -82,7 +88,7 @@ for (let [zone, list] of habitats.entries())
         ? zone === 4
           ? 370
           : 1600
-        : round(([0, 30, 49, 69, 91, 114, 143, 180, 213, 255, 282][zone] * weight) / 1.085),
+        : round(([0, 30, 49, 69, 91, 114, 143, 180, 213, 255, 282, 320][zone] * weight) / 1.085),
       boss ? (zone === 4 ? 168 : 199) : round(77 + size * 41 + (gait === 'blade' ? 17 : 0)),
       null,
       boss
@@ -94,6 +100,9 @@ for (let [zone, list] of habitats.entries())
             eye: '#ef5358',
             scorpion: '#ff6823',
             salamander: '#ff5323',
+            wyrm: '#7dff9a',
+            warden: '#5fd8ff',
+            fury: '#ff5a4a',
           }[species],
     ]
   }
@@ -159,8 +168,7 @@ function walkFrame(frame, n, z) {
     const c = tile.getContext('2d', { willReadFrequently: true })
     c.drawImage(sheet, n * size, (frame % 8) * size, size, size, 0, 0, size, size)
     const d = c.getImageData(0, 0, size, size)
-    settlePixels(d.data, size, size, soilOf(z), { reach: 0, tint: 0.05, light: 1 })
-    standOut(d.data, size, size, z)
+    dressBeast(d.data, size, z)
     c.putImageData(d, 0, 0)
     const g = ((walkPad[frame] || 0) * size) / (248 + 2 * (walkPad[frame] || 0))
     s = { tile: toTexture(tile), mask: maskOf('w' + frame + '.' + n, tile, [g, g, size - 2 * g, size - 2 * g], 80), key }
@@ -206,7 +214,8 @@ function contactFrame(source, id, mode) {
   return contactFrames.get(key)
 }
 function drawCreature(m, x, y) {
-  let { frame, gait } = artIndex[m.species],
+  let { frame, gait, skin } = artIndex[m.species],
+    hue = skin || G.zone,
     a = ang(m, G),
     sz = m.size,
     dirX = cos((m.d * PI) / 4),
@@ -279,10 +288,10 @@ function drawCreature(m, x, y) {
   m.face = face
   m.striking = action
   const u = 138 * sz,
-    sy = beastBase(frame, action, G.zone, gait) + (!ghost ? fall * 0.14 : 0)
+    sy = beastBase(frame, action, hue, gait) + (!ghost ? fall * 0.14 : 0)
   // Vuruş ve düşüş pozu dışında yürüyüş karesi; durunca hafif nefes.
-  const pose = !action && raw !== null ? walkFrame(frame, floor(beat * WALK) % WALK, G.zone) : null,
-    still = pose || beastFrame(frame, action, G.zone),
+  const pose = !action && raw !== null ? walkFrame(frame, floor(beat * WALK) % WALK, hue) : null,
+    still = pose || beastFrame(frame, action, hue),
     g = pose ? ((walkPad[frame] || 0) * u) / 248 : 0,
     breath = pose || m.dead || frozen ? 1 : 1 + 0.011 * sin(phase)
   m.shade = pose?.mask || null
@@ -296,7 +305,7 @@ function drawCreature(m, x, y) {
   // Buzla ölen ve taş, kemik, kabuk gibi kırılgan olanlar parçalanır; ateşle ölen kömürleşir.
   const how = m.dead ? endOf(m, gait, frame) : ''
   if (how === 'kir' || how === 'buz') {
-    const tile = how === 'buz' ? contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + G.zone), 3) : still.tile
+    const tile = how === 'buz' ? contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + hue), 3) : still.tile
     return shatter(tile, x, y - (1 - sy) * u, u, face, now - m.died, m, how)
   }
   ctx.save()
@@ -307,12 +316,12 @@ function drawCreature(m, x, y) {
   ctx.rotate(lean)
   ctx.translate(0, pivot)
   const mode = m.hurt > now ? (m.hurt - now > 0.04 ? 2 : 1) : m.freeze > now || m.slow > now ? 3 : 0
-  const tile = mode ? contactFrame(still.tile, pose ? 'w' + pose.key : 's' + ((frame * 2 + Number(action)) * 16 + G.zone), mode) : still.tile
+  const tile = mode ? contactFrame(still.tile, pose ? 'w' + pose.key : 's' + ((frame * 2 + Number(action)) * 16 + hue), mode) : still.tile
   ctx.drawImage(tile, -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
   if (how === 'yan') {
     const age = now - m.died
     ctx.globalAlpha *= clamp(age * 2.6, 0, 0.92)
-    ctx.drawImage(contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + G.zone), 4), -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
+    ctx.drawImage(contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + hue), 4), -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
   }
   ctx.restore()
   if (how === 'yan') {

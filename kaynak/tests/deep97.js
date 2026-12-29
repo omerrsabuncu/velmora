@@ -32,9 +32,9 @@ assert.equal(localStorage.getItem(previousKey),legacyJson)
 assert.deepEqual(loadSave(),G)
 console.log('Save 10 → 14, legacy equipment, decks → 22 slots, currency, reserve & no duplication OK')
 resetState(fresh())
-assert.equal(monsters.filter(m=>m.elite).length,8)
+assert.equal(monsters.filter(m=>m.elite).length,10)
 for(const m of monsters.filter(m=>m.elite)){
-  assert.equal(rebirthDelay(m),480000)
+  assert.equal(rebirthDelay(m),m.species==='wyrm'?240000:480000)
   assert.equal(m.zone,zoneAt(m.x,m.y))
   assert(onFloor(null,m.x,m.y))
 }

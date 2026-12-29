@@ -45,6 +45,9 @@ function climatePixels(d, w, h, z) {
     } else if (z === 10) {
       mix(lum * 0.92, lum * 0.8, lum * 0.86, 0.5 + leaf * 0.5)
       r *= 0.78; g *= 0.78; b *= 0.8
+    } else if (z === 11) {
+      mix(lum * 0.74, lum * 0.9, lum * 0.88, 0.55 + leaf * 0.4)
+      r *= 0.8; g *= 0.82; b *= 0.84
     }
     d[i] = r; d[i + 1] = g; d[i + 2] = b
   }
@@ -300,7 +303,7 @@ function trimStray(d, n) {
   }
 }
 // Yaratık zeminden ayrılsın: karşıtlık ve doygunluk artar, üst kenara ışık, dış kenara koyu çizgi gelir.
-const rimOf = (z) => (z === 8 ? [214, 240, 255] : z === 10 ? [255, 176, 132] : z === 9 ? [255, 190, 120] : z === 6 || z === 7 ? [206, 236, 196] : [255, 236, 190])
+const rimOf = (z) => (z === 8 ? [214, 240, 255] : z === 10 ? [255, 176, 132] : z === 9 ? [255, 190, 120] : z === 11 ? [168, 240, 236] : z === 6 || z === 7 ? [206, 236, 196] : [255, 236, 190])
 function standOut(d, w, h, z) {
   const A = new Uint8Array(w * h), step = Math.max(1, Math.round(w / 110)), rim = rimOf(z), dark = z === 10 || z === 8 ? 1 : 0.6
   for (let i = 0; i < A.length; i++) A[i] = d[i * 4 + 3]
@@ -327,6 +330,18 @@ function standOut(d, w, h, z) {
       }
     }
 }
+// Mezarlık bekçileri hazır çizimleri kendi renkleriyle kullanır: 13 ejder, 14 zincirli, 15 öfkeli.
+const SKINS = { 13: [[12, 34, 34], [150, 196, 158], 0.62], 14: [[10, 24, 36], [142, 186, 200], 0.42], 15: [[44, 10, 10], [240, 196, 160], 0.5] }
+function dressBeast(d, n, z) {
+  const pair = SKINS[z]
+  if (pair) for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue
+    const l = min(1, (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 215), k = pair[2]
+    for (let q = 0; q < 3; q++) d[i + q] += (pair[0][q] + (pair[1][q] - pair[0][q]) * l ** 1.3 - d[i + q]) * k
+  }
+  settlePixels(d, n, n, soilOf(min(z, 11)), { reach: 0, tint: 0.05, light: 1 })
+  standOut(d, n, n, min(z, 11))
+}
 // Yaratık kareleri: ayak ucu ölçülür, renk bölgeye uydurulur.
 const beastCache = new Map()
 function beastFrame(frame, action, z) {
@@ -341,8 +356,7 @@ function beastFrame(frame, action, z) {
   c.drawImage(pack, ...r, 0, 0, cell, cell)
   const d = c.getImageData(0, 0, cell, cell)
   trimStray(d.data, cell)
-  settlePixels(d.data, cell, cell, soilOf(z), { reach: 0, tint: 0.05, light: 1 })
-  standOut(d.data, cell, cell, z)
+  dressBeast(d.data, cell, z)
   c.putImageData(d, 0, 0)
   const mask = maskOf('b' + frame + (action ? 'a' : ''), tile, [0, 0, cell, cell], 96)
   s = { tile: toTexture(tile), mask, low: mask.low }
@@ -381,8 +395,8 @@ function castOne(c, o, contact) {
     const m = maskOf(heroSprite() + idx, img, [(idx % 10) * n, floor(idx / 10) * n, n, n], 96)
     castShape(c, m, -120, -184, 240, 240, -9, 1, contact)
   } else {
-    const { frame, gait } = artIndex[o.species], u = 138 * o.size, face = o.face || 1
-    const mask = o.shade || beastFrame(frame, !!o.striking, G.zone).mask
+    const { frame, gait, skin } = artIndex[o.species], hue = skin || G.zone, u = 138 * o.size, face = o.face || 1
+    const mask = o.shade || beastFrame(frame, !!o.striking, hue).mask
     const age = o.dead ? now - o.died : 0
     if (o.dead) c.globalAlpha *= clamp(1.7 - age * 0.85, 0, 1)
     const lift = flightHeight(gait) * o.size
@@ -393,7 +407,7 @@ function castOne(c, o, contact) {
       c.globalAlpha *= lift ? 0.8 : 1
       c.drawImage(mask, -u / 2, -u / 2, u, u)
     } else {
-      const sy = beastBase(frame, !!o.striking, G.zone, gait)
+      const sy = beastBase(frame, !!o.striking, hue, gait)
       castShape(c, mask, -u / 2, -u * (1 - sy), u, u, -u * 0.075, face, contact)
     }
   }
@@ -464,7 +478,7 @@ function castShadows(list) {
   pass(s, true)
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.globalAlpha = (G.zone === 8 ? 0.52 : [3, 4, 6, 7].includes(G.zone) ? 0.88 : 0.72) * (1 - 0.5 * night) * (weather ? 0.62 : 1)
+  ctx.globalAlpha = (G.zone === 8 ? 0.52 : [3, 4, 6, 7, 11].includes(G.zone) ? 0.88 : 0.72) * (1 - 0.5 * night) * (weather ? 0.62 : 1)
   shadeCells.blit(ctx, shadeLayer, cv.width, cv.height)
   ctx.restore()
 }

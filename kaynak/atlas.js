@@ -3,7 +3,7 @@ const parchment=document.createElement('canvas')
 let itinerary=null,landmark=null,rollover=null
 function project96({x,y}){return pos(x*1536/W,y*1024/H)}
 function inverse96({x,y}){return pos(x*W/1536,y*H/1024)}
-const mapPlaces=PIN.map(([x,y],z)=>[x*1536/W,(z?y:5200)*1024/H,(z?y:5200)*1024/H+74])
+const mapPlaces=PIN.map(([x,y],z)=>z===11?[1144,930,987]:[x*1536/W,(z?y:5200)*1024/H,(z?y:5200)*1024/H+74]) // mezarlığın simgesi adanın soluna çizilir, slotlar görünür kalır
 const levelLine=z=>z?'Sv. '+areas[z].desc.split(' ')[1]:'Güvenli bölge'
 // Haritada seçili bölgenin slotları ve öne çıkan tür
 let campZone=0,campFoe=null
@@ -15,9 +15,9 @@ function buildAtlas(){
   c.fillStyle='#17120e57';c.fillRect(0,0,1536,1024)
   c.save();c.scale(1536/W,1024/H)
   c.lineJoin=c.lineCap='round'
-  for(const track of paths){
+  for(const track of [...CRYPT.trails,...paths]){
     smoothTrack(c,track)
-    for(const [width,color] of [[62,'#2010079f'],[36,'#af874e'],[14,'#f7d592']]){
+    for(const [width,color] of CRYPT.trails.includes(track)?[[34,'#2010079f'],[16,'#8d8f86']]:[[62,'#2010079f'],[36,'#af874e'],[14,'#f7d592']]){
       c.lineWidth=width;c.strokeStyle=color;c.stroke()
     }
   }
@@ -38,7 +38,7 @@ function mapDraw(c, w, h) {
   c.drawImage(images.overview, 0, 0, W, H)
   c.fillStyle = '#100b1388'
   c.fillRect(G.x - width / 2, G.y - width / 2, width, width)
-  for (let v of paths) {
+  for (let v of [...paths, ...CRYPT.trails]) {
     smoothTrack(c, v)
     c.strokeStyle = '#f3d99672'
     c.lineWidth = 16
@@ -59,6 +59,7 @@ function mapDraw(c, w, h) {
       dot(m, m.kind === 3 ? 81 : 40, m.elite?'#d48aff':m.kind === 3 ? '#ff9344' : m.active ? '#ff6154' : '#d7b562')
   for (let b of G.boxes) dot(b, 30, gold)
   for (let n of citizens) dot(n, 52, '#81ffe5')
+  dot(gate, 60, '#4fd6ff')
   c.beginPath()
   c.moveTo(G.x, G.y)
   for (let a of path) c.lineTo(a.x, a.y)
@@ -205,7 +206,7 @@ function showMap(){
         return '<button '+pin+' class="'+(G.pin===id?'active':'')+'" aria-label="'+v.name+'" data-hint="item:'+id+'"><i>'+relic(id)+(G.pin===id?'<em>◆</em>':'')+'</i></button>'
       }).join('')
       const hasElite=spawn.some(m=>m.zone===z&&m.species===species&&m.elite)
-      body='<div class="foes96">'+row+'</div><div class="grade96">'+(hasElite?'<button data-j="elite" class="'+(elite?'active':'')+'">◆ '+(elite?'Slota dön':'Elitin yerini göster')+'</button>':bestiary[species][1]===3?'♛ Boss':'◆')+'</div>'+
+      body=(z===11?'<div class="locals96">'+action('npc96:kapi','Zindan kapısı','kapi'===landmark?.action?'active':'')+'</div>':'')+'<div class="foes96">'+row+'</div><div class="grade96">'+(hasElite?'<button data-j="elite" class="'+(elite?'active':'')+'">◆ '+(elite?'Slota dön':'Elitin yerini göster')+'</button>':bestiary[species][1]===3?'♛ Boss':'◆')+'</div>'+
         '<div class="gains96">Ganimet · '+ranks[regionGrade(z)]+'</div><div class="drops96">'+cards+'</div><small>Eşyayı incelemek için üzerine gel.<br>Takip etmek için ekipmana tıkla.<br>Daire içindeki sayı slotun seviyesidir; kırmızı parti, mor elit.</small>'
     }
     book.innerHTML='<header>'+areas[z].name+'</header><span>'+levelLine(z)+'</span>'+body+action('march','Yola çık　➤','march96')
@@ -214,7 +215,7 @@ function showMap(){
     const b=e.target.closest('button')
     if(!b)return
     const {foe,pin,j,act}=b.dataset
-    if(act?.startsWith('npc96:'))return selectSite(citizens.find(v=>v.action===act.slice(6)))
+    if(act?.startsWith('npc96:'))return selectSite(act==='npc96:kapi'?gate:citizens.find(v=>v.action===act.slice(6)))
     if(act)return
     if(foe){species=foe;elite=false}
     if(j==='elite'){

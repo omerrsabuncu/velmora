@@ -16,7 +16,7 @@ const areas = PIN.map(([x, y, name, sub, desc], i) => ({
   name,
   sub,
   desc,
-  low: [0, 1, 3, 5, 8, 11, 15, 19, 23, 27, 31][i],
+  low: [0, 1, 3, 5, 8, 11, 15, 19, 23, 27, 31, 28][i],
 }))
 const citizens = sites
   .filter(([t]) => t >= 18 && t < 22)
@@ -41,6 +41,18 @@ const spawn = CAMPS.flatMap((rows, z) =>
   ),
 )
 for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 10 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
+// Batık Mezarlık bekçileri. Sıraları (anahtarları) değişmesin diye listenin sonuna eklenir. [tür, seviye, yerler]
+const GUARDS = [
+  ['warden', 28, [[12700, 9430], [12770, 9600], [12900, 9480]]],
+  ['fury', 30, [[13010, 9700], [13200, 9790], [13170, 9640]]],
+  ['warden', 32, [[13330, 9190], [13540, 9180], [13450, 9310]]],
+  ['fury', 34, [[13450, 9760], [13640, 9690], [13490, 9620]]],
+  ['wyrm', 35, [[13880, 9590]]],
+  ['wyrm', 35, [[14700, 9440]]],
+]
+GUARDS.forEach(([species, level, spots], n) => spots.forEach(([x, y]) => spawn.push({ species, level, x, y, zone: 11, camp: 110 + n, pack: 0, elite: species === 'wyrm' })))
+// Zindanın kapısı. İçi yapılana kadar yalnız bilgi penceresi açar.
+const gate = { kind: 'gate', x: CRYPT.gate[0], y: CRYPT.gate[1], w: CRYPT.gate[2], name: 'Batık Mezarlık · Zindan', action: 'kapi' }
 const camps = [] // assignHabitats doldurur
 // A shared, 16-unit navigation lattice keeps both banks connected only at bridges.
 const grid = 16,
@@ -78,6 +90,9 @@ function makeGrids() {
     c.fill()
   }
   for (let [x, y, w, h] of clearings) oval(x, y, w + 60, h + 60)
+  // Ada, kapı önü ve oraya giden patikalar
+  oval(...CRYPT.isle); oval(...CRYPT.glade)
+  for (const track of CRYPT.trails) { smoothTrack(c, track); c.lineWidth = track[0] + 170; c.stroke() }
   c.globalCompositeOperation = 'destination-out'
   for (let { t, x, y, w } of scenery) {
     if (t >= 60) continue
@@ -96,8 +111,12 @@ function makeGrids() {
     }
   }
   for (const [x, y, w, h] of POOLS) oval(x, y, w * 0.74, h * 0.74)
+  { // Adanın çevresindeki su halkası
+    const [x, y, w, h] = CRYPT.isle, [, , W2, H2] = CRYPT.moat
+    c.beginPath(); c.ellipse(x, y, W2 - 30, H2 - 20, 0, 0, T); c.ellipse(x, y, w - 22, h - 14, 0, 0, T); c.fill('evenodd')
+  }
   c.globalCompositeOperation = 'source-over'
-  for (const line of BOARDS) {
+  for (const line of [...BOARDS, ...CRYPT.boards]) {
     c.beginPath()
     line.forEach((p) => c.lineTo(...p))
     c.lineWidth = 112

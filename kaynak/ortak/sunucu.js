@@ -499,13 +499,13 @@ wss.on('connection', (ws) => {
     if (!user) {
       const u = m.t === 'gir' && users.get(String(m.sid))
       if (!u) return ws.send('{"t":"yok"}', () => ws.close())
-      if (m.pr !== 3) return ws.send('{"t":"yok","n":"Oyun yenilendi."}', () => ws.close())
+      if (m.pr !== 4) return ws.send('{"t":"yok","n":"Oyun yenilendi."}', () => ws.close())
       clearTimeout(late)
       const back = u.was
       if (u.ws && u.ws !== ws) u.ws.terminate()
       user = u; u.ws = ws; u.seen = t; u.was = true
       freeAll(u); u.awake = false
-      ws.send(JSON.stringify({ t: 'selam', pr: 3, w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
+      ws.send(JSON.stringify({ t: 'selam', pr: 4, w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
       others(u, { t: 'geldi', id: u.id, ad: u.name })
       const p = partyOf(u.key)
       if (p) { p.uyeler.find((v) => v.key === u.key).gitti = 0; pushParty(p) } else tell(u, { t: 'parti', p: null })

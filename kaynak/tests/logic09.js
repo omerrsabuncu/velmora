@@ -7,7 +7,7 @@ assert(!valid({...fresh(),version:9}))
 assert(!valid({...fresh(),worn:[...fresh().worn,null]}))
 assert(!valid({...fresh(),bar:[27,...Array(22).fill(null)]}))
 assert(!valid({...fresh(),points:11}))
-assert.equal(new Set(monsters.map(q=>q.species)).size,32)
+assert.equal(new Set(monsters.map(q=>q.species)).size,35)
 assert(monsters.every(m=>!m.active))
 const nextLevel=()=>{xp(need());assert(valid(G))}
 for(let z=0;z<=10;z++){

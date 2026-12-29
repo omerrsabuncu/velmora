@@ -478,3 +478,15 @@
 #hud #enemy .ills .ico{display:block;width:100%;height:100%}
 #hud #panels .ribbon,#hud #panels h2{cursor:move}
 #hud #bar #extras .auxRow.bosluk .tile{width:74px}#hud #bar #extras .auxRow.bosluk .ico{width:32px;margin:0 0 0 auto}#hud #panels.library .bookFoot footer>span{flex:1;text-align:center}#hud .ico>svg{display:block;width:100%;height:100%}
+
+/* Zindan anahtarı ve kapısı */
+.kanahtar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:5px 10px 5px 5px;background:#0b1114;border:1px solid #2c4b55;color:#cfe9ee}
+.kanahtar .ico{position:relative;inset:auto;flex:0 0 34px;width:34px;height:34px;display:block}
+.kanahtar .ico svg{width:100%;height:100%;display:block}
+.kanahtar b{flex:1;font-weight:400}
+.kanahtar i{font-style:normal;color:#7fe3ff}
+#hud #panels.kkapi .kwin{width:430px;max-width:92vw}
+.kkapi p{margin:12px 2px 0;line-height:1.45}
+.kkapi .kust{color:#9fc7cf}
+.kkapi .kall{margin-top:16px;justify-content:center}
+.kkapi .btn:disabled{opacity:.55;cursor:default}

@@ -58,7 +58,7 @@ function enter(id, x, y, initial = false) {
 
   aiming = null
   venom = null
-  webUntil = 0
+  webUntil = stunned = 0
   target = cast = null
   guardEnd = shield = charge = 0
   clearMagic()
@@ -120,11 +120,12 @@ function followDistrict() {
   }
   updateHud(true)
 }
+const nearOf = (o, person, box) => (o.kind === 'gate' ? 300 : o.kind === 'person' ? person : box)
 function clickObject(o) {
   if (!o) return
-  if (o.kind === 'person' || o.kind === 'box') {
+  if (o.kind === 'person' || o.kind === 'box' || o.kind === 'gate') {
     stopPath()
-    if (dst(G, o) < (o.kind === 'person' ? 207 : 108)) interact(o)
+    if (dst(G, o) < nearOf(o, 207, 108)) interact(o)
     else walkTo(o, o)
   } else select(o)
 }
@@ -166,6 +167,7 @@ function move(p, angle, speed, delta, slide = true) {
   return hypot(oldX - p.x, (oldY - p.y) / ratio)
 }
 function walk(dt) {
+  if (stunned > now) return void (player.walk = 0)
   const ax =
       Number(keys.has('KeyD') || keys.has('ArrowRight')) -
       Number(keys.has('KeyA') || keys.has('ArrowLeft')),
@@ -187,7 +189,7 @@ function walk(dt) {
           stopPath()
           if (s != null) skill(s)
         } else if (!path.length || dst(path[path.length - 1], go.follow) > 88) path = route(G, go.follow)
-      } else if (dst(G, go) < (go.kind === 'person' ? 174 : 84)) {
+      } else if (dst(G, go) < nearOf(go, 174, 84)) {
         let obj = go
         stopPath()
         interact(obj)
@@ -247,6 +249,7 @@ function town() {
 }
 function skill(i, fixedPoint = null) {
   if (gameOver || paused) return
+  if (stunned > now) return i === 5 ? undefined : toast('Sersemledin.', 0.6)
   if (!learnable(i) || spells[i].passive) return toast('Bu yetenek henüz açık değil.')
   let s = spells[i],
     basicStrike = i === 5
@@ -403,10 +406,24 @@ function rewardKill(m, { goods = null, share = 1 }) {
   }
   expireLoot()
   if (goods) dropBox(m, goods)
+  if (m.zone === 11 && share > 0) keyRoll(m)
   if (qty) record(8, '+' + qty + ' EXP', '#ffda4d')
   xp(qty)
   if (goods && G.kills.reduce((n, t) => t + n, 0) === 1) toast('Kutuyu açıp F ile tüm ganimeti al.', 4)
   save()
+}
+// Mezarlık Anahtarı: her hak sahibi kendi şansını dener. %3; en geç 80 bekçide bir kesin düşer.
+const KEYRATE = 0.03, KEYSURE = 80
+function keyRoll(p, random = Math.random) {
+  G.keyLuck = (G.keyLuck || 0) + 1
+  if (random() >= KEYRATE && G.keyLuck < KEYSURE) return false
+  G.keyLuck = 0
+  G.keys = min(99, (G.keys || 0) + 1)
+  prizeFX(p, 2)
+  record(8, 'Mezarlık Anahtarı buldun · ' + G.keys + ' anahtarın var', '#7fe3ff')
+  toast('Mezarlık Anahtarı buldun!  ·  ' + G.keys + ' anahtarın var', 4)
+  if (panel === 'bag' && !dragging && !tradeChoice) refreshPanel()
+  return true
 }
 function dropBox(p, goods) {
   const b = { id: ++G.dropId, zone: zoneAt(p.x, p.y), kind: 'box', x: p.x, y: p.y, goods, until: Date.now() + lootLife }
@@ -549,7 +566,10 @@ function think(m, dt) {
       m.hit = now
       m.len = 0.37
       if (p.heavy) resolveSpecial(m, p)
-      else if (d < m.reach + 41) hitPlayer(m.attack * (1 + m.phase * 0.12), m)
+      else if (d < m.reach + 41) {
+        hitPlayer(m.attack * (1 + m.phase * 0.12) * (raging(m) ? 1.35 : 1), m)
+        wound(m)
+      }
     }
     return
   }
@@ -562,7 +582,7 @@ function think(m, dt) {
     const gait = artIndex[m.species].gait
     let duration = gait === 'heavy' ? 0.46 : gait === 'blade' ? 0.36 : 0.31
     m.pending = { x: m.x, y: m.y, radius: 248, heavy: false, duration, end: now + duration }
-    m.cool = now + (boss ? 1.63 : rhythms[gait]) + rnd(-0.08, 0.22)
+    m.cool = now + (boss ? 1.63 : rhythms[gait]) * (raging(m) ? 0.62 : 1) + rnd(-0.08, 0.22)
     if (m.swings % 3 === 1) creatureFX(m, 'snarl')
     return
   }
@@ -581,7 +601,7 @@ function think(m, dt) {
       m.repath = now + 0.36
     }
     if (m.detour && now < m.repath && dst(m, m.detour) > 12) a = ang(m, m.detour)
-    let step = move(m, a, (m.active ? m.speed : homeDist>155?m.speed*1.22:44) * enemyRate(m), dt)
+    let step = move(m, a, (m.active ? m.speed : homeDist>155?m.speed*1.22:44) * enemyRate(m) * (raging(m) && m.active ? 1.25 : 1), dt)
     m.d = dir(a)
     m.walk = step > 0.01
     m.step += step / (130 * m.size)

@@ -11,7 +11,8 @@ const PIN=[
  [2030,3400,'Yitik Avlu','Batı Hisarı','Seviye 19–22'],
  [13970,3400,'Kırağı Zirvesi','Ak Dağlar','Seviye 23–26'],
  [2030,7000,'Köz Yarığı','Kül Ülkesi','Seviye 27–30'],
- [13970,7000,'Kara Surlar','Kızıl Hisar','Seviye 31–35']
+ [13970,7000,'Kara Surlar','Kızıl Hisar','Seviye 31–35'],
+ [13250,9470,'Batık Mezarlık','Unutulmuş Ada','Seviye 28–35']
 ]
 // Şehir: sur çizgileri (doğu-batı kapılarında kesik), kuzey-güney kemerleri ve iç sokaklar.
 const inCity=(...p)=>p.map(([x,y])=>[8000+x,5200+y])
@@ -57,7 +58,7 @@ const quad=(a,b,c,t)=>[0,1].map(i=>a[i]*(1-t)**2+2*b[i]*t*(1-t)+c[i]*t*t)
 const BOARDS=[
  Array.from({length:41},(_,i)=>quad([9520,8155],[10000,8300],[10500,8125],.2+.64*i/40)),
  Array.from({length:31},(_,i)=>{const t=.03+.76*i/30;return [11650-650*t,8215-265*t]})]
-const clearings=[[8000,5200,2090,1800],...PIN.slice(1).map(([x,y])=>[x,y,1300,945])]
+const clearings=[[8000,5200,2090,1800],...PIN.slice(1,11).map(([x,y])=>[x,y,1300,945])]
 const stream=[[6500,0],[6300,2310],[6190,3420],[5760,5200],[6170,6730],[6300,8060],[6010,H]]
 const crossings=[[5760,5200,650,232],[6300,2310,626,202],[6300,8060,626,202]]
 function river(y){
@@ -77,10 +78,21 @@ function townDist(x,y){
  for(const [a,b,d] of cityEdges){const q=(a*u+b*v)/d;if(q>k)k=q}
  return k
 }
-function zoneAt(x,y){
+// Batık Mezarlık: ada, çevresindeki su ve zindan kapısının önü. Zemini terrain/crypt.cjs boyar, bake.cjs bu alanı bilmez.
+const CRYPT={
+ isle:[13250,9470,860,470], moat:[13250,9470,1100,665], glade:[14850,9290,470,345], gate:[14990,9175,600],
+ trails:[
+  [104,[12540,8390],[12500,8620],[12650,8840],[12860,9140],[13080,9400],[13250,9470],[13700,9470],[14060,9410],[14400,9330],[14800,9300]],
+  [104,[14800,9300],[14700,9020],[14560,8720],[14600,8380],[14480,8060],[14470,7720]]],
+ boards:[[[12655,8850],[12835,9120]],[[14060,9410],[14400,9335]]].map(([[a,b],[c,d]])=>Array.from({length:21},(_,i)=>[a+(c-a)*i/20,b+(d-b)*i/20]))
+}
+const inOval=(x,y,[a,b,w,h],pad=0)=>Math.hypot((x-a)/(w+pad),(y-b)/(h+pad))
+function inCrypt(x,y){return x>12000&&y>8700&&(inOval(x,y,CRYPT.moat)<1.02||inOval(x,y,CRYPT.glade,70)<1||(x>14000&&x<14600&&y>9150&&y<9560))}
+function zoneAt(x,y){return inCrypt(x,y)?11:baseZone(x,y)}
+function baseZone(x,y){
  if(townDist(x,y)<1.04)return 0
  let id=1,low=Infinity
- for(let i=1;i<PIN.length;i++){
+ for(let i=1;i<11;i++){
   const d=(x-PIN[i][0])**2+1.45*(y-PIN[i][1])**2
   if(d<low){low=d;id=i}
  }

@@ -4,7 +4,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas'),
   fs = require('fs')
 const lookup = Function(
   fs.readFileSync('world.js', 'utf8') +
-    ';return {W,H,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN,zoneAt,CITY,POOLS,BOARDS}',
+    ';return {W,H,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN:PIN.slice(0,11),zoneAt:baseZone,CITY,POOLS,BOARDS}',
 )()
 const {
   W,

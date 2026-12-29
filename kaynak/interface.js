@@ -240,7 +240,7 @@ function openPanel(p, data = {}) {
   const wasBook = panel === 'skills'
   panel = p
   if (wasBook && p !== 'skills') paintBar()
-  paused = !['loot', 'map', 'skills', 'bag', 'character', 'branch', 'sosyal'].includes(panel)
+  paused = !['loot', 'map', 'skills', 'bag', 'character', 'branch', 'sosyal', 'kapi'].includes(panel)
   panData = p === 'forge' ? {} : data // örs her açılışta boştur, meydandaki örse bir şey yazılmaz
   needsFrame = true
   mode = ''
@@ -375,6 +375,9 @@ function refreshPanel() {
   switch (panel) {
     case 'character':
       characterPanel()
+      break
+    case 'kapi':
+      gateWindow()
       break
     case 'bag':
       bagWindow()
@@ -619,11 +622,11 @@ function actionDo(id) {
       target = null
 
       stopPath()
-      if (to.kind === 'person' && dst(G, to) < 207) clickObject(to)
+      if ((to.kind === 'person' && dst(G, to) < 207) || (to.kind === 'gate' && dst(G, to) < 300)) clickObject(to)
       else {
         rest = false
         path = journey96(to)
-        go = to.kind === 'person' ? to : null
+        go = to.kind === 'person' || to.kind === 'gate' ? to : null
       }
       break
     }

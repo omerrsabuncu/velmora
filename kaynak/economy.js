@@ -14,18 +14,20 @@ function levelYield(m,l){
   if(l>=35)return 0
   const gap=m.level-l
   const distance=gap>=0?1+min(.12,.04*gap):max(.08,1-.13*max(0,-gap-1))
-  const scale={weak:.76,normal:1,heavy:1.28,elite:2.8,boss:m.species==='alpha'?7:16}[m.tier]
+  const scale={weak:.76,normal:1,heavy:1.28,elite:2.8,guard:2,wyrm:9,boss:m.species==='alpha'?7:16}[m.tier]
   return round(normalXP(m.level)*distance*scale)
 }
 const lootLife=60000
 // Probabilities in percentage points, in grade order. One gear roll per kill.
-const coinBase=[0,450,900,1800,3600,6300,9900,14400,19800,27000,35000]
+const coinBase=[0,450,900,1800,3600,6300,9900,14400,19800,27000,35000,62000]
 const hideValue=[0,1000,2000,3000,5000,9000,14000,20000,28000,38000,50000]
 // Her ekipman parçasının tek bir bölgesi vardır. Kademe bölge seviyesiyle yükselir:
 // 1–4 (sv 1–10) Low, 5–7 (sv 11–22) Middle, 8–10 (sv 23–35) High Class.
+// Batık Mezarlık, ganimet bakımından Kara Surlar ile aynıdır.
+const lootZone=z=>min(z,10)
 const regionGrade=z=>z<=4?0:z<=7?1:2
-const fieldRates=[0,2.2,2,1.8,1.8,1.3,1.2,1.1,.4,.45,.5]
-const eliteRates=[0,0,0,9,9,8,8,8,3.5,4,4.5]
+const fieldRates=[0,2.2,2,1.8,1.8,1.3,1.2,1.1,.4,.45,.5,.9]
+const eliteRates=[0,0,0,9,9,8,8,8,3.5,4,4.5,9]
 function chances(z,elite,species){
   const p=[0,0,0]
   if(species==='alpha'){p[0]=25;p[1]=6} // yalnız kendi yüzüğü Middle Class
@@ -41,8 +43,9 @@ function extras(species,elite){
   const z=artIndex[species].zone, own=['lowScroll','midScroll','bus'][regionGrade(z)]
   if(species==='alpha')return [['lowScroll',35]]
   if(species==='emperor')return [['bus',15],['trina',10]]
+  if(species==='wyrm')return [[own,12],['trina',1]]
   if(elite)return z>=8?[[own,5],['trina',.5]]:[[own,6]]
-  const rare={frost:.2,scorpion:.3,axe:.42}[species]
+  const rare={frost:.2,scorpion:.3,axe:.42,warden:.7,fury:.7}[species]
   return rare?[['bus',rare]]:[]
 }
 // Bölgenin parçaları o bölgedeki bütün yaratıklar arasında eşittir. Bossun kendi parçası yalnız ondan düşer.
@@ -51,7 +54,7 @@ function distribution(species,elite=false){
   chances(z,elite,species).forEach((chance,g)=>{
     if(!chance)return
     const boss=species==='alpha'&&g===1
-    const pool=catalog.filter(a=>a[3]===g&&(boss?a[4]===species:artIndex[a[4]].zone===z&&bestiary[a[4]][1]!==3))
+    const pool=catalog.filter(a=>a[3]===g&&(boss?a[4]===species:artIndex[a[4]].zone===lootZone(z)&&bestiary[a[4]][1]!==3))
     if(!pool.length)throw Error('Boş havuz '+species)
     for(const [id] of pool)weights[id]=chance/pool.length
   })
@@ -72,7 +75,7 @@ function regionLoot(z){
   const more=new Set()
   for(const [species] of habitats[z])for(const elite of eliteDrops[species]?[false,true]:[false])for(const [id,p] of extras(species,elite))if(p>0)more.add(id)
   const [hp,mp]=supplies(z)
-  return [...new Set([...gear,...more,hp,mp,'mat_'+z])]
+  return [...new Set([...gear,...more,hp,mp,'mat_'+lootZone(z),...(z===11?['cryptKey']:[])])]
 }
 function equipmentRoll(m,random=Math.random){
   let r=random()*100
@@ -82,7 +85,7 @@ function equipmentRoll(m,random=Math.random){
 }
 function lootFor(m,random=Math.random){
   const z=artIndex[m.species].zone
-  const factor=m.species==='alpha'?5:m.species==='emperor'?10:m.elite?2:1
+  const factor=m.species==='alpha'?5:m.species==='emperor'?10:m.species==='wyrm'?4:m.elite?2:1
   const goods=[{id:'gold',n:round(coinBase[z]*factor*(.85+.30*random()))}]
   const add=id=>goods.push({id,n:1})
   const gear=equipmentRoll(m,random)

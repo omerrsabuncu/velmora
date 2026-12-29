@@ -1,14 +1,14 @@
 function sceneryAir(){
   const z=G.zone,t=now
   if(!z)return
-  const ice=z===8,fire=z===9||z===10,mist=[3,6,7].includes(z)
+  const ice=z===8,fire=z===9||z===10,mist=[3,6,7,11].includes(z)
   const w=view.w/camera.k,h=view.h/camera.ky
   ctx.save()
   if(mist){
-    ctx.globalAlpha=z===6?.21:.13
+    ctx.globalAlpha=z===11?.3:z===6?.21:.13
     for(let j=0;j<8;j++){
       const x=camera.x+w*(.5+.57*sin(j*42+t*.04)),y=camera.y+h*(.51+.46*cos(j*54+t*.026))
-      ctx.drawImage(halo(z===3?'#c0e6f9':'#b1dcc2'),x-480,y-75,960,150)
+      ctx.drawImage(halo(z===3||z===11?'#c0e6f9':'#b1dcc2'),x-480,y-75,960,150)
     }
   }
   const gap=ice?177:fire?259:312
@@ -18,8 +18,8 @@ function sceneryAir(){
       let x=a*gap+sin(n*1.2)*64+sin(n+t)*26,y=b*gap+(fire?-1:1)*phase*gap
       ctx.globalAlpha=.87*sin(phase*PI)
       if(fire||mist){
-        ctx.fillStyle=fire?'#ff9636':'#ddf591';ctx.fillRect(x,y,3,4)
-        ctx.drawImage(halo(fire?'#ff630c':'#bcfc8e'),x-12,y-12,24,24)
+        ctx.fillStyle=fire?'#ff9636':z===11?'#9ff4ff':'#ddf591';ctx.fillRect(x,y,3,4)
+        ctx.drawImage(halo(fire?'#ff630c':z===11?'#3fd0ff':'#bcfc8e'),x-12,y-12,24,24)
       }else if(ice){ctx.fillStyle='#fff';ctx.fillRect(x,y,4,4)}
       else if(z===5||z===1||z===2){
         line(x,y,x+sin(n+t*3)*9,y+6,z===5?'#ffae40':'#d5bf61',3)
@@ -169,8 +169,8 @@ function sceneryObject(o) {
   const s = propTile(t, o.zone, w * camera.k * view.p, o.v), k = w / s.width
   ctx.drawImage(s.tile, -w * 0.5 - s.pad * k, -h, s.tile.width * k, s.tile.height * k)
   ctx.restore()
-  if([26,34,37,49,50,51].includes(t)){
-    const color=({26:'#42cfff',34:'#f9a428',37:'#beff40',49:'#85ddff',50:'#ff6324',51:'#fc173a'})[t]
+  if([26,34,37,49,50,51].includes(t)||(o.zone===11&&(t===38||t===39))){
+    const color=({26:'#42cfff',34:'#f9a428',37:'#beff40',49:'#85ddff',50:'#ff6324',51:'#fc173a',38:'#4fd6ff',39:'#4fd6ff'})[t]
     glow(x,y-h*.38,w*.42,color,.18+.06*sin(now*3+x))
   }
   if(t===29){
@@ -264,7 +264,7 @@ const gloomLayer = document.createElement('canvas'),
   gloom = gloomLayer.getContext('2d')
 let cloudy = 0
 let companyLights = () => [] // Birlikte oyunda diğer oyuncular (son.js)
-const tintMix = new Float32Array(11), auraCells = cellMap()
+const tintMix = new Float32Array(12), auraCells = cellMap()
 function lightWorld() {
   const x = camera.x,
     y = camera.y,
@@ -274,8 +274,8 @@ function lightWorld() {
   const night = clamp((cos(((G.clock - 4500) * T) / 5400) + 0.48) * 0.73, 0, 1)
   // Bölge ışığı sınırda bir anda değişmez, yürürken yavaşça karışır.
   const jump = !tintMix.some((v) => v), blend = jump ? 1 : 1 - Math.exp(-frameTime * 1.1)
-  for (let z = 0; z < 11; z++) tintMix[z] += ((z === G.zone ? 1 : 0) - tintMix[z]) * blend
-  let forest = .64 * (tintMix[3] + tintMix[4] + tintMix[6] + tintMix[7])
+  for (let z = 0; z < 12; z++) tintMix[z] += ((z === G.zone ? 1 : 0) - tintMix[z]) * blend
+  let forest = .64 * (tintMix[3] + tintMix[4] + tintMix[6] + tintMix[7] + tintMix[11])
   const sw = round(view.w * 0.27),
     sh = round(view.h * 0.27)
   if (auraLayer.width !== sw || auraLayer.height !== sh) {
@@ -285,8 +285,8 @@ function lightWorld() {
   // Bölge tonları ve gece aynı anda hesaplanır, ekran bir kez boyanır.
   let ca = 0, cr = 0, cg = 0, cb = 0
   const over = (r, g, b, a) => { cr = r * a + cr * (1 - a); cg = g * a + cg * (1 - a); cb = b * a + cb * (1 - a); ca = a + ca * (1 - a) }
-  for (let z = 5; z < 11; z++) if (tintMix[z] >= 0.01) {
-    const [r, g, b, a] = [[234, 120, 37, 19], [58, 122, 74, 22], [100, 88, 135, 11], [181, 220, 255, 28], [206, 67, 40, 22], [132, 27, 19, 28]][z - 5]
+  for (let z = 5; z < 12; z++) if (tintMix[z] >= 0.01) {
+    const [r, g, b, a] = [[234, 120, 37, 19], [58, 122, 74, 22], [100, 88, 135, 11], [181, 220, 255, 28], [206, 67, 40, 22], [132, 27, 19, 28], [34, 96, 112, 34]][z - 5]
     over(r, g, b, (a / 255) * tintMix[z])
   }
   if (night > 0.01 || weather || forest > 0.01) over(9, 20, 52, 0.015 + night * (G.zone ? 0.56 : 0.66) + forest * 0.12 + (weather ? 0.11 : 0))
@@ -322,7 +322,7 @@ function lightWorld() {
   }
   if (night > 0.02) {
     pierce(G.x, G.y - 30, 620, 0.95 * night)
-    for (const o of scenery) if ((o.t === 26 || o.t === 34 || o.t === 37 || (o.t >= 49 && o.t <= 51)) && inView(o, 300)) pierce(o.x, o.y - o.w * 0.2, o.w * 1.5, 0.7 * night)
+    for (const o of scenery) if ((o.t === 26 || (o.zone === 11 && (o.t === 38 || o.t === 39)) || o.t === 34 || o.t === 37 || (o.t >= 49 && o.t <= 51)) && inView(o, 300)) pierce(o.x, o.y - o.w * 0.2, o.w * 1.5, 0.7 * night)
     for (const p of companyLights()) pierce(p.x, p.y - 30, 480, 0.85 * night)
     for (const [a, b, r, foot] of flames) pierce(a, foot == null ? b : foot + (b - foot) / camera.pitch, r * 3.1, 0.85 * night)
     for (const e of effects) if (e.type === 'impact' || e.type === 'missile' || e.type === 'level' || e.type === 'prize' || e.type === 'bolt') {
@@ -406,7 +406,7 @@ function lightWorld() {
     ctx.fillRect(x + a, y + b, 3, 3)
   }
   ctx.restore()
-  if (G.zone >= 8) {
+  if (G.zone >= 8 && G.zone < 11) {
     let snow = G.zone === 8
     for (let i = 0; i < (G.opts.quality ? 145 : 54); i++) {
       let f = (i * 0.443 + t * 0.076) % 1,

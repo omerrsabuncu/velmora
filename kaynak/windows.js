@@ -9,8 +9,11 @@ function arcana(n){
 }
 const friendArt='<span class="ico"><svg viewBox="0 0 64 64"><defs><radialGradient id="dg" cy=".6"><stop offset="0" stop-color="#bff6ff"/><stop offset=".45" stop-color="#2d9fd0"/><stop offset="1" stop-color="#06131f"/></radialGradient></defs><path fill="#05080d" d="M0 0h64v64H0z"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="url(#dg)"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="none" stroke="#a8efff" stroke-width="2" stroke-dasharray="9 4 3 5"/><path d="M32 13c6 0 9 5 9 11 0 4 6 10 7 28H16c1-18 7-24 7-28 0-6 3-11 9-11z" fill="#0b1c2b"/><path d="M32 18c3 0 5 3 5 7s-2 6-5 6-5-2-5-6 2-7 5-7z" fill="#dffaff" opacity=".85"/><path d="M11 58c8-5 34-5 42 0" stroke="#8fe9ff" stroke-width="2.500" fill="none"/></svg></span>'
 const rune=i=>spells[i]?.sprite==='dost'?friendArt:spells[i]?.sprite!=null?arcana(spells[i].sprite):atlasIcon(i,true)
+// Anahtarın çizimi: eski demir, başında mavi taş.
+const keyArt='<span class="ico"><svg viewBox="0 0 64 64"><defs><linearGradient id="ka" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6efe9"/><stop offset=".45" stop-color="#8aa09c"/><stop offset="1" stop-color="#33464a"/></linearGradient><radialGradient id="kb"><stop offset="0" stop-color="#e4ffff"/><stop offset=".4" stop-color="#3fd0ff"/><stop offset="1" stop-color="#063a58"/></radialGradient><radialGradient id="kc"><stop offset="0" stop-color="#1d5d74"/><stop offset="1" stop-color="#05090d"/></radialGradient></defs><path fill="url(#kc)" d="M0 0h64v64H0z"/><g transform="rotate(45 32 32)" stroke="#0a1214" stroke-width="1.600" stroke-linejoin="round"><path fill="url(#ka)" fill-rule="evenodd" d="M32-3c8 0 13 6 13 13 0 6-4 10-9 12v26h9v5h-4v4h4v6h-13V22c-7-1-13-6-13-12 0-7 5-13 13-13zm0 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path fill="url(#ka)" d="M27 22h11v4H27z"/><circle cx="32" cy="10" r="5.500" fill="url(#kb)"/></g></svg></span>'
 function relic(id) {
   const v=items[id],k=v.art
+  if(v.key)return keyArt
   if(scrolls.includes(id))return '<span class="ico" style="background-image:var(--seals);background-size:400% 100%;background-position:'+scrolls.indexOf(id)*100/3+'% 0"></span>'
   if(v.matter!=null||k===95)return '<span class="ico" style="background-image:var(--matter);background-size:400% 300%;background-position:'+(v.matter??10)%4*100/3+'% '+floor((v.matter??10)/4)*50+'%"></span>'
   if(v.sprite!=null)return arcana(v.sprite)
@@ -77,7 +80,8 @@ function barStatus() {
   if (shield > 0 && guardEnd > now)
     buffs.push(rune(3) + ' ' + shield + ' · ' + ceil(guardEnd - now) + ' sn')
   if (webUntil > now) buffs.push('Yavaşlama · ' + ceil(webUntil - now) + ' sn')
-  if (venom) buffs.push('Zehir · ' + venom.ticks + ' sn')
+  if (stunned > now) buffs.push('Sersemledin')
+  if (venom) buffs.push((venom.kan ? 'Kanama · ' : 'Zehir · ') + venom.ticks + ' sn')
   if (learnable(21) && charge) buffs.push('Yük  ' + charge + ' / 3')
   for(const [key,id] of Object.entries({ice:34,crown:19,eye:26,ash:31}))
     if(buffs96[key]>now)buffs.push(rune(id)+' '+ceil(buffs96[key]-now)+' sn')
@@ -98,6 +102,7 @@ function outfit(i) {
 // Kart alt başlığı: yuva, kademe ve eşyanın hangi büyücüye göre yapıldığı.
 function kindLine(id) {
   const v = items[id]
+  if (v.key) return 'Zindan anahtarı'
   if (isMatter(id)) return 'Av malzemesi · ' + areas[v.matter + 1].name
   if (v.slot < 0) return scrolls.includes(id) ? 'Örs malzemesi' : isPot(id) ? 'İksir' : ''
   const name = v.slot ? gearSlots[v.slot].replace(/ I+$/, '') : isPaper(v.baseId) || v.grade > 2 ? 'Asa' : 'Scepter'
@@ -169,13 +174,24 @@ function heroSheet() {
   return kwin('Karakter', `<div class="kbody"><div>${figure()}${heroFoot()}</div>${statsPane()}</div>`, 'khero')
 }
 const binIcon = '<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M9 3.5V2h6v1.5M3 5h18M5.2 5.4l1.2 18.1h11.2l1.2-18.1M9.4 9.5l.5 10M12 9.5v10M14.6 9.5l-.5 10"/></svg>'
+const keyLine = () => '<div class="kanahtar" data-hint="item:cryptKey">' + relic('cryptKey') + '<b>Mezarlık Anahtarı</b><i>× ' + (G.keys || 0) + '</i></div>'
+// Zindanın kapısı. İçi hazır olunca düğme girişi açacak.
+function gateWindow() {
+  const root = $('panels')
+  root.className = 'codex kkapi'
+  root.innerHTML = kwin('Batık Mezarlık',
+    '<p class="kust">Zindan · 1–4 kişi · Sv. 28–35</p>' + keyLine() +
+      '<p>Kapı mühürlü. Zindanın içi yakında açılacak; anahtarların o güne kadar birikir ve kaybolmaz.</p>' +
+      '<p>Anahtar, adadaki bekçilerden ve ejderlerden düşer. Şans her birinde %3. Art arda 80 yaratıkta düşmezse sonuncusu kesin verir.</p>' +
+      '<div class="kall"><button class="btn" disabled>Yakında açılacak</button></div>')
+}
 function bagWindow() {
   const root = $('panels')
   root.className = 'codex kinv'
   const grid = seat(G.bag, 28).map((o, k) => inCell(slot(o?.id, G.bag.indexOf(o), false, o?.n), k)).join('')
   root.innerHTML =
     kwin('Ekipman', figure() + heroFoot() + `<div class="kfoot">${action('character', 'Nitelikler · U', 'kplain')}</div>`, 'karm') +
-    kwin('Çanta', `<div class="kgrid pockets" data-list="bag">${grid}</div>
+    kwin('Çanta', `<div class="kgrid pockets" data-list="bag">${grid}</div>${G.keys ? keyLine() : ''}
  <div class="kfoot">${coins(G.gold)}<span class="bin" data-bin role="img" aria-label="Çöp kutusu" data-hint="Silmek için eşyayı buraya sürükle">${binIcon}</span>${action('sortBag', 'Düzenle', 'kplain')}<small>${G.bag.length} / 28</small></div>`, 'kpack inventory') +
     detailPane()
 }
