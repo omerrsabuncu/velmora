@@ -299,6 +299,34 @@ function trimStray(d, n) {
     if (list.length < total * 0.025) for (const p of list) d[p * 4 + 3] = 0
   }
 }
+// Yaratık zeminden ayrılsın: karşıtlık ve doygunluk artar, üst kenara ışık, dış kenara koyu çizgi gelir.
+const rimOf = (z) => (z === 8 ? [214, 240, 255] : z === 10 ? [255, 176, 132] : z === 9 ? [255, 190, 120] : z === 6 || z === 7 ? [206, 236, 196] : [255, 236, 190])
+function standOut(d, w, h, z) {
+  const A = new Uint8Array(w * h), step = Math.max(1, Math.round(w / 110)), rim = rimOf(z), dark = z === 10 || z === 8 ? 1 : 0.6
+  for (let i = 0; i < A.length; i++) A[i] = d[i * 4 + 3]
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : A[y * w + x])
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, a = A[y * w + x]
+      if (a > 60) {
+        let r = d[i], g = d[i + 1], b = d[i + 2]
+        const snow = z === 8, l = r * 0.3 + g * 0.59 + b * 0.11, k = snow ? 1.14 : 1.1 + 0.12 * dark, lift = snow ? -44 : 5 + 9 * dark
+        r = (l + (r - l) * 1.2) * k + lift; g = (l + (g - l) * 1.2) * k + lift; b = (l + (b - l) * 1.2) * k + lift
+        // Işık sol üstten: o yönde boşluk varsa kenar parlar.
+        const open = 255 * 3 - at(x - step, y - 2 * step) - at(x, y - 2 * step) - at(x - 2 * step, y - step)
+        const e = Math.min(1, Math.max(0, open / 765 - 0.12)) * (z === 8 ? 0.4 : 0.42 + 0.26 * dark) * (a / 255)
+        d[i] = r + (rim[0] - r) * e; d[i + 1] = g + (rim[1] - g) * e; d[i + 2] = b + (rim[2] - b) * e
+      }
+      if (a < 200) {
+        const near = Math.max(at(x - step, y), at(x + step, y), at(x, y - step), at(x, y + step))
+        const o = (near * (z === 8 ? 0.86 : 0.62) - a) / 255
+        if (o > 0.04) {
+          const na = a / 255 + o, q = a / 255 / na
+          d[i] = d[i] * q + 8 * (1 - q); d[i + 1] = d[i + 1] * q + 7 * (1 - q); d[i + 2] = d[i + 2] * q + 10 * (1 - q); d[i + 3] = na * 255
+        }
+      }
+    }
+}
 // Yaratık kareleri: ayak ucu ölçülür, renk bölgeye uydurulur.
 const beastCache = new Map()
 function beastFrame(frame, action, z) {
@@ -313,7 +341,8 @@ function beastFrame(frame, action, z) {
   c.drawImage(pack, ...r, 0, 0, cell, cell)
   const d = c.getImageData(0, 0, cell, cell)
   trimStray(d.data, cell)
-  settlePixels(d.data, cell, cell, soilOf(z), { reach: 0, tint: 0.14, light: 0.95 })
+  settlePixels(d.data, cell, cell, soilOf(z), { reach: 0, tint: 0.05, light: 1 })
+  standOut(d.data, cell, cell, z)
   c.putImageData(d, 0, 0)
   const mask = maskOf('b' + frame + (action ? 'a' : ''), tile, [0, 0, cell, cell], 96)
   s = { tile: toTexture(tile), mask, low: mask.low }
@@ -355,7 +384,7 @@ function castOne(c, o, contact) {
     const { frame, gait } = artIndex[o.species], u = 138 * o.size, face = o.face || 1
     const mask = o.shade || beastFrame(frame, !!o.striking, G.zone).mask
     const age = o.dead ? now - o.died : 0
-    if (o.dead) c.globalAlpha *= clamp(1 - age * 1.3, 0, 1)
+    if (o.dead) c.globalAlpha *= clamp(1.7 - age * 0.85, 0, 1)
     const lift = flightHeight(gait) * o.size
     if (lift || o.dead) {
       if (contact) return

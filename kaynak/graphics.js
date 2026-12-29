@@ -50,7 +50,16 @@ function effect(type, p, c, life, r, extra = {}) {
   effects.push({ type, x: p.x, y: p.y, c, life, t: now, r, ...extra })
 }
 function floating(p, str, c, h, large = false) {
-  floats.push({ x: p.x + rnd(-11, 11), y: p.y - h/camera.pitch, str, c, end: now + 1, large })
+  // Yeni sayı, hâlâ görünen bir sayının üstüne binmez; boş ilk sıraya çıkar.
+  let x = p.x, y = p.y - h/camera.pitch
+  const wide = 19 * (String(str).length + 1) * (large ? 1.3 : 1), gap = large ? 58 : 44
+  for (let turn = 0; turn < 6; turn++) {
+    const f = floats.find((f) => f.end - now > 0.3 && abs(f.x - x) < (wide + f.wide) / 2 && abs(f.y - 120 * (1 - f.end + now) - y) < gap)
+    if (!f) break
+    y = f.y - 120 * (1 - f.end + now) - gap
+    x = p.x + (turn % 2 ? -1 : 1) * 12
+  }
+  floats.push({ x, y, wide, str, c, end: now + 1, large })
 }
 function burst(p, c, n, vel, h) {
   if (!G.opts.quality) n = ceil(n * 0.57)
@@ -199,10 +208,14 @@ function drawWorld() {
   }
   groundHits()
   channel()
+  // Patlamanın arkada kalan yarısı yaratıklardan önce çizilir; yaratık büyünün içinde görünür kalır.
+  fxPass = 1
+  for (const z of effects) if (z.type === 'impact') drawSpell(z)
+  fxPass = 0
   let sorted = [
     G,
     ...citizens.filter((o) => inView(o)),
-    ...monsters.filter((m) => (!m.dead || now - m.died < 1.18) && inView(m, 250)),
+    ...monsters.filter((m) => (!m.dead || now - m.died < 2.1) && inView(m, 250)),
     ...G.boxes.filter((o) => inView(o)),
   ]
   for (let o of scenery) {
@@ -229,12 +242,15 @@ function drawWorld() {
   }
   sceneryAir()
   lightWorld()
-  for (let z of effects) drawSpell(z)
+  for (let z of effects) {
+    fxPass = z.type === 'impact' ? 2 : 0
+    drawSpell(z)
+  }
+  fxPass = 0
   for (let s of sparks) {
     let a = s.end - now
     ctx.globalAlpha = min(1, a * 3.2)
-    ctx.fillStyle = s.c
-    ctx.fillRect(s.x, s.y, s.s, s.s)
+    line(s.x, s.y, s.x - s.vx * 0.035, s.y - s.vy * 0.035, s.c, s.s)
   }
   ctx.globalAlpha = 1
   ctx.setTransform(p, 0, 0, p, 0, 0)
@@ -289,7 +305,7 @@ function drawUnit(o) {
   let d = o.d,
     idx = d * 30 + phase
   ctx.save()
-  if (dead && !hero) ctx.globalAlpha = clamp((1.18 - (now - o.died)) * 2.8, 0, 1)
+  if (dead && !hero) ctx.globalAlpha = clamp((2.1 - (now - o.died)) * 1.7, 0, 1)
   o.pose = phase
   if (hero && !dead) {
     ellipse(x, y, 48, 21, '#463422cc', false, 5)
@@ -342,18 +358,10 @@ function drawUnit(o) {
     glow(tip.x, tip.y, 5, '#ccffff', 0.9)
   }
   if (!dead && (hero || o.fire > now || o.stun > now)) statusLight(o, x, y, sz)
-  if (o.freeze > now)
-    for (let i = 0; i < 10; i++) {
-      let a = x + sin(i * 3.85) * 66 * sz,
-        b = y + cos(i * 3.85) * 28 * sz
-      ctx.beginPath()
-      ctx.moveTo(a - 13, b)
-      ctx.lineTo(a + 7, b - 43 - i * 3)
-      ctx.lineTo(a + 8, b)
-      ctx.fillStyle = '#91effcb0'
-      ctx.fill()
-      line(a, b, a + 7, b - 42 - i * 3, '#bffcff', 3)
-    }
+  if (o.freeze > now) {
+    const h = clamp((o.freeze - now) * 6, 0, 1)
+    for (let i = 0; i < 7; i++) crystal(x + cos(i * 0.9 + 0.2) * 58 * sz, y + abs(sin(i * 0.9 + 0.2)) * 20 * sz, cos(i * 0.9 + 0.2) * 14, (34 + (i % 3) * 13) * sz * h, 6, 0, 0, i)
+  }
   ctx.restore()
 }
 function drawBox(o) {
@@ -440,38 +448,21 @@ function drawSpell(z) {
   else if (z.type === 'missile') {
     streak(z, q)
   } else if (z.type === 'bolt') {
-    let a = x,
-      b = y
-    for (let i = 1; i <= 18; i++) {
-      let u = x + ((z.end.x - x) * i) / 18 + (i === 18 ? 0 : rnd(-10, 10)),
-        v = y + ((z.end.y - y) * i) / 18 + (i === 18 ? 0 : rnd(-12, 12))
-      line(a, b, u, v, '#8643ed69', 21)
-      if (i % 4 === 2) {
-        let d = (i % 8 === 2 ? -1 : 1) * 38
-        line(a, b, u + d, v + 22, '#ac86ff', 2)
-        line(u + d, v + 22, u + d * 1.34, v + 63, '#dbb6ff', 1.3)
-      }
-      line(a, b, u, v, '#7755df8a', 10)
-      line(a, b, u, v, '#be98fa', 3.6)
-      line(a, b, u, v, '#ffffff', 1.7)
-      a = u
-      b = v
-    }
+    ctx.globalAlpha = min(1, (1 - q) * 1.8)
+    lightningPath(x, y, z.end.x, z.end.y, z.t * 10, 1.25)
+    glow(z.end.x, z.end.y, 60, '#b98cff', 0.55)
   } else if (z.type === 'strikeFlash') {
     ctx.translate(x, y)
     ctx.rotate(z.a)
     ctx.globalAlpha = (1 - q) ** 2
-    glow(0, 0, r * 1.55, c, 0.84)
-    for (let j = 0; j < 6; j++) {
-      let a = (j * PI) / 3 + 0.22,
-        d = r * (j % 3 ? 0.45 : 1) * (1 + q)
-      line(0, 0, cos(a) * d, sin(a) * d, c, 4 * (1 - q))
-      line(0, 0, cos(a) * d * 0.82, sin(a) * d * 0.82, '#fff8db', 1.8)
-    }
+    flash(0, 0, r * 1.9 * (0.6 + q), c, 1, z.a * 3)
   } else if (z.type !== 'town') {
     let t = r * (1 - (1 - q) ** 3)
-    for (let i = 0; i < 3; i++) ellipse(x, y, t - i * 6, (t - i * 6) * ratio, c, false, 3 - i)
-    glow(x, y, t + 12, c, 0.36)
+    ctx.save()
+    ctx.translate(x, y)
+    wave(t, /^#[0-9a-f]{6}$/i.test(c) ? c : '#ffe496', 0.95)
+    ctx.restore()
+    glow(x, y, t + 12, c, 0.26)
     if (z.type === 'nova' || z.type === 'quake')
       for (let i = 0; i < 34; i++) {
         let a = (i * T) / 34,
@@ -515,12 +506,20 @@ function drawLabels() {
     ctx.fillRect(x - w * 0.65, y - h * 0.5, w * 1.3, h)
     label(x, y + 5 * u, name, hover === o ? '#fff8bd' : '#f0debc', 14 * u, true)
   }
-  for (let m of monsters)
-    if (!m.dead && inView(m)) {
+  // Sakin ve canı tam yaratığın barı gizlidir. Kalabalıkta barlar üst üste binmez, yukarı kayar.
+  const taken = []
+  for (let m of monsters.filter((m) => !m.dead && inView(m) && (m.active || m.hp < m.maxhp || target === m || hover === m || m.kind === 3 || m.elite || G.opts.names)).sort((a, b) => b.y - a.y)) {
       let p = screenPoint(m),
         x = p.x,
         y = p.y - creatureHeight(m) * camera.k,
         w = m.kind === 3 ? 108 * u : 57 * u
+      const tall = G.opts.names || target === m || m === hover || m.kind === 3 || m.elite ? 22 * u : 0, half = tall ? 52 * u : w / 2
+      for (let turn = 0; turn < 7; turn++) {
+        const o = taken.find((o) => abs(o.x - x) < o.half + half - 6 * u && y + 8 * u > o.y - o.tall && y - tall < o.y + 8 * u)
+        if (!o) break
+        y = o.y - o.tall - 9 * u
+      }
+      taken.push({ x, y, half, tall })
       let chosen = G.opts.names || target === m || m === hover || m.kind === 3 || m.elite
       if (chosen)
         label(

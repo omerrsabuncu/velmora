@@ -71,3 +71,13 @@
 - `foes()` vurulabilecekler listesidir; büyüler, Z ve tıklama `monsters` yerine bunu kullanır. `duelFall()` ölümden hemen önce sorulur.
 - `ortak/duello.js` + `ortak/sunucu.js` (duelMessage, duelRelay, endDuel, watchDuels). Rakip, `rival` adlı sahte yaratıktır; vuran ham hasarı `dvur` ile yollar, savunan kendi zırhıyla hesaplar ve `dsay` ile bildirir. `DUELHIT` 0,4. Şehir dışında, 760 birimlik alan, 3 dakika; ölüm, EXP ve eşya kaybı yok.
 - `tests/duello.cjs`: üç oyunculu deneme (yollar bu bilgisayara göredir).
+
+## Görsel yenileme (büyü, vuruş, ölüm, yol, gece)
+- `terrain/fx.py` büyü dokularını üretir → `art/fxfire.webp`, `art/fxcold.webp`. Kare yerleri `sorcery.js` içindekiyle aynı olmalıdır. Temel parçalar: `flameTongue`, `blast`, `mist`, `wave`, `flash`, `crystal`, `shardAt`, `boulder`, `lightningPath`, `glyph`; hepsi kendi karışım kipini kurar.
+- `fxPass`: 1 patlamanın yaratık arkasında kalan yarısı, 2 önde kalan yarısı. `detonate` içinde taban noktası y ≤ 0 olan parça arkada çizilir.
+- `standOut` (ground.js) yaratığa kenar ışığı ve koyu çizgi verir; karda (bölge 8) yaratık koyulaştırılır.
+- Ölüm: `endOf` → buz, kır, yan, şimşek veya düşme. `m.lastEl` son vuruşun türüdür. Ceset 2,1 sn kalır. Vuruş izi `slashMark`.
+- Sakin ve canı tam yaratığın can barı gizlidir. Sayılar `floating` içinde boş sıraya çıkar.
+- Gece: `gloomLayer` karanlığı, `pierce` ışıkları deler. `companyLights` diğer oyuncuların ışığıdır (son.js). Bulut gölgesi yalnız hızlı makinede çizilir.
+- Yol kenarı `terrain/bake.cjs` içindeki `roadGap` ve `cellAt` ile dağılır. Yürüme alanı değişmez.
+- Sırada (kullanıcı erteledi): kamerayı yaklaştırma, kuşanılan asa ve zırhın büyücüde görünmesi, ekonomi (35. seviye süresi, düşüş, parçalama, +8 ve üstü).

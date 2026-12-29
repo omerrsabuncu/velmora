@@ -155,7 +155,8 @@ function walkFrame(frame, n, z) {
     const c = tile.getContext('2d', { willReadFrequently: true })
     c.drawImage(sheet, n * size, (frame % 8) * size, size, size, 0, 0, size, size)
     const d = c.getImageData(0, 0, size, size)
-    settlePixels(d.data, size, size, soilOf(z), { reach: 0, tint: 0.14, light: 0.95 })
+    settlePixels(d.data, size, size, soilOf(z), { reach: 0, tint: 0.05, light: 1 })
+    standOut(d.data, size, size, z)
     c.putImageData(d, 0, 0)
     const g = ((walkPad[frame] || 0) * size) / (248 + 2 * (walkPad[frame] || 0))
     s = { tile: toTexture(tile), mask: maskOf('w' + frame + '.' + n, tile, [g, g, size - 2 * g, size - 2 * g], 80), key }
@@ -187,7 +188,9 @@ function contactFrame(source, id, mode) {
     tile.width = tile.height = min(224, source.width)
     const c = tile.getContext('2d')
     c.filter =
-      mode === 3
+      mode === 4
+        ? 'brightness(.2) sepia(.4)'
+        : mode === 3
         ? 'sepia(1) hue-rotate(160deg) brightness(1.62)'
         : mode === 2
           ? 'brightness(1.86)'
@@ -222,22 +225,29 @@ function drawCreature(m, x, y) {
       hop * 30
   let lean = m.walk ? step * 0.012 : raw === null ? 0.006 * sin(phase) : 0,
     stretch = 0,
-    action = false
+    action = false,
+    squat = 1
   let rate = clamp((now - m.hit) / 0.34, 0, 1)
   const state = m.pending
   if (state && !frozen) {
     let f = clamp(1 - (state.end - now) / state.duration, 0, 1)
-    stretch = -sin(f * PI * 0.73) * 11
-    lean += f * (gait === 'blade' ? 0.21 : 0.095)
-    action = gait === 'blade' || gait === 'heavy' || (wing && f > 0.51)
+    // Hazırlık: geri çekil, çök, titre.
+    const back = 1 - (1 - f) ** 2.4
+    stretch = -back * (state.heavy ? 26 : 19)
+    lean += back * (gait === 'blade' ? 0.24 : 0.13)
+    squat = 1 - back * 0.1
+    stretch += state.heavy ? sin(now * 58) * 2.4 * f : 0
+    action = (gait === 'blade' || gait === 'heavy' || wing) && f > 0.42
     if (state.heavy) height += f * f * 22
   } else if (!frozen && rate < 1 && m.len) {
-    let lunge = (1 - rate) ** 2 * (1 + 3 * rate)
+    // Vuruş: ileri atıl, uza, sonra yerine dön.
+    let lunge = rate < 0.16 ? 0.55 + (0.45 * rate) / 0.16 : (1 - (rate - 0.16) / 0.84) ** 2 * (1 + 1.2 * (rate - 0.16))
+    squat = 1 + 0.07 * lunge
     stretch =
       { claw: 33, runner: 45, heavy: 27, leap: 52, wing: 49, blade: 36, spirit: 39, coil: 44 }[gait] * lunge
     height += (base ? -base * 0.76 : gait === 'leap' ? 29 : gait === 'runner' ? 14 : 5) * lunge
     action = gait === 'blade' ? false : rate < 0.63
-    lean -= (gait === 'blade' ? 0.27 : 0.092) * lunge
+    lean -= (gait === 'blade' ? 0.3 : 0.15) * lunge
   }
   if (frozen) {
     lean = 0
@@ -254,13 +264,13 @@ function drawCreature(m, x, y) {
     action = false
     if (!ghost) {
       lean = -(q * q) * (gait === 'blade' ? 1.41 : wing ? 1.23 : gait === 'claw' ? 0.98 : 0.82)
-      if (q === 1) lean += 0.055 * sin(age * 31) * Math.exp(-5 * (age - 0.4))
+      if (q === 1) { lean += 0.055 * sin(age * 31) * Math.exp(-5 * (age - 0.4)); squat = 1 - 0.09 * Math.exp(-7 * (age - 0.4)) }
     }
-    ctx.globalAlpha *= clamp((1.15 - age) * 1.88, 0, 1)
+    ctx.globalAlpha *= clamp((ghost ? 1.1 : 2.1) - age, 0, 0.6) / 0.6
   } else if (m.recoil) {
     const t = now - m.recoil.t
     if (t < 0.26)
-      lean += sin(t * 14) * Math.exp(-t * 9) * (gait === 'heavy' ? 0.12 : gait === 'claw' ? 0.19 : 0.32)
+      { lean += sin(t * 14) * Math.exp(-t * 9) * (gait === 'heavy' ? 0.14 : gait === 'claw' ? 0.2 : 0.34); squat *= 1 - 0.13 * Math.exp(-t * 14) }
   }
   m.face = face
   m.striking = action
@@ -279,9 +289,15 @@ function drawCreature(m, x, y) {
   }
   const spin = clamp((now - (m.turnAt || 0)) / 0.13, 0, 1),
     flip = spin < 1 ? (spin < 0.5 ? -max(0.3, 1 - 2 * spin) : max(0.3, 2 * spin - 1)) : 1
+  // Buzla ölen ve taş, kemik, kabuk gibi kırılgan olanlar parçalanır; ateşle ölen kömürleşir.
+  const how = m.dead ? endOf(m, gait, frame) : ''
+  if (how === 'kir' || how === 'buz') {
+    const tile = how === 'buz' ? contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + G.zone), 3) : still.tile
+    return shatter(tile, x, y - (1 - sy) * u, u, face, now - m.died, m, how)
+  }
   ctx.save()
   ctx.translate(x + cos(a) * stretch, y + sin(a) * stretch * ratio - height * sz)
-  ctx.scale(face * flip, breath)
+  ctx.scale((face * flip) / squat, breath * squat)
   const pivot = !ghost ? u * 0.23 * fall : 0
   ctx.translate(0, -pivot)
   ctx.rotate(lean)
@@ -289,19 +305,60 @@ function drawCreature(m, x, y) {
   const mode = m.hurt > now ? (m.hurt - now > 0.04 ? 2 : 1) : m.freeze > now || m.slow > now ? 3 : 0
   const tile = mode ? contactFrame(still.tile, pose ? 'w' + pose.key : 's' + ((frame * 2 + Number(action)) * 16 + G.zone), mode) : still.tile
   ctx.drawImage(tile, -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
-  ctx.restore()
-  if (!m.dead && rate < 0.55 && m.len && gait === 'blade') {
-    ctx.save()
-    ctx.filter = 'none'
-    ctx.translate(x, y - 39 * sz)
-    ctx.scale(1, 0.66)
-    ctx.lineWidth = 3 * sz
-    ctx.strokeStyle = 'rgba(255,229,169,' + (0.8 - rate) + ')'
-    ctx.beginPath()
-    ctx.arc(0, 0, 84 * sz, a - 0.99 + rate * 3, a + 0.34 + rate * 2)
-    ctx.stroke()
-    ctx.restore()
+  if (how === 'yan') {
+    const age = now - m.died
+    ctx.globalAlpha *= clamp(age * 2.6, 0, 0.92)
+    ctx.drawImage(contactFrame(still.tile, 's' + ((frame * 2 + Number(action)) * 16 + G.zone), 4), -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
   }
+  ctx.restore()
+  if (how === 'yan') {
+    const age = now - m.died, k = clamp(age * 5, 0, 1) * clamp((1.7 - age) * 1.6, 0, 1)
+    for (let i = 0; i < 5; i++) flameTongue(x + face * (i - 2) * 22 * sz, y + (i % 2 ? 7 : -5) * sz, (44 + 12 * sin(i * 4)) * sz * k, 8 * sz, i, 0.92)
+  } else if (how === 'simsek' && now - m.died < 0.7) {
+    const k = 1 - (now - m.died) / 0.7
+    for (let i = 0; i < 3; i++) lightningPath(x - 44 * sz + i * 30 * sz, y - 8 - i * 9, x - 8 * sz + i * 28 * sz, y - 46 * sz * k, i, 0.45 * k)
+  }
+  if (!m.dead && rate < 0.6 && m.len && !frozen && m.hit > 0) slashMark(m, x, y, a, rate, gait, sz)
+}
+// Ölüm biçimi: son vuruşun türü ve yaratığın yapısı belirler.
+const brittle = new Set([4, 13, 19, 20, 22, 30])
+function endOf(m, gait, frame) {
+  if (gait === 'spirit' && frame !== 30) return ''
+  if (m.lastEl === 2) return 'buz'
+  if (brittle.has(frame)) return 'kir'
+  return m.lastEl === 1 ? 'yan' : m.lastEl === 3 ? 'simsek' : ''
+}
+function shatter(tile, x, y, u, face, age, m, how) {
+  const n = 5, c = tile.width / n, s = u / n, keep = ctx.globalAlpha
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i, h1 = sin(k * 12.9 + m.seed) * 0.5 + 0.5, h2 = sin(k * 78.2 + m.seed * 3) * 0.5 + 0.5
+      const t = max(0, age - 0.04 - (j / n) * 0.05), px = (i + 0.5 - n / 2) * s, py = (j + 0.5) * s, floorAt = u * (0.86 + 0.1 * h1)
+      const vx = (px * 2.1 + (h1 - 0.5) * 120) * 0.9, vy = -90 - 150 * h2
+      // Parça yere değince durur.
+      const ground = (-vy + sqrt(vy * vy + 2 * 760 * max(0, floorAt - py))) / 760, q = min(t, ground)
+      const X = px + vx * q, Y = py + vy * q + 380 * q * q, turn = (h2 - 0.5) * 7 * q
+      ctx.save()
+      ctx.globalAlpha = keep * clamp((1.9 - age - h1 * 0.35) * 2, 0, 1)
+      ctx.translate(x + face * X, y + Y)
+      ctx.rotate(turn)
+      ctx.scale(face, 1)
+      ctx.drawImage(tile, i * c, j * c, c, c, -s / 2, -s / 2, s, s)
+      ctx.restore()
+    }
+  if (how === 'buz' && age < 0.8) mist(x, y + u * 0.82, u * 0.42, age / 0.8, '#d8f4ff', floor(m.seed), 0.75)
+}
+// Vuruş izi: pençe, diş veya kılıç. Yaratığın vurduğu yönde görünür.
+const markOf = { claw: 1, leap: 1, heavy: 1, runner: 2, wing: 1, coil: 2, blade: 0, spirit: 1 }
+function slashMark(m, x, y, a, rate, gait, sz) {
+  const kind = artIndex[m.species].frame === 28 || artIndex[m.species].frame === 3 ? 0 : markOf[gait], q = rate / 0.6, s = (gait === 'blade' || kind === 0 ? 76 : 50) * sz * (0.72 + 0.4 * q), far = (kind === 0 ? 34 : 62) * sz
+  ctx.save()
+  ctx.translate(x + cos(a) * far, y - 44 * sz + sin(a) * far * ratio)
+  if (kind === 0) ctx.rotate(atan2(sin(a) * ratio, cos(a)) - 0.9 + q * 1.5)
+  else if (cos(a) < 0) ctx.scale(-1, 1)
+  if (kind === 2) ctx.scale(1, 1.25 - 0.6 * min(1, q * 2.4))
+  solid(() => ctx.drawImage(tinted('slash', '#ffe9c4'), kind * 128, 0, 128, 128, -s, -s, 2 * s, 2 * s), (1 - q) ** 0.8 * 0.95, 'lighter')
+  ctx.restore()
 }
 function deathFx(m) {
   let g = artIndex[m.species].gait,

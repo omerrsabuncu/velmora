@@ -98,6 +98,33 @@ for (let [d, ...p] of [...paths, ...CITY.lanes]) {
 }
 let road = mask.getImageData(0, 0, mx, my).data
 const roadAt = (x, y) => road[(floor(y / 4) * mx + floor(x / 4)) * 4 + 3] > 100
+// Yol kenarına işaretli uzaklık (dünya birimi): içeride eksi, dışarıda artı.
+const roadGap = (() => {
+  const far = 40, run = (inside) => {
+    const d = new Float32Array(mx * my).fill(far)
+    for (let i = 0; i < d.length; i++) if ((road[i * 4 + 3] > 100) === inside) d[i] = 0
+    const pass = (from, to, step, near) => { for (let i = from; i !== to; i += step) { let v = d[i]; for (const [o, c] of near) { const q = d[i + o]; if (q !== undefined && q + c < v) v = q + c } d[i] = v } }
+    pass(0, d.length, 1, [[-1, 1], [-mx, 1], [-mx - 1, 1.41], [-mx + 1, 1.41]])
+    pass(d.length - 1, -1, -1, [[1, 1], [mx, 1], [mx + 1, 1.41], [mx - 1, 1.41]])
+    return d
+  }
+  const out = run(true), inn = run(false)
+  return (x, y) => {
+    const a = min(mx - 2, max(0, x / 4 - 0.5)), b = min(my - 2, max(0, y / 4 - 0.5)), i = floor(a), j = floor(b), u = a - i, v = b - j, at = (k) => out[k] - inn[k], k = j * mx + i
+    return 4 * ((at(k) * (1 - u) + at(k + 1) * u) * (1 - v) + (at(k + mx) * (1 - u) + at(k + mx + 1) * u) * v)
+  }
+})()
+// Taş hücresi: her taş bütün olarak vardır ya da yoktur, kenar taş taş dağılır.
+const cellAt = (x, y) => {
+  let best = 1e9, second = 1e9, id = 0
+  const ci = floor(x / 26), cj = floor(y / 19)
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+    const h = noise[((j * 97 + 40960) % 512) * 512 + ((i * 57 + 40960) % 512)], g = noise[((j * 31 + 40960) % 512) * 512 + ((i * 113 + 40960) % 512)]
+    const d = ((x - (i + 0.5 + h * 0.75) * 26) / 26) ** 2 + ((y - (j + 0.5 + g * 0.75) * 19) / 19) ** 2
+    if (d < best) { second = best; best = d; id = h + g } else if (d < second) second = d
+  }
+  return [id, Math.sqrt(second) - Math.sqrt(best)]
+}
 mask.clearRect(0, 0, W, H)
 for (let [d, ...p] of paths) {
   smoothTrack(mask, [d, ...p])
@@ -285,7 +312,16 @@ async function bake() {
         dg = city ? min(square(x, y) - 1, (0.7 - apron(x, y) + lawnAt(x, y) * 0.5) * 0.8) + 0.081 * b + 0.12 * v : 1,
         d = abs(x - xr) - bw + 17 * b + v * 32
       const span0=crossings.some(([a,b,w,h])=>abs(x-a)<w/2&&abs(y-b)<h/2)
-      let lane=span0||roadAt(x+b*22+v*23,y+N(x,y,17)*22+v*25)
+      // Kenarda yol: çiğnenmiş toprak bandı, dağılan taşlar, aralarında ot.
+      const gapNow = city ? 99 : roadGap(x, y), onEdge = !city && !span0 && gapNow > -46 && gapNow < 78
+      let lane=span0||(onEdge?false:roadAt(x+b*22+v*23,y+N(x,y,17)*22+v*25)), verge = 0, stone = 0, seam = 1
+      if (onEdge) {
+        const g = gapNow + N(x + 70, y + 20, 95) * 44 + N(x, y, 28) * 22, [id, joint] = cellAt(x, y)
+        lane = g + id * 40 < -6
+        seam = clamp(joint * 5.5)
+        stone = lane ? 1 : 0
+        verge = clamp(1 - (g - 4) / 50) * clamp(0.92 + N(x + 11, y + 5, 12) * 0.9)
+      }
       const light=.94+v*.61+m*.13+N(x,y,900)*.18
       let grain=gr*1.25+15*(rnd()-.5)+9*b
       const ci=(Math.min(my-1,floor(y/4))*mx+floor(x/4))*3
@@ -299,6 +335,12 @@ async function bake() {
         R += ((er + (90 + grain - er) * lawn) * light - R) * k
         G += ((eg + (101 + grain - eg) * lawn) * light - G) * k
         B += ((eb + (57 + grain * 0.8 - eb) * lawn) * light - B) * k
+      }
+      if (verge > 0 && !lane) {
+        // Patika toprağı bölgenin rengini taşır; karda ezilmiş kar gibi durur.
+        const k = verge * 0.8, br = biomes[ci], bg = biomes[ci + 1], bb = biomes[ci + 2], peb = N(x + 3, y + 9, 7) > 0.3 ? 26 : 0
+        const er = (br * 0.46 + 58 + grain * 1.1 + peb) * light, eg = (bg * 0.46 + 48 + grain * 1.05 + peb) * light, eb = (bb * 0.46 + 34 + grain + peb) * light
+        R += (er - R) * k; G += (eg - G) * k; B += (eb - B) * k
       }
       const mire = bog(x, y), wetland = peat[ci / 3] / 255
       if (wetland > 0.05 && !lane && !city) {
@@ -327,9 +369,22 @@ async function bake() {
           cc = (dg<0?1.26:1.48) + 0.33 * v + 0.12 * m,
           dirt = clamp(0.39 + v * 1.4 + 0.22 * b)
         let l = dg < 0 ? 1 : clamp(1.23 - dirt * 0.71)
+        if (onEdge) {
+          // Kenar taşlarının arası toprakla dolar, dibine gölge düşer.
+          l *= 0.35 + 0.65 * seam
+          R = biomes[ci] * 0.4 + 40 + grain; G = biomes[ci + 1] * 0.4 + 33 + grain; B = biomes[ci + 2] * 0.4 + 24 + grain
+        }
         R = R * (1 - l) + (cobbles[k] * cc + 9 + grain * 0.28) * l
         G = G * (1 - l) + (cobbles[k + 1] * cc + 6 + grain * 0.27) * l
         B = B * (1 - l) + (cobbles[k + 2] * cc + 4 + grain * 0.3) * l
+        if (!city) {
+          // Yol bölgenin iklimine uyar: karda üstü kar tutar, kara topraklarda koyulaşır.
+          const br = biomes[ci], bg = biomes[ci + 1], bb = biomes[ci + 2], avg = (br + bg + bb) / 3, lum = (R * 0.3 + G * 0.59 + B * 0.11) / (avg || 1), cold = clamp((bb - br + 6) / 16) * clamp((avg - 105) / 45), t = 0.2 + 0.25 * cold
+          R += (br * lum - R) * t; G += (bg * lum - G) * t; B += (bb * lum - B) * t
+          const dim = 1 - 0.24 * clamp((82 - avg) / 26); R *= dim; G *= dim; B *= dim
+          const drift = 0.8 * cold * clamp(0.16 + N(x + 50, y * 1.5 + 30, 88) * 2.2 + N(x, y, 19) * 0.7 + (gapNow + 52) / 90)
+          R += (br * 1.05 + grain - R) * drift; G += (bg * 1.05 + grain - G) * drift; B += (bb * 1.05 + grain - B) * drift
+        }
       }
       if (d < 32 && !span0) {
         let f = clamp(0.65 - d * 0.024),
@@ -407,6 +462,17 @@ async function bake() {
       )
       if (i % 43 === 0) oval(c, a + k, b - hh, 2.6, 2, pick(['#f6dec7', '#f2bc3f', '#ed8c63', '#c2bef5']))
     }
+  }
+  // Yol kenarını örten ot öbekleri ve çakıllar.
+  for (let i = 0; i < 260000; i++) {
+    const x = rnd() * W, y = rnd() * H, g = roadGap(x, y)
+    if (g < -30 || g > 44 || townDist(x, y) < 1.02 || wet(x, y) || bog(x, y) > -0.06 || N(x + 210, y + 40, 120) < -0.12) continue
+    const z = zoneAt(x, y)
+    if (rnd() < 0.2) { const r = span(2, 5.5); shade(c, x + 1, y + 1, r * 1.7, r, 0.4); oval(c, x, y, r, r * 0.62, z === 8 ? '#aeb8bd' : z >= 9 ? '#5b4a42' : pick(['#8d8571', '#777060', '#9b927a'])); oval(c, x - r * 0.2, y - r * 0.22, r * 0.55, r * 0.26, '#e9e2c83a'); continue }
+    if (z === 8) { const w = span(9, 30); shade(c, x + 2, y + 3, w * 1.1, w * 0.4, 0.16); oval(c, x, y, w, w * 0.36, '#cfdce33c'); oval(c, x - w * 0.1, y - w * 0.07, w * 0.72, w * 0.23, '#edf5f950'); continue }
+    if (z === 9 || z === 10 ? rnd() < 0.75 : g < -8 && rnd() < 0.6) continue
+    const tones = z === 8 ? ['#dfe9ee', '#c9d6dc', '#9fb0b6'] : z === 5 ? ['#a8742f', '#8d5b24', '#c48f43'] : z >= 9 ? ['#4a352c', '#5a4033'] : z === 2 ? ['#a89a48', '#8b8a3e', '#c4b25a'] : z === 6 || z === 7 || z === 4 ? ['#4f5e34', '#5d6b3b', '#3e4a2a'] : ['#5f7331', '#74863c', '#4a5a27', '#8c9446']
+    for (let j = 0; j < 7; j++) { const a = x + span(-11, 11), b = y + span(-4, 4), hh = span(7, 19), k = span(-6, 6); poly(c, [[a - 1.4, b], [a + k, b - hh], [a + 1.6, b]], pick(tones)) }
   }
   details.push(...banks)
   // Yerdeki çalı ve taşlar da aynı güneşi, bölge rengini ve temas gölgesini kullanır.

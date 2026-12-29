@@ -191,6 +191,7 @@ drawLabels = () => {
     ctx.fillStyle = '#d8483c'; ctx.fillRect(q.x - w / 2, y, w * (p.hp || 0), 5 * u)
   }
 }
+companyLights = () => seen().filter((p) => inView(p.look, 400)).map((p) => p.look)
 lightWorld = () => {
   _lightWorld()
   const night = clamp((cos(((G.clock - 4500) * T) / 5400) + 0.48) * 0.73, 0, 1)

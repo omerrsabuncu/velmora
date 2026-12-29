@@ -120,32 +120,23 @@ function groundHits() {
     ctx.translate(m.x, m.y)
     ctx.scale(r, r * 0.54)
     ctx.globalAlpha = (1 - u) ** 0.74
-    if (m.el === 1) ellipse(0, 0, 59, 57, '#160d07b0', true)
-    ctx.globalCompositeOperation = 'lighter'
-    glow(0, 0, 100, m.c, 0.51)
+    const ground = (name, c, w, a, mode) => solid(() => ctx.drawImage(tinted(name, c), -w, -w, 2 * w, 2 * w), a, mode)
     if (m.el === 1) {
-      for (let j = 0; j < 17; j++) {
+      ground('wave', '#140b07', 66, 0.95)
+      ellipse(0, 0, 46, 45, '#120a06a0', true)
+      ctx.globalCompositeOperation = 'lighter'
+      for (let j = 0; j < 13; j++) {
         let a = j * 2.4 + m.seed,
-          q = 38 + sin(j * 5) * 14
-        glow(cos(a) * q, sin(a) * q, 7 + 3 * sin(j * 2 + u * 11), '#ff5f19', 0.88)
+          q = 34 + sin(j * 5) * 16
+        glow(cos(a) * q, sin(a) * q, 7 + 3 * sin(j * 2 + u * 11), '#ff5f19', 0.8)
       }
-    } else if (m.el === 2 || m.el === 3) {
-      ctx.strokeStyle = m.el === 2 ? '#a4f2ff' : '#d3acff'
-      ctx.lineWidth = 2
-      ctx.rotate(m.seed)
-      ctx.beginPath()
-      for (let j = 1; j <= 8; j++) {
-        ctx.rotate(0.783)
-        let y = sin(j * 16 + floor(u * (m.el === 2 ? 0 : 8))) * 13
-        ctx.moveTo(9, 0)
-        ctx.lineTo(28, y)
-        ctx.lineTo(48, -y * 0.7)
-        ctx.lineTo(59 + j * 2, y)
-        ctx.moveTo(28, y)
-        ctx.lineTo(37, y + 15)
-      }
-      ctx.stroke()
-    } else ellipse(0, 0, 48, 48, m.c, false, 2)
+    } else if (m.el === 2) {
+      ground('wave', '#d8f4ff', 70, 0.55)
+      ground('star', '#c9efff', 78, 0.7)
+    } else if (m.el === 3) {
+      ground('wave', '#1c1424', 56, 0.7)
+      ground('star', '#c79cff', 96, 0.8, 'lighter')
+    } else ground('wave', m.c, 52, 0.8, 'lighter')
     ctx.restore()
   }
 }

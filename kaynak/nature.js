@@ -260,6 +260,10 @@ const flames = [
 const auraLayer = document.createElement('canvas'),
   aura = auraLayer.getContext('2d')
 
+const gloomLayer = document.createElement('canvas'),
+  gloom = gloomLayer.getContext('2d')
+let cloudy = 0
+let companyLights = () => [] // Birlikte oyunda diğer oyuncular (son.js)
 const tintMix = new Float32Array(11), auraCells = cellMap()
 function lightWorld() {
   const x = camera.x,
@@ -285,10 +289,51 @@ function lightWorld() {
     const [r, g, b, a] = [[234, 120, 37, 19], [58, 122, 74, 22], [100, 88, 135, 11], [181, 220, 255, 28], [206, 67, 40, 22], [132, 27, 19, 28]][z - 5]
     over(r, g, b, (a / 255) * tintMix[z])
   }
-  if (night > 0.01 || weather || forest > 0.01) over(9, 20, 52, 0.015 + night * 0.43 + forest * 0.12 + (weather ? 0.11 : 0))
-  if (ca > 0.004) {
-    ctx.fillStyle = `rgba(${round(cr / ca)},${round(cg / ca)},${round(cb / ca)},${ca})`
-    ctx.fillRect(x, y, w, h)
+  if (night > 0.01 || weather || forest > 0.01) over(9, 20, 52, 0.015 + night * (G.zone ? 0.56 : 0.66) + forest * 0.12 + (weather ? 0.11 : 0))
+  // Gündüz ve yavaş makinede tek düz boya yeter; bulut gölgesi yalnız rahat çalışan makinede geçer.
+  const clouded = night < 0.7 && G.zone !== 10 && G.opts.quality > 0 && pace.scale > 0.95 && frameTime < 0.021
+  cloudy += ((clouded ? 1 : 0) - cloudy) * (1 - Math.exp(-frameTime * 1.5))
+  if (night <= 0.02 && cloudy < 0.03) {
+    if (ca > 0.004) {
+      ctx.fillStyle = `rgba(${round(cr / ca)},${round(cg / ca)},${round(cb / ca)},${ca})`
+      ctx.fillRect(x, y, w, h)
+    }
+  } else {
+  // Karanlık ayrı bir katmandır; ateş, pencere, büyü ve oyuncuların ışığı onu deler.
+  if (gloomLayer.width !== sw || gloomLayer.height !== sh) { gloomLayer.width = sw; gloomLayer.height = sh }
+  gloom.setTransform(1, 0, 0, 1, 0, 0)
+  gloom.globalCompositeOperation = 'copy'
+  gloom.globalAlpha = 1
+  gloom.fillStyle = `rgba(${round(cr / (ca || 1))},${round(cg / (ca || 1))},${round(cb / (ca || 1))},${ca})`
+  gloom.fillRect(0, 0, sw, sh)
+  gloom.setTransform(sw / w, 0, 0, sh / h, (-x * sw) / w, (-y * sh) / h)
+  gloom.globalCompositeOperation = 'source-over'
+  if (cloudy >= 0.03) {
+    // Gündüz bulut gölgeleri yavaşça geçer.
+    gloom.globalAlpha = cloudy * (weather ? 0.34 : 0.2) * max(0, 1 - night / 0.7)
+    const S = 2600, ox = (t * 26) % S, oy = (t * 11) % S
+    for (let i = floor((x - ox) / S); i * S + ox < x + w; i++) for (let j = floor((y - oy) / S); j * S + oy < y + h; j++) gloom.drawImage(images.fxcold, 1281, 513, 254, 254, i * S + ox, j * S + oy, S, S)
+  }
+  gloom.globalCompositeOperation = 'destination-out'
+  const pierce = (a, b, r, k) => {
+    if (a < x - r || a > x + w + r || b < y - r || b > y + h + r) return
+    gloom.globalAlpha = clamp(k, 0, 1)
+    gloom.drawImage(halo('#ffffff'), a - r, b - r, 2 * r, 2 * r)
+  }
+  if (night > 0.02) {
+    pierce(G.x, G.y - 30, 620, 0.95 * night)
+    for (const o of scenery) if ((o.t === 26 || o.t === 34 || o.t === 37 || (o.t >= 49 && o.t <= 51)) && inView(o, 300)) pierce(o.x, o.y - o.w * 0.2, o.w * 1.5, 0.7 * night)
+    for (const p of companyLights()) pierce(p.x, p.y - 30, 480, 0.85 * night)
+    for (const [a, b, r, foot] of flames) pierce(a, foot == null ? b : foot + (b - foot) / camera.pitch, r * 3.1, 0.85 * night)
+    for (const e of effects) if (e.type === 'impact' || e.type === 'missile' || e.type === 'level' || e.type === 'prize' || e.type === 'bolt') {
+      const q = clamp((t - e.t) / e.life, 0, 1), m = e.type === 'missile'
+      pierce(m ? e.x + (e.to.x - e.x) * q : e.x, m ? e.y + (e.to.y - e.y) * q : e.y, m ? 260 : max(230, (e.r || 90) * 2.1), night * (m ? 0.75 : 0.95 * (1 - q)))
+    }
+  }
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.drawImage(gloomLayer, 0, 0, cv.width, cv.height)
+  ctx.restore()
   }
   aura.setTransform(1, 0, 0, 1, 0, 0)
   aura.clearRect(0, 0, sw, sh)
@@ -331,7 +376,7 @@ function lightWorld() {
     if(foot!=null)b=foot+(b-foot)/camera.pitch
     if (a < x - r * 2 || a > x + w + r * 2 || b < y - r * 2 || b > y + h + r * 2) continue
     let q = 0.965 + 0.05 * sin(t * 5 + a) + 0.024 * cos(t * 20 + a)
-    glow(a, b, r * q * 1.38, '#ff982e', 0.26 + night * 0.23)
+    glow(a, b, r * q * (1.38 + night * 1.1), '#ff982e', 0.26 + night * 0.2)
     glow(a, b, 23 * q, '#ff9727', 0.49)
     if (r >= 90 && r !== 99 && r !== 127)
       for (let i = 0; i < 4; i++) {

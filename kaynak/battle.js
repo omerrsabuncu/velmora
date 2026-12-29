@@ -362,6 +362,7 @@ function hurt(m, amount, c, source = -1) {
   if (!m.active) m.specialAt = now + (m.kind === 3 ? 1.8 : 1.15)
   if (source === 5) G.mp = min(st.mp, G.mp + round(3 + st.mp * 0.02))
   record(1, m.name + '  −' + v, '#ffffff')
+  m.lastEl = source >= 0 ? spells[source].el : c === colors[1] ? 1 : m.lastEl
   impactFeedback(m, source, crit, c)
   m.hp = max(0, m.hp - v)
   m.active = true
