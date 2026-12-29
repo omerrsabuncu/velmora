@@ -1,0 +1,4 @@
+sunucu.gizli
+*.gizli
+node_modules/
+Velmora_*.html

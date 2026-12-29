@@ -1,0 +1,573 @@
+const cv = $('world'),
+  ctx = cv.getContext('2d', { alpha: false }),
+  radar = $('mini').getContext('2d'),
+  images = {},
+  view = { w: 0, h: 0, p: 1 },
+  gold = '#f8d27f'
+let labels = [],
+  hover = null,
+  ui = 1
+function resize() {
+  const w = innerWidth,
+    h = innerHeight,
+    q = min(
+      (devicePixelRatio || 1) * [0.76, 1, 1.25][G.opts.quality],
+      1.8,
+      sqrt([1650000, 3200000, 4600000][G.opts.quality] / (w * h)),
+    )
+  const p = max(q * pace.scale, min(q, 0.72)) // en düşük hâli bile okunur kalsın
+  Object.assign(view, { w, h, p })
+  cv.width = round(w * p)
+  cv.height = round(h * p)
+  syncScale()
+  needsFrame = true
+  aimCamera(true)
+}
+function aimCamera(instant) {
+  const dt = min(0.1, frameTime),
+    a = instant ? 1 : 1 - Math.exp(-dt * 10.5)
+
+  camera.span = instant ? zoom : camera.span + (zoom - camera.span) * a
+  let k = (max(view.w / 1672, view.h / 941) * 1.085) / camera.span
+  // Change the projected depth of the floor independently of distance.
+  // The simulation's distances, speed and path grid always use the old ratio.
+  const pitch = 1 + G.elevation * .0024
+  camera.pitch = instant ? pitch : camera.pitch+(pitch-camera.pitch)*a
+  camera.ky = k*camera.pitch
+  // Anchor the avatar to the same screen pixel during walking, turning and casting.
+  camera.x = G.x - view.w / (2 * k)
+  camera.y = G.y - (view.h * 0.554) / camera.ky
+  camera.k = k
+  if (lastMouse) point = worldPoint(lastMouse.x, lastMouse.y)
+}
+function worldPoint(x, y) {
+  return pos(camera.x + x / camera.k, camera.y + y / camera.ky)
+}
+function screenPoint(p) {
+  return pos((p.x - camera.x) * camera.k, (p.y - camera.y) * camera.ky)
+}
+function effect(type, p, c, life, r, extra = {}) {
+  effects.push({ type, x: p.x, y: p.y, c, life, t: now, r, ...extra })
+}
+function floating(p, str, c, h, large = false) {
+  floats.push({ x: p.x + rnd(-11, 11), y: p.y - h/camera.pitch, str, c, end: now + 1, large })
+}
+function burst(p, c, n, vel, h) {
+  if (!G.opts.quality) n = ceil(n * 0.57)
+  for (let i = 0; i < n; i++) {
+    let a = rnd(0, T),
+      v = rnd(0.2, 1) * vel
+    sparks.push({
+      x: p.x,
+      y: p.y - h,
+      vx: cos(a) * v,
+      vy: sin(a) * v * 0.7 - 50,
+      grav: 186,
+      c,
+      end: now + rnd(0.23, 0.69),
+      s: rnd(0.7, 3.4),
+    })
+  }
+}
+function orbAt(d, f, local=false) {
+  let [x, y] = TIPPOS[d * 30 + f]
+  return pos(G.x + x - 120, G.y + (y - 184) / (local ? 1 : camera.pitch))
+}
+function ellipse(x, y, w, h, c, fill = false, l = 1.6) {
+  ctx.beginPath()
+  ctx.ellipse(x, y, max(0, w), max(0, h), 0, 0, T)
+  if (fill) {
+    ctx.fillStyle = c
+    ctx.fill()
+  } else {
+    ctx.strokeStyle = c
+    ctx.lineWidth = l
+    ctx.stroke()
+  }
+}
+function line(x1, y1, x2, y2, c, w = 1) {
+  ctx.strokeStyle = c
+  ctx.lineWidth = w
+  ctx.beginPath()
+  ctx.moveTo(x1, y1)
+  ctx.lineTo(x2, y2)
+  ctx.stroke()
+}
+const halos = new Map()
+function halo(color) {
+  let t = halos.get(color)
+  if (!t) {
+    t = document.createElement('canvas')
+    t.width = t.height = 160
+    let a = t.getContext('2d'),
+      v = a.createRadialGradient(80, 80, 0, 80, 80, 80)
+    v.addColorStop(0, color)
+    v.addColorStop(0.46, color + '73')
+    v.addColorStop(1, color + '00')
+    a.fillStyle = v
+    a.fillRect(0, 0, 160, 160)
+    halos.set(color, t)
+  }
+  return t
+}
+function glow(x, y, r, c, a = 0.7) {
+  if (r < 0.1) return
+  let saved = ctx.globalAlpha
+  ctx.globalAlpha = saved * clamp(a, 0, 1)
+  ctx.drawImage(halo(c), x - r, y - r, r * 2, r * 2)
+  ctx.globalAlpha = saved
+}
+function shade(x, y, w, h) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(1, h / w)
+  glow(0, 0, w, '#080508', 0.91)
+  ctx.restore()
+}
+function label(x, y, txt, c, size = 16, bold = false) {
+  ctx.font = (bold ? 'bold ' : '') + size + 'px Plex,sans-serif'
+  ctx.textAlign = 'center'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 3
+  ctx.strokeStyle = '#100b09dd'
+  ctx.strokeText(txt, x, y)
+  ctx.fillStyle = c
+  ctx.fillText(txt, x, y)
+}
+let frameCount = 0
+function drawWorld() {
+  frameCount++
+  aimCamera(false)
+  let c = camera,
+    t = now,
+    w = view.w,
+    h = view.h,
+    p = view.p
+  ctx.setTransform(p * c.k, 0, 0, p * c.ky, -c.x * c.k * p, -c.y * c.ky * p)
+  ground()
+  aimingGuide()
+  if (path.length && dst(G, path.at(-1)) > 380) {
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.setLineDash([3, 21])
+    ctx.lineDashOffset = -now * 24
+    ctx.lineWidth = 4.1
+    ctx.strokeStyle = '#ffdf8870'
+    ctx.beginPath()
+    ctx.moveTo(G.x, G.y)
+    for (let a of path) ctx.lineTo(a.x, a.y)
+    ctx.stroke()
+    ctx.restore()
+  }
+  if (go || path.length) {
+    let p = path[path.length - 1]
+    if (p) {
+      ellipse(p.x, p.y, 14 + 2 * sin(t * 7), 8, '#ffdc88cd', false, 2)
+      ellipse(p.x, p.y, 4, 2, gold, true)
+    }
+  }
+  for (let m of monsters) {
+    if (m.guard > now && !m.dead) ellipse(m.x, m.y, 77, 43, '#fbe28a', false, 3)
+    if (m.pending?.heavy) {
+      let o = m.pending,
+        a = clamp(1 - (o.end - now) / o.duration, 0, 1)
+      ellipse(o.x, o.y, o.radius, o.radius * ratio, '#c533213a', true)
+      ellipse(o.x, o.y, o.radius, o.radius * ratio, '#fa653f', false, 3)
+      ellipse(o.x, o.y, o.radius * a, o.radius * ratio * a, '#fc44363c', true)
+      ellipse(o.x, o.y, o.radius * a, o.radius * ratio * a, '#ffa056', false, 2)
+    }
+  }
+  if (townTime) {
+    ellipse(G.x, G.y, 70, 35, '#7cd8fe')
+    ellipse(G.x, G.y, 50, 25, '#75d2fd')
+    for (let i = 0; i < 22; i++) {
+      let a = i * 4 + t * 3
+      glow(G.x + sin(a) * 54, G.y + cos(a) * 28 - ((i * 0.721 + t * 0.8) % 1) * 183, 6, '#55cffe', 0.95)
+    }
+  }
+  if(network?.end>now){
+    for(let j=1;j<network.nodes.length;j++){
+      const p=network.nodes[j-1],q=network.nodes[j]
+      if(p.dead||q.dead||dst(p,q)>=475)continue
+      line(p.x,p.y-34,q.x,q.y-34,'#9964dd66',5)
+      line(p.x,p.y-34,q.x,q.y-34,'#d1b3ffba',1.6)
+    }
+  }
+  if(voltage&&!voltage.m.dead){
+    const p=orbAt(G.d,18)
+    lightningPath(p.x,p.y,voltage.m.x,voltage.m.y-44,floor(now*20),.65)
+  }
+  groundHits()
+  channel()
+  let sorted = [
+    G,
+    ...citizens.filter((o) => inView(o)),
+    ...monsters.filter((m) => (!m.dead || now - m.died < 1.18) && inView(m, 250)),
+    ...G.boxes.filter((o) => inView(o)),
+  ]
+  for (let o of scenery) {
+    if (o.y < c.y - 10) continue
+    if (o.y > c.y + h / c.ky + 884) break
+    if (o.x < c.x - o.w * 1.35 || o.x > c.x + w / c.k + o.w * 0.54 || o.y > c.y + h / c.ky + o.w * 1.86)
+      continue
+    sorted.push(o)
+  }
+  sorted.sort((a, b) => a.y - b.y)
+  castShadows(sorted)
+  for (let o of sorted) {
+    // Draw standing artwork at its original aspect, anchored to each ground contact.
+    if(camera.pitch!==1){
+      ctx.save()
+      ctx.translate(0,o.y)
+      ctx.scale(1,1/camera.pitch)
+      ctx.translate(0,-o.y)
+    }
+    if (o.kind === 'land' || o.kind === 'person') sceneryObject(o)
+    else if (o.kind === 'box') drawBox(o)
+    else drawUnit(o)
+    if(camera.pitch!==1)ctx.restore()
+  }
+  sceneryAir()
+  lightWorld()
+  for (let z of effects) drawSpell(z)
+  for (let s of sparks) {
+    let a = s.end - now
+    ctx.globalAlpha = min(1, a * 3.2)
+    ctx.fillStyle = s.c
+    ctx.fillRect(s.x, s.y, s.s, s.s)
+  }
+  ctx.globalAlpha = 1
+  ctx.setTransform(p, 0, 0, p, 0, 0)
+  if (red > 0) {
+    ctx.fillStyle = 'rgba(224,10,6,' + red * 0.56 + ')'
+    ctx.fillRect(0, 0, w, h)
+  }
+  drawLabels()
+  if (G.opts.numbers)
+    for (let f of floats) {
+      let q = screenPoint(f),
+        a = f.end - now
+      ctx.globalAlpha = min(1, a * 3)
+      label(
+        q.x,
+        q.y - 56 * (1 - a),
+        f.str,
+        f.c,
+        ui * (f.large ? 34 : 22) * (1 + 0.47 * Math.exp(-12 * (1 - a))),
+        true,
+      )
+    }
+  ctx.globalAlpha = 1
+  if (fade > 0) {
+    ctx.fillStyle = 'rgba(9,6,4,' + fade * 1.47 + ')'
+    ctx.fillRect(0, 0, w, h)
+  }
+}
+function drawUnit(o) {
+  let hero = o === G,
+    unit = hero ? player : o,
+    x = o.x,
+    y = o.y,
+    sz = hero ? 1 : o.size,
+    dead = hero ? gameOver : o.dead
+  const sprite = heroSprite()
+  let phase = sin(now * 2.6 + unit.seed) > 0 ? 0 : 15
+  if (unit.walk) phase = 1 + (floor(unit.step * 8) % 8)
+  if (now - unit.hit < (unit.len || 0)) phase = 9 + clamp(floor(((now - unit.hit) / unit.len) * 5), 0, 4)
+  if (hero && now - unit.hit < unit.len) {
+    const elapsed = now - unit.hit,
+      prep = unit.prep || 0.15
+    if (unit.casting !== 5)
+      phase =
+        elapsed < prep
+          ? 20 + min(6, floor((7 * elapsed) / prep))
+          : 27 + min(2, floor((elapsed - prep) * 16))
+    else phase = elapsed < prep ? 9 + min(2, floor((3 * elapsed) / prep)) : elapsed - prep < 0.072 ? 12 : 13
+  }
+  if (hero && rest) phase = 14
+  if (dead) phase = 16 + min(3, floor((now - unit.died) * 10))
+  let d = o.d,
+    idx = d * 30 + phase
+  ctx.save()
+  if (dead && !hero) ctx.globalAlpha = clamp((1.18 - (now - o.died)) * 2.8, 0, 1)
+  o.pose = phase
+  if (hero && !dead) {
+    ellipse(x, y, 48, 21, '#463422cc', false, 5)
+    ellipse(x, y, 48, 21, '#ffe496cb', false, 2.4)
+    ellipse(x, y, 45, 19.5, '#dfb86c88', false, 1)
+  } else if (!dead && (target === o || hover === o)) {
+    ellipse(x, y, 69 * sz, 32 * sz, '#4b1c13', false, 6)
+    ellipse(x, y, 69 * sz, 32 * sz, target === o ? '#fc7354' : '#ffbf83', false, 2.2)
+  }
+  if (!hero && !dead && bestiary[o.species][8]) {
+    let color = bestiary[o.species][8]
+    glow(x, y - 18, 72 * sz, color, 0.2)
+
+    if (o.kind === 3) ellipse(x, y, 76 * sz, 38 * sz, '#ff622f80', false, 3)
+  }
+
+  if (hero && o.hurt > now) ctx.filter = 'brightness(' + (1 + min(0.9, (o.hurt - now) * 12)) + ')'
+  if (!hero && o.recoil) {
+    const time = now - o.recoil.t
+    if (time < 0.26) {
+      const kick = sin(time * 15) * Math.exp(-time * 8) * 1.88
+      x += kick * o.recoil.dx
+      y += kick * o.recoil.dy - abs(kick) * 5
+    }
+  }
+  if (!hero) drawCreature(o, x, y)
+  else {
+    const cellSize = images[sprite].width / 10
+    ctx.drawImage(
+      images[sprite],
+      (idx % 10) * cellSize,
+      floor(idx / 10) * cellSize,
+      cellSize,
+      cellSize,
+      x - 120 * sz,
+      y - 184 * sz,
+      240 * sz,
+      240 * sz,
+    )
+  }
+  ctx.filter = 'none'
+  if (hero && !dead && G.worn[0]) {
+    let tip = orbAt(d, phase, true),
+      c = cast
+        ? spells[cast.i].c
+        : qualities[items[G.worn[0]].grade]
+    if (cast && cast.i !== 5) mysticAura(x, y, tip, c)
+    ctx.globalCompositeOperation = 'lighter'
+    glow(tip.x, tip.y, cast ? 37 : items[G.worn[0]].baseId === 'oak' ? 9 : 19, c, cast ? 0.95 : 0.51)
+    glow(tip.x, tip.y, 5, '#ccffff', 0.9)
+  }
+  if (!dead && (hero || o.fire > now || o.stun > now)) statusLight(o, x, y, sz)
+  if (o.freeze > now)
+    for (let i = 0; i < 10; i++) {
+      let a = x + sin(i * 3.85) * 66 * sz,
+        b = y + cos(i * 3.85) * 28 * sz
+      ctx.beginPath()
+      ctx.moveTo(a - 13, b)
+      ctx.lineTo(a + 7, b - 43 - i * 3)
+      ctx.lineTo(a + 8, b)
+      ctx.fillStyle = '#91effcb0'
+      ctx.fill()
+      line(a, b, a + 7, b - 42 - i * 3, '#bffcff', 3)
+    }
+  ctx.restore()
+}
+function drawBox(o) {
+  let x = o.x,
+    y = o.y,
+    d = now * 2 + o.id
+  let grade = max(...o.goods.map((g) => items[g.id].grade))
+  if (grade >= 1) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    let c = qualities[grade],
+      h = 75 + grade * 32
+    glow(x, y - 17, 60, c, 0.43)
+    let shaft = ctx.createLinearGradient(x, y - h, x, y)
+    shaft.addColorStop(0, c + '00')
+    shaft.addColorStop(1, c + 'be')
+    ctx.fillStyle = shaft
+    ctx.fillRect(x - 2, y - h, 4, h)
+    ellipse(x, y, 33, 15, c, false, 1.2)
+    ctx.restore()
+  }
+  if (hover === o) ellipse(x, y, 37, 16, gold)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.transform(1, -0.1, 0, 1, 0, 0)
+  ctx.fillStyle = '#251713'
+  ctx.fillRect(-24, -32, 47, 34)
+  ctx.fillStyle = '#795330'
+  ctx.fillRect(-22, -26, 42, 24)
+  ctx.fillStyle = '#412a16'
+  ctx.beginPath()
+  ctx.moveTo(20, -26)
+  ctx.lineTo(30, -34)
+  ctx.lineTo(30, -10)
+  ctx.lineTo(20, 0)
+  ctx.fill()
+  ctx.fillStyle = '#b88246'
+  ctx.beginPath()
+  ctx.moveTo(-24, -26)
+  ctx.lineTo(-16, -36)
+  ctx.lineTo(28, -36)
+  ctx.lineTo(22, -26)
+  ctx.fill()
+  for (let i of [-16, 15]) {
+    line(i, -27, i, -2, '#332b22', 5)
+    line(i, -27, i + 6, -35, '#5c4f36', 6)
+    line(i, -26, i, -2, '#b4965a', 1.6)
+  }
+  line(-22, -17, 20, -17, '#2a1c12', 3)
+  ctx.fillStyle = '#ecd287'
+  ctx.fillRect(-4, -20, 7, 8)
+  ctx.restore()
+  glow(x, y - 18, 9, '#ffce6c', 0.75)
+  for (let i = 0; i < 3; i++) {
+    let v = (d * 0.4 + i * 0.36) % 1
+    glow(x + sin(d + i) * 18, y - 24 - v * 42, 4, gold, 1 - v)
+  }
+}
+function drawSpell(z) {
+  let q = clamp((now - z.t) / z.life, 0, 1),
+    x = z.x,
+    y = z.y,
+    c = z.c,
+    r = z.r
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = 1 - q
+  if (z.type === 'level') levelLight(z, q)
+  else if (z.type === 'impact') detonate(z, q)
+  else if (z.type === 'missile') {
+    streak(z, q)
+  } else if (z.type === 'bolt') {
+    let a = x,
+      b = y
+    for (let i = 1; i <= 18; i++) {
+      let u = x + ((z.end.x - x) * i) / 18 + (i === 18 ? 0 : rnd(-10, 10)),
+        v = y + ((z.end.y - y) * i) / 18 + (i === 18 ? 0 : rnd(-12, 12))
+      line(a, b, u, v, '#8643ed69', 21)
+      if (i % 4 === 2) {
+        let d = (i % 8 === 2 ? -1 : 1) * 38
+        line(a, b, u + d, v + 22, '#ac86ff', 2)
+        line(u + d, v + 22, u + d * 1.34, v + 63, '#dbb6ff', 1.3)
+      }
+      line(a, b, u, v, '#7755df8a', 10)
+      line(a, b, u, v, '#be98fa', 3.6)
+      line(a, b, u, v, '#ffffff', 1.7)
+      a = u
+      b = v
+    }
+  } else if (z.type === 'strikeFlash') {
+    ctx.translate(x, y)
+    ctx.rotate(z.a)
+    ctx.globalAlpha = (1 - q) ** 2
+    glow(0, 0, r * 1.55, c, 0.84)
+    for (let j = 0; j < 6; j++) {
+      let a = (j * PI) / 3 + 0.22,
+        d = r * (j % 3 ? 0.45 : 1) * (1 + q)
+      line(0, 0, cos(a) * d, sin(a) * d, c, 4 * (1 - q))
+      line(0, 0, cos(a) * d * 0.82, sin(a) * d * 0.82, '#fff8db', 1.8)
+    }
+  } else if (z.type !== 'town') {
+    let t = r * (1 - (1 - q) ** 3)
+    for (let i = 0; i < 3; i++) ellipse(x, y, t - i * 6, (t - i * 6) * ratio, c, false, 3 - i)
+    glow(x, y, t + 12, c, 0.36)
+    if (z.type === 'nova' || z.type === 'quake')
+      for (let i = 0; i < 34; i++) {
+        let a = (i * T) / 34,
+          u = x + t * cos(a),
+          v = y + t * ratio * sin(a),
+          b = sin(PI * q) * (49 + 23 * cos(i * 35))
+        ctx.fillStyle = c
+        ctx.beginPath()
+        ctx.moveTo(u - 6, v)
+        ctx.lineTo(u + cos(a) * 19, v - b)
+        ctx.lineTo(u + 7, v)
+        ctx.fill()
+      }
+  }
+  ctx.restore()
+}
+function drawLabels() {
+  labels = []
+  let u = (ui * sizeUnit.text * G.opts.text) / 100
+  for (let o of citizens) {
+    let p = screenPoint(o),
+      x = p.x,
+      y = p.y + 16 * u
+    const hero=screenPoint(G)
+    if(o.t===22||abs(x-hero.x)<87*u&&abs(y-hero.y+148*camera.k)<32*u)y=p.y-o.w*camera.k-15*u
+    if (y > view.h - 112 * u) y = p.y - o.w * camera.k - 11 * u
+    if (p.x < 0 || p.x > view.w || p.y < 20 || p.y > view.h + 24) continue
+    let name = o.name
+    ctx.font = 'bold ' + 14 * u + 'px Plex,sans-serif'
+    let w = ctx.measureText(name).width + 17 * u,
+      h = 23 * u
+    if ((x < 310 * u && y < 170 * u) || (x > view.w - 214 * u && y < 161 * u) || y < 22 * u)
+      y = p.y + 18 * u
+    labels.push({ x, y, w, h, o })
+    let grad = ctx.createLinearGradient(x - w * 0.65, y, x + w * 0.65, y)
+    grad.addColorStop(0, '#100d0b00')
+    grad.addColorStop(0.18, '#100d0bb0')
+    grad.addColorStop(0.82, '#100d0bb0')
+    grad.addColorStop(1, '#100d0b00')
+    ctx.fillStyle = grad
+    ctx.fillRect(x - w * 0.65, y - h * 0.5, w * 1.3, h)
+    label(x, y + 5 * u, name, hover === o ? '#fff8bd' : '#f0debc', 14 * u, true)
+  }
+  for (let m of monsters)
+    if (!m.dead && inView(m)) {
+      let p = screenPoint(m),
+        x = p.x,
+        y = p.y - creatureHeight(m) * camera.k,
+        w = m.kind === 3 ? 108 * u : 57 * u
+      let chosen = G.opts.names || target === m || m === hover || m.kind === 3 || m.elite
+      if (chosen)
+        label(
+          x,
+          y - 6,
+          m.name + '  ·  ' + m.level,
+          target === m ? '#ffca95' : m.kind === 3 ? gold : '#fff0d9',
+          14 * u,
+          true,
+        )
+      ctx.fillStyle = '#1b110fed'
+      ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 6 * u + 2)
+      if(m.elite){
+        ctx.strokeStyle='#dfc4ff';ctx.lineWidth=2;ctx.strokeRect(x-w/2-1,y-1,w+2,5*u+2)
+      }
+      ctx.fillStyle = '#4a211a'
+      ctx.fillRect(x - w / 2, y, w, 5 * u)
+      ctx.fillStyle = m.elite?'#a76de3':m.active ? '#e35240' : '#ddba68'
+      ctx.fillRect(x - w / 2, y, (w * m.hp) / m.maxhp, 5 * u)
+    }
+  if (!gameOver && (G.opts.vitals === 0 || (G.opts.vitals === 1 && now < combatUntil))) {
+    const p = screenPoint(G),
+      w = round(61 * ui),
+      h = max(3, round(5 * ui)),
+      x = round(p.x - w / 2),
+      y = round(p.y - camera.k * 148 - 2 * h - 5)
+    ctx.save()
+    ctx.fillStyle = '#0c0806'
+    ctx.fillRect(x - 2, y - 2, w + 4, h * 2 + 5)
+    for (const [j, v, light, dark] of [
+      [0, G.hp / st.hp, '#ff5549', '#98160c'],
+      [1, G.mp / st.mp, '#48bfff', '#114eb1'],
+    ]) {
+      const top = y + j * (h + 1),
+        gradient = ctx.createLinearGradient(x, top, x, top + h)
+      ctx.fillStyle = j ? '#0d1f3e' : '#341817'
+      ctx.fillRect(x, top, w, h)
+      gradient.addColorStop(0, light)
+      gradient.addColorStop(1, dark)
+      ctx.fillStyle = gradient
+      ctx.fillRect(x, top, round(w * clamp(v, 0, 1)), h)
+      if (!j && v < 0.25) {
+        ctx.strokeStyle = 'rgba(255,80,60,' + (0.55 + 0.4 * sin(now * 5)) + ')'
+        ctx.strokeRect(x - 1, top - 1, w + 2, h + 2)
+      }
+    }
+    ctx.restore()
+  }
+  const wallTime = Date.now()
+  for (const o of G.boxes)
+    if (inView(o)) {
+      const left = ceil((o.until - wallTime) / 1000)
+      if (left <= 0) continue
+      const p = screenPoint(o)
+      label(
+        p.x,
+        p.y - 46 * camera.k,
+        (hover === o ? 'Ganimeti aç · ' : '') + left + ' sn',
+        left <= 10 ? '#ff8869' : '#ffdf99',
+        13 * u,
+        true,
+      )
+    }
+}

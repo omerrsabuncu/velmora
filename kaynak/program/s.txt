@@ -1,0 +1,16 @@
+﻿VELMORA SUNUCU  ·  Bu paketi kimseye gönderme!
+Oyunculara yalnız Velmora.zip gönderilir. Bu pakette sunucunun gizli anahtarı var.
+
+1. Zip'e sağ tıkla, "Tümünü ayıkla" de.
+2. "Velmora Sunucu" programına çift tıkla. Eski siyah pencere açıksa önce onu kapat.
+   Windows güvenlik duvarı sorarsa "İzin ver" de.
+3. "Sunucu açık. Oyuncular girebilir." yazınca hazır.
+   Pencereyi kapatırken "Arka planda çalışsın" dersen saatin yanında çalışmaya devam eder.
+
+Sen de oynamak için Velmora.zip içindeki oyunu aç.
+
+Hesaplar ve karakterler: Belgeler \ Velmora Sunucu. Bu klasörü silme, ara sıra yedekle.
+Önceki sürümde oynadıysan "Eski kayıtları al" ile eski "kayitlar" klasörünü seç.
+
+İnternet hattı doğrudan bağlantıya izin vermezse: sen ve oyuncu Radmin VPN kurup aynı ağa girin.
+Oyuncu giriş ekranında "Bağlanamıyor musun?" bölümüne senin 26 ile başlayan adresini yazsın.

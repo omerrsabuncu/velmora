@@ -1,0 +1,359 @@
+/* K • Tek kitap. Sıra sayısı değişse de başlık, sekmeler ve eylem yerinde kalır. */
+#hud #panels.library .tome {
+  width: 460px;
+  height: 648px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 52px 38px 45px 104px 343px 64px;
+  border: 1px solid #997747;
+  border-radius: 4px;
+  --wash: color-mix(in srgb, var(--element) 20%, transparent);
+  background: var(--grain), linear-gradient(120deg, #110f0c, #171210ef 37%, #0c0a0af5 80%), #100b0bf0;
+  box-shadow:
+    0 0 0 2px #130c08,
+    0 0 0 3px #765b3a,
+    0 8px 24px #000c,
+    inset 0 0 0 3px #150f0b,
+    inset 0 0 0 4px #89653d88,
+    inset 0 0 24px #000;
+}
+#hud #panels.library .tome::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center top, var(--wash), transparent 55%),
+    radial-gradient(
+      ellipse at center bottom,
+      color-mix(in srgb, var(--element) 7%, transparent),
+      transparent 49%
+    );
+}
+#hud #panels.library .tome .engraving {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 55px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #000);
+  z-index: 1;
+}
+#hud #panels.library .close {
+  top: 13px;
+  right: 13px;
+  z-index: 3;
+  border: 1px solid #9a743f;
+  color: #edc587;
+  border-radius: 50%;
+  background: radial-gradient(#2b2117, #0d0b08);
+}
+#hud #panels.library .tome .ribbon {
+  position: relative;
+  background: linear-gradient(90deg, transparent, #160e0988 25%, #241a12aa, #160e0988 75%, transparent);
+  font-size: clamp(18px, calc(20px * var(--text)), 22px);
+  letter-spacing: 0.06em;
+  mask: none;
+  color: #ffe2b0;
+  padding: 6px 0 0;
+  height: 52px;
+}
+#hud #panels.library .tome nav {
+  height: 38px;
+  margin: 0 10px;
+  background: linear-gradient(90deg, transparent, #0008 18% 82%, transparent);
+  border-color: #8a6a39aa;
+}
+#hud #panels.library .bookTab {
+  font-size: clamp(13px, calc(16px * var(--text)), 18px);
+  line-height: 1.15;
+  color: #e3c8a2;
+}
+#hud #panels.library .bookTab:first-child {
+  flex: 0.85;
+}
+#hud #panels.library .bookTab:last-child {
+  flex: 1.25;
+}
+#hud #panels.library .bookTab sup {
+  font-size: 10px;
+  color: var(--tint);
+  margin-left: 2px;
+}
+#hud #panels.library .bookTab.active {
+  color: var(--element);
+  background: radial-gradient(ellipse 70% 100% at 50% 100%, var(--wash), transparent);
+  text-shadow:
+    0 1px #000,
+    0 0 14px var(--wash);
+}
+#hud #panels.library .bookTab.active:before {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 3px);
+  height: 6px;
+  width: 6px;
+  transform: rotate(45deg);
+  background: var(--element);
+  box-shadow: 0 0 6px var(--element);
+}
+#hud #panels.library .tome .talents {
+  position: relative;
+  font-size: clamp(15px, calc(17px * var(--text)), 20px);
+  height: 45px;
+  color: #f4d7a4;
+  gap: 10px;
+  text-shadow: 0 2px 2px #000;
+}
+#hud #panels.library .talents em {
+  font-size: 29px;
+  line-height: 1;
+  color: #ffd778;
+  text-shadow:
+    0 0 14px #ec921e88,
+    0 1px 3px #000;
+}
+#hud #panels.library .talents:before,
+#hud #panels.library .talents:after {
+  content: '';
+  width: 88px;
+  height: 8px;
+  background:
+    linear-gradient(90deg, transparent, #9e743d 85%) left center/93% 1px no-repeat,
+    linear-gradient(45deg, #8f6836, #ffe0a3) right center/8px 8px no-repeat;
+  clip-path: polygon(0 40%, 90% 40%, 95% 0, 100% 50%, 95% 100%, 90% 60%, 0 60%);
+}
+#hud #panels.library .talents:after {
+  transform: scaleX(-1);
+}
+#hud #panels.library .vista {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 0 11px;
+  padding: 0 19px;
+  gap: 5px;
+  border-block: 1px solid #987344;
+  background:
+    linear-gradient(90deg, #070506eb, #08060693 30%, transparent 65%),
+    var(--grimoire) center calc((var(--chapter) * 102% + 1%) / 3.08) / 100% 408% no-repeat;
+  box-shadow:
+    inset 0 0 12px 1px #000c,
+    0 2px 5px #0009;
+  text-shadow:
+    0 1px 4px black,
+    0 0 5px black;
+}
+#hud #panels.library .vista strong {
+  font-size: clamp(23px, calc(27px * var(--text)), 30px);
+  color: var(--element);
+  font-weight: 400;
+}
+#hud #panels.library .vista small {
+  display: inline;
+  margin-left: 12px;
+  font-size: 14px;
+  color: #ffdb95;
+}
+#hud #panels.library .vista span {
+  font-size: clamp(13px, calc(14px * var(--text)), 16px);
+  color: #fff2db;
+}
+#hud #panels.library .spellList {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+  margin: 0 12px;
+  padding: 0;
+}
+#hud #panels.library .lineSpell,
+#hud #panels.library .mystery {
+  height: auto;
+  min-height: 0;
+  padding: 0 14px 0 9px;
+  border: 0;
+  border-bottom: 1px solid #9e77443b;
+  background: linear-gradient(90deg, #70421e16, transparent 45%, #0003);
+}
+#hud #panels.library .lineSpell.current {
+  background: linear-gradient(
+    90deg,
+    var(--wash),
+    color-mix(in srgb, var(--element) 5%, transparent) 85%,
+    transparent
+  );
+  box-shadow: inset 2px 0 var(--element);
+}
+#hud #panels.library .lineSpell button.spellCard {
+  padding: 0;
+  gap: 13px;
+  font-size: clamp(14px, calc(16px * var(--text)), 18px);
+  min-width: 0;
+  width: auto;
+  color: #efdfc1;
+  letter-spacing: 0;
+}
+#hud #panels.library .lineSpell .inscription {
+  flex: 1;
+}
+#hud #panels.library .lineSpell button.spellCard small {
+  color: #bba787;
+  font-size: clamp(12px, calc(13px * var(--text)), 14px);
+}
+#hud #panels.library .lineSpell button.spellCard .passiveText {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  color: var(--element);
+}
+#hud #panels.library .lineSpell button.spellCard .ico,
+#hud #panels.library .mystery b {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 2px;
+  border: 1px solid #a8895c;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 4px #000b;
+}
+#hud #panels.library [data-school='0'] :is(.lineSpell button.spellCard .ico, .mystery b) {
+  height: 51px;
+  width: 51px;
+}
+#hud #panels.library .lineSpell.current button.spellCard .ico {
+  border-color: var(--element);
+  box-shadow:
+    0 0 6px var(--wash),
+    0 0 0 1px #181109;
+}
+#hud #panels.library .lineSpell button.spellCard.passive .ico {
+  border-radius: 50%;
+  border-color: var(--element);
+}
+#hud #panels.library .mystery b {
+  background: var(--grain), radial-gradient(var(--wash), #0a0807 85%);
+  color: #d3b991;
+  border-color: #71593c;
+}
+#hud #panels.library .mystery small {
+  margin: 0 0 0 13px;
+  font-size: clamp(14px, calc(15px * var(--text)), 18px);
+  color: #c1af94;
+  line-height: 1.2;
+}
+#hud #panels.library .lockMark {
+  width: 16px;
+  height: 19px;
+  margin: 0 5px 0 auto;
+  color: #967a56;
+  filter: drop-shadow(0 2px 1px black);
+}
+#hud #panels.library .rankStones,
+#hud #panels.library .studyState {
+  margin-right: 18px;
+  font-size: clamp(13px, calc(14px * var(--text)), 16px);
+  color: #bca786;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#hud #panels.library .studyState.lit {
+  color: #f7d08a;
+}
+#hud #panels.library .rankStones i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border: 1px solid #98754a;
+  background: #120e0c;
+  box-shadow: 1px 1px 2px #000;
+}
+#hud #panels.library .rankStones i.filled {
+  border-color: #ffe0a0;
+  background: linear-gradient(135deg, #ffefab, #da8b29);
+  box-shadow: 0 0 5px #df88286b;
+}
+#hud #panels.library .lineSpell > button:last-child {
+  background: var(--grain), radial-gradient(#463324, #110c09);
+  border: 1px solid #c29457;
+  color: #ffdf9b;
+  line-height: 1;
+}
+#hud #panels.library .lineSpell > button:disabled {
+  color: #ad9a7c;
+  border-color: #745933;
+}
+#hud #panels.library .bookFoot {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  margin: 0 12px 4px;
+  gap: 1px;
+}
+#hud #panels.library .tome .treeTitle,
+#hud #panels.library .tome footer {
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  width: 100%;
+  line-height: 1.18;
+  color: #d3b88f;
+  font-size: 15px;
+}
+#hud #panels.library .tome .treeTitle:empty {
+  display: none;
+}
+#hud #panels.library .tome .treeTitle small {
+  font-size: 13px;
+}
+#hud #panels.library .tome .treeTitle .btn {
+  padding: 5px 20px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+#hud #panels.library .tome footer .btn {
+  background: var(--grain), linear-gradient(90deg, transparent, var(--wine) 21% 79%, transparent);
+  width: 70%;
+  height: 37px;
+  line-height: 1;
+  min-height: 0;
+  padding: 0;
+  font-size: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  align-items: center;
+}
+#hud #panels.library .tome footer kbd {
+  padding: 2px 6px;
+  background: #1e120f;
+  border: 1px solid #d1a875;
+  color: #ffdb9f;
+  border-radius: 2px;
+  font: 15px/1 Plex;
+}
+#hud #panels.library .bookFoot:has(.treeTitle .btn):has(footer) {
+  flex-direction: row;
+  justify-content: space-evenly;
+  gap: 6px;
+}
+#hud #panels.library .bookFoot:has(.treeTitle .btn) :is(.treeTitle, footer) {
+  width: auto;
+  flex: 1;
+}
+#hud #panels.library .bookFoot:has(.treeTitle .btn) .treeTitle .btn {
+  padding: 5px 8px;
+  font-size: 14px;
+}
+#hud #panels.library .bookFoot:has(.treeTitle .btn) footer .btn {
+  width: 100%;
+}

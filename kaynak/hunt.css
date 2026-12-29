@@ -1,0 +1,62 @@
+/* V0.9: preserve the existing book and painted inventory style. */
+#hud #buffs{top:121px;max-width:340px;flex-wrap:wrap}
+#hud #panels.library .lineSpell button.spellCard:last-child{
+  background:none;box-shadow:none;border:none;height:100%;width:100%;text-shadow:0 1px 2px #070606;line-height:1.12;color:#eee1c3
+}
+#hud #panels.library .lineSpell .studyState{letter-spacing:.02em;font-size:13px}
+#hud #panels.library .vista .branchPlus{
+  position:absolute;right:18px;top:30px;height:43px;width:43px;line-height:1;padding:0;
+  font: bold 28px Plex; border:1px solid var(--element); color:var(--element);
+  background:var(--grain),radial-gradient(#3d281c,#0d0705);box-shadow:0 1px 8px #060303,inset 0 0 0 3px #100c0a,inset 0 0 0 4px #c4935366
+}
+#hud #panels.library .vista .branchPlus:hover:enabled{filter:brightness(1.45)}
+#hud #panels.library .vista .branchPlus:disabled{opacity:.5;filter:saturate(.4)}
+#hud #panels.library .tome .bookTab{font-size:15px;padding:0 2px;letter-spacing:0}
+#hud #panels.library .bookFoot footer{font-size:14px}
+#hud #panels.library .bookFoot:has(.treeTitle .btn){display:flex;gap:3px;flex-direction:column}
+#hud #panels.library .bookFoot:has(.treeTitle .btn) :is(footer,.treeTitle){display:flex;justify-content:center;width:100%;margin:0}
+#hud #panels .attribute{grid-template-columns:48px 1fr 64px 28px;gap:5px;height:49px}
+#hud #panels .attribute small{display:inline;font-size:13px;color:#c3ad88}
+#hud .attribute em{font:normal 12px Plex;color:#98d296}
+.statRead{display:flex;justify-content:space-between;font-size:13px;color:#d1b48a;padding:15px 0 10px;border-block:1px solid var(--wire)}
+.statRead span{text-align:center}
+.statRead b{display:block;margin-top:4px;color:#f6dfb2;font-size:16px}
+#hud .reqs{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;line-height:1.25;font-size:12px;margin:5px 0 2px}
+#hud .reqs i{color:#b2a18a;font-size:11px}
+#hud .reqs .satisfied{color:#bfdb95}
+#hud .reqs .worse{color:#ff8274;font-weight:bold}
+#hud #panels .inventory .inspect{grid-template-columns:114px 1fr;gap:16px;align-items:center;padding:8px 12px}
+#hud #panels .inventory .inspect>div:first-child{width:112px;height:112px}
+#hud #panels .inventory .inspect .diff{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px}
+#hud #panels .inventory .inspect .prop{font-size:13px;gap:4px;padding:0;min-height:23px}
+#hud #panels .inventory .inspect .prop .ico{width:19px;height:19px}
+#hud #panels .inventory .inspect h3{font-size:18px;padding-bottom:3px}
+#hud #panels .inventory .inspect footer{bottom:1px}
+#hud #tools .nearlyFull{outline:2px solid #ecae41}
+#hud #panels .pouchBtn{font-size:14px;padding:3px 10px;color:#e4c28c}
+#hud #pouchDetail section{width:356px;text-align:center}
+.lootList{margin:10px 0 18px;max-height:265px;overflow:auto}
+.lootList .ico{width:33px;height:33px}
+.lootList span:nth-child(2){flex:1;text-align:left}
+.lootList b{color:#e9bb65}
+#hud #panels.atlas .legend{width:305px;font-size:14px;flex-shrink:1}
+#hud #panels.atlas .legend small{font-size:11px}
+.huntPreview,.huntPreview>div{display:flex;gap:5px;align-items:center}
+.huntPreview b{display:inline-block;width:117px;text-align:center;color:#eac688;font-weight:normal;font-size:14px}
+#hud .huntPreview button{width:39px;height:39px;border:1px solid #65563e;background:#090806;padding:1px}
+#hud .huntPreview .foeFace{position:relative;filter:brightness(1.45);background-size:400% 400%;text-align:left;color:#efbd61;text-shadow:0 1px 3px black;line-height:1;padding:0 0 23px}
+#hud .huntPreview button:is(.pinned,.picked,:hover){outline:1px solid #efc579;outline-offset:1px}
+#hud .huntPreview .pinned:after{content:'◆';display:block;position:relative;top:-13px;left:14px;color:#ffe097;font-size:14px;text-shadow:0 1px 3px #000}
+#hud #panels.library>.feedback{position:absolute;bottom:65px;padding:5px 12px;background:#1a110a;box-shadow:0 1px 9px black;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+
+#hud #panels .inventory .inspect .reqs{font-size:12px;column-gap:6px}
+#hud #panels .inventory .inspect h3{line-height:1.12;margin:3px 0}
+#hud #panels .inventory .inspect section{padding:0}
+#hud #panels .inventory .inspect small{line-height:1.1}
+#hud #panels .inventory .inspect .prop{min-height:21px}
+#hud #panels .inventory .inspect .reqs span{white-space:nowrap}
+#hud #panels .inventory .inspect .reqs i{font-style:normal}
+#hud #panels .inventory .inspect footer:empty{display:none}
+#hud #panels.codex .feedback{position:absolute;left:50%;transform:translateX(-50%);background:#1d120bec;bottom:4px;padding:5px 12px;white-space:nowrap;font-size:13px;pointer-events:none}
+#hud #panels.library .feedback{bottom:64px;animation:hideStudy 2.25s forwards}
+@keyframes hideStudy{0%,75%{opacity:1}100%{opacity:0}}

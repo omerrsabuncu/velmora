@@ -1,0 +1,56 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Velmora</title><link rel="icon" href="data:,"><style>/*YAZI*/
+*{box-sizing:border-box}html{color-scheme:dark}html,body{margin:0;min-height:100%}body{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#241310,#0b0908 70%);color:#cabda6;font:500 18px/1.45 Plex,serif}
+main{width:min(470px,100%)}h1{margin:0 0 2px;text-align:center;font:400 46px/1.1 Caps,serif;letter-spacing:.2em;text-indent:.2em;color:#dccaa6}.alt{text-align:center;color:#96897a;margin:0 0 26px}
+.cizgi{height:6px;margin:0 0 24px;background:/*CIZGI*/ center/100% 100% no-repeat}
+label{display:block;margin:0 0 16px}label span{display:block;margin-bottom:5px;color:#a99a83}
+input[type=text],input[type=password]{width:100%;height:48px;padding:0 14px;border:1px solid #4a392c;border-radius:0;background:#0b0807;color:#f0e4cb;font:500 20px Plex,serif;box-shadow:inset 0 2px 8px #000}
+input:focus-visible,button:focus-visible{outline:2px solid #c99a55;outline-offset:2px}
+button{width:100%;min-height:52px;margin-top:4px;padding:6px 20px 9px;border:12px solid transparent;border-image:/*DUGME*/ 24 40 fill/12px 20px stretch;background:none;color:#e6d2ab;font:400 20px/1.2 Caps,serif;letter-spacing:.05em;cursor:pointer}
+button:hover:enabled{border-image-source:/*DUGMEU*/;color:#fff0d2}button:disabled{opacity:.55;cursor:default}
+#hata{min-height:26px;margin:12px 0 0;color:#ff9d80;text-align:center}
+#davet{margin-top:26px;padding:14px 16px 10px;background:#0b0807b0;border-left:2px solid #6fa8d0}#davet p{margin:0 0 8px;color:#b7a88e;font-size:16px}#davet code{display:block;overflow-wrap:anywhere;font:15px/1.4 monospace;color:#bfe2ff;user-select:all}
+#cubuk{height:16px;margin:18px 0 8px;background:#0a0706;box-shadow:0 0 0 1px #0a0605,0 0 0 2px #3d2f25}#cubuk i{display:block;height:100%;width:0;background:/*XP*/ left center/360px 100%}#oran{text-align:center;color:#a99a83}
+.sekme{display:flex;gap:8px;margin:0 0 18px}.sekme button{flex:1;min-height:44px;font-size:18px;opacity:.6}.sekme button[aria-selected=true]{opacity:1;color:#fff0d2;border-image-source:/*DUGMEU*/}
+label.tik{display:flex;align-items:center;gap:9px;margin:-4px 0 14px;cursor:pointer}label.tik span{margin:0}#durum.acik{color:#9ed8a0}#durum.sorun{color:#ffb08f}
+#no{margin:22px 0 0;text-align:center;font-size:14px;color:#74685a}details{margin-top:18px;color:#a99a83;font-size:16px}summary{cursor:pointer}details p{margin:8px 0}[hidden]{display:none!important}</style></head><body><main>
+<h1>Velmora</h1><p class="alt" id="durum" role="status">Sunucuya bağlanılıyor…</p><div class="cizgi"></div>
+<div class="sekme" role="tablist"><button type="button" role="tab" id="sGir" aria-selected="true">Giriş yap</button><button type="button" role="tab" id="sYeni" aria-selected="false">Yeni hesap</button></div>
+<form id="giris"><label><span>Karakterinin adı</span><input type="text" id="ad" maxlength="14" autocomplete="off" spellcheck="false" required></label>
+<label><span id="sifreY">Şifre</span><input type="password" id="sifre" maxlength="100" autocomplete="off"></label>
+<label id="tekrarK" hidden><span>Şifre, bir daha</span><input type="password" id="tekrar" maxlength="100" autocomplete="off"></label>
+<label class="tik"><input type="checkbox" id="hatirla" checked><span>Beni hatırla</span></label><button id="gir">Oyuna gir</button>
+<details id="eski"><summary>Eski oyundaki karakterimi getir</summary><p id="eskiMetin">Bir kez yapman yeter. Seçtiğin karakter, girdiğin hesaptaki karakterin yerine geçer.</p><button type="button" id="dosya">Karakter dosyasını seç</button><input type="file" id="sec" accept=".json,application/json" hidden></details></form>
+<div id="yukle" hidden><div id="oran">Oyun açılıyor…</div></div>
+<p id="hata" role="alert"></p>
+<button id="yine" type="button" hidden>Yeniden bağlan</button>
+<details id="ayar" hidden><summary>Bağlanamıyor musun?</summary><p>Sunucu sahibiyle aynı Radmin VPN ağına gir, onun 26 ile başlayan adresini buraya yaz.</p><label><span>Radmin adresi</span><input type="text" id="adres" autocomplete="off" spellcheck="false" placeholder="26."></label></details>
+<p id="no"></p></main><script>(()=>{'use strict'
+const $=(i)=>document.getElementById(i),A=window.VELMORA,DOTS='••••••••';let token='',tokenName='',creating=false,net=null,old=''
+const err=(s)=>{$('hata').textContent=s||''}
+const show=(d)=>{const n=$('durum');if(!n)return;n.textContent=d.n||'Sunucuya bağlanılıyor…';n.className='alt '+(d.d==='acik'?'acik':d.d==='ara'?'':'sorun');const bad=!['acik','ara'].includes(d.d);$('yine').hidden=!bad;if(bad)$('ayar').hidden=false}
+A.durum(show);A.surum().then((n)=>{$('no').textContent='Sürüm '+n;window.VELMORA_NO=n})
+const tab=(n)=>{creating=n;err();$('sGir').setAttribute('aria-selected',!n);$('sYeni').setAttribute('aria-selected',n);$('tekrarK').hidden=!n;$('sifreY').textContent=n?'Şifre (en az 6 karakter)':'Şifre';$('gir').textContent=n?'Hesabı aç':'Oyuna gir';if(n&&$('sifre').value===DOTS)$('sifre').value=''}
+$('sGir').onclick=()=>tab(false);$('sYeni').onclick=()=>tab(true)
+A.bilgi().then((b)=>{show(b.durum);$('ad').value=b.ad;$('adres').value=b.adres;if(b.adres)$('ayar').hidden=false;token=b.anahtar;tokenName=b.ad;if(token)$('sifre').value=DOTS;if(!b.ad)tab(true);(b.ad?$('gir'):$('ad')).focus()})
+$('ad').oninput=()=>{if($('sifre').value===DOTS)$('sifre').value=''}
+$('yine').onclick=()=>A.baglan($('adres').value.trim())
+$('giris').onsubmit=async(e)=>{e.preventDefault();err();const ad=$('ad').value,sifre=$('sifre').value
+  if(!sifre)return err('Şifreni yaz.')
+  if(creating&&sifre!==$('tekrar').value)return err('İki şifre aynı değil.')
+  const o={bicim:2,ad,hatirla:$('hatirla').checked};if(!creating&&token&&sifre===DOTS&&ad===tokenName)o.anahtar=token;else o.sifre=sifre
+  $('gir').disabled=true
+  try{const r=await fetch(creating?'/kayitol':'/giris',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}),j=await r.json()
+    if(!r.ok){if(o.anahtar&&r.status===403){token='';$('sifre').value='';$('sifre').focus()}throw Error(j.hata)}
+    await A.hatirla(j.ad,$('hatirla').checked?(j.anahtar||(o.anahtar?token:'')):'')
+    net={sid:j.sid,id:j.id,ad:j.ad,kayit:old||j.kayit};$('giris').hidden=true;document.querySelector('.sekme').hidden=true;$('ayar').hidden=true
+    load()
+  }catch(x){err(x.message||'Sunucuya ulaşılamadı.')}
+  $('gir').disabled=false}
+$('dosya').onclick=()=>$('sec').click()
+$('sec').onchange=async()=>{const f=$('sec').files[0];$('sec').value='';if(!f)return
+  try{const t=await f.text(),o=JSON.parse(t);if(f.size>600000||!Number.isInteger(o.level)||!Array.isArray(o.bag))throw 0;old=t;$('eskiMetin').textContent=o.level+'. seviye karakter seçildi. Şimdi oyuna gir.'}catch{err('Bu dosya bir Velmora karakteri değil.')}}
+async function load(){err();$('yukle').hidden=false
+  try{const r=await fetch('/oyun',{headers:{'X-Oturum':net.sid}});if(!r.ok)throw 0;const html=await r.text();if(html.length<1e6)throw 0
+    window.VELMORA_NET=net;document.open();document.write(html);document.close()
+  }catch{$('yukle').hidden=true;$('giris').hidden=false;document.querySelector('.sekme').hidden=false;tab(false);err('Oyun açılamadı. Tekrar dene.')}}
+})()</script></body></html>

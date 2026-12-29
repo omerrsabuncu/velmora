@@ -1,0 +1,55 @@
+# Velmora V0.9.7
+
+Çalışan sürüm Velmora_0_9_7.html dosyasıdır. Düzenlemeler modüllerde yapılır ve node build.cjs ile tek dosya oluşturulur. README.md derleme ve oynanış bilgilerini, DURUM.md güncel test dökümünü içerir. plan klasörü V0.9.5 ve V0.9.6 döneminden tasarım arşividir. Kullanıcının daha yeni kararlarını ve mevcut sürümü esas al.
+
+- world.js içindeki PIN, paths, sites ve crossings değerleri yürüyüşe, M haritasına ve mini haritaya ortaktır. Değişince node terrain/bake.cjs ve node build.cjs çalıştır. Yeni çizimlerin kırpma verileri terrain/pack.cjs ile üretilir. art/overview.webp hem M hem mini harita için ortaktır.
+- Kamera varsayılanı %215 görüş ve %40 yükseklik. 2B sprite oranları korunur. İleri ve ters dönüşümleri birlikte test et.
+- model.js kayıt sürümü 12, anahtar Velmora:slot:097. Daha eski sürümlerden yalnızca kopya alınır. Kayıt göçü, eski eşya ve beceri kimlikleri, F1–F8 ve kalıcı depo desteğini koru.
+- smith.js örs, destek mührü ve stat iadesini, windows.js beceri iadesini yönetir. Yükseltme yalnız işlem sonunda kaydedilir. 2,46 saniye boyunca ikinci deneme ve pencere değişimi engellenir.
+- economy.js ganimet ve av defteri için ortaktır. Şanslar kullanıcı arayüzünde gizlidir. Arayüzde en son yüklenen stil crown.css dosyasıdır.
+- Testleri README.md içindeki sırayla çalıştır. Test profilleri, örnek karakterler ve test malzemeleri oyun dosyasına eklenmez.
+- ground.js nesneleri zemine oturtur: siluet gölgesi, temas gölgesi, tabandaki ot/kar geçişi ve bölge rengine uyum. Güneş yönü SUN, gölge koyuluğu castShadows içindedir. settlePixels ve castShape terrain/bake.cjs ile ortaktır, /*RUNTIME*/ satırından önce kalmalıdır. valley dosyalarına bulanık gövde gölgesi ekleme.
+- terrain/placement.cjs doğal yerleşimi üretir: land ağaç türlerini, scenes bölgeye özgü küçük kompozisyonları belirler. Bir bölgeye ait olmayan parçayı o listeye ekleme. terrain/bridge.cjs köprüyü çizer. Kar ve kül görünümü ground.js içindeki climatePixels ile verilir. Değişince node terrain/bake.cjs, ardından node build.cjs çalıştır.
+- Şehrin planı world.js içindeki CITY nesnesidir: sur çizgisi (walls), kemerli kapılar (arches), sokaklar (lanes). Evler sites listesindedir, son sayı çatı rengidir. terrain/walls.cjs bu çizgiden art/walls.webp ile 60 ve üstü numaralı sur parçalarını üretir. Şehir ağaçları placement.cjs içinde yalnız avlulara dikilir. Değişince node terrain/bake.cjs, ardından node build.cjs çalıştır.
+- Bataklık suları world.js içindeki POOLS, iskeleler BOARDS listesindedir. Suyun derin ortası yürünmez, iskele yürünür. Su terrain/bake.cjs içindeki bog ile, sazlık ve iskele terrain/edges.cjs ile çizilir. İskeleyi yolun eğrisi dışında bir yere koyma.
+
+## Kara arayüz kalıbı
+- Bütün pencere ve oyun ekranı görünümü `kara.css` dosyasındadır. Eski stil dosyaları `build.cjs` içinde `@layer eski` altına alınır; yerleşim değerlerini hâlâ onlar verir, görünümü daima `kara.css` belirler.
+- Dokular `terrain/kara.py` ile üretilir (`art/kara/*.webp`) ve `--k-<ad>` değişkeni olur. Bordo/Bakır/Gece/Kül yalnız btn, btnh, row, tab, smoke dokularını değiştirir.
+- Pencere: `kwin(başlık, gövde, css)`. Altın rengi yalnız para içindir (`coins()`). Yeni pencere düz dolgu, yuvarlak köşe veya altın çerçeve kullanmaz.
+- Stat artıları taslaktır; `statApply` ile işlenir, `statUndo` veya pencereyi kapatmak iptal eder.
+- Boyutların %100 değeri `sizeUnit` içindedir; eski kayıtlar `resizeUnits` ile çevrilir (`opts.unit`).
+
+## V0.9.7 sonrası güncelleme (kayıt sürümü 13)
+- Kayıt anahtarı `Velmora:slot:098`. İlk açılışta `097` okunur, ona yazılmaz. Aktarım `model.js` içinde `mergeState`: av kesesi → 10 bölgesel malzeme, 8 sayfa → 22 yuva, en yüksek dal → ana dal. Çantaya sığmayan malzeme `reserve` içinde Depocu'da bekler.
+- `G.bar` 22 yuvadır: 0–7 ana, 8–12 Alt, 13–17 Ctrl, 18–21 F1–F4 (`hotSlot`, `hotName`).
+- `catalog` 52 etkin parça, `retired` yalnız eski kayıtlar içindir ve düşmez. `isPaper(id)` Paper Mage setini ayırt eder.
+- `G.main` ana daldır. İlk dal puanıyla belirlenir, Skill Sıfırla ile boşalır. Pasifler `eligible` içinde buna bağlıdır.
+- Örs: `panData.piece/scroll/trina` oyuncunun koyduklarıdır. `rehearsal` önizlemedir; kayda, `forging` ve `forgeLight` değerlerine dokunmaz.
+- `terrain/matter.cjs` malzeme simgelerini üretir (`art/matter.webp`).
+- Hız: işlemcide hazırlanan resimler `toTexture` ile verilir, yarı saydam katmanlar `cellMap` ile yalnız dolu hücrelerde çizilir, yeni objeler `propTile` ile kare başına 5 ms sınırla hazırlanır, `keepPace` gerekirse dünya çözünürlüğünü düşürür.
+- Kontrol listesi testi: `node tests/core09.cjs patch98.js`.
+
+## Bölgesel ganimet ve zırh çizimleri
+- Her ekipman parçasının tek bölgesi vardır: `catalog` satırındaki yaratık (5. alan) bölgeyi belirler. `regionGrade`: 1–4 Low, 5–7 Middle, 8–10 High. Oranlar `fieldRates` ve `eliteRates`, yükseltme malzemeleri `extras` içindedir.
+- `art/armor.webp` 6×5 karodur ve `terrain/armor.py` ile üretilir (bpy gerekir). Katalogda çizim numarası 200 ve üstü bu dosyayı gösterir. Sütunlar: Keten, İpek, Gölge, Çırak, Bilge, Başbüyücü.
+
+## Yuvalar, örs ve pencere düzeni
+- Yığının yuvası `at` alanıdır. `G.bag` ve `G.bank` sıkışık dizidir; yuvalı hâli yalnız `seat(liste, kapasite)` verir. Taşıma ve takas `moveStack` ile yapılır. Izgaralar `data-list` ve `data-cell` taşır.
+- Örs: `panData.piece`, `scroll`+`scrollAt`, `trina`+`trinaAt`. Sonuç veya önizleme belirince `panData` yalnız `attempt/result/win/trial` tutar.
+- `regionLoot(z)` haritadaki tek listedir, ganimet oranlarını etkilemez.
+- `layout.js`: pencere yeri ve boyutu `Velmora:windows` anahtarında, oyun kaydından ayrıdır. Yeni pencere türü `openWindows` içinde ad almalıdır.
+
+## Birlikte oynama (ortak/)
+- Tek kişilik oyun değişmez. `node build-ortak.cjs <klasör>` onun üstüne `ortak/on.js` (kayıt yükleme, ilk sırada) ve `ortak/son.js` (init'ten hemen önce) ekler; `oyun.gz`, `oyun.boyut`, `giris.html` üretir.
+- `ortak/sunucu.js` hesaplı genel sunucudur (127.0.0.1:4177). `program/` Electron uygulamalarıdır: `oyuncu.js` (herkese verilen Velmora), `sunucu-ana.js` (yalnız sunucu sahibinde). Aralarını `kopru.js` bağlar: hyperdht ile doğrudan bağlantı, yedeği Radmin VPN adresinde TCP 4178.
+- Sunucunun gizli anahtarı (`sunucu.gizli`) HİÇBİR ZAMAN depoya konmaz. Sunucu sahibinin bilgisayarında Belgeler/Velmora Sunucu içinde durur. `program/sunucu.acik` onun açık karşılığıdır; değişirse eski oyuncu programları bağlanamaz.
+
+## Yayınlama (otomatik güncelleme)
+- Kaynağı değiştir, dene, sonra `node yayinla.cjs ../yayin "kısa not"` çalıştır ve `yayin/` ile `kaynak/` klasörlerini `main` dalına gönder. Sunucu programı 10 dakikada bir `yayin/surum.json` dosyasına bakar, oyuncular girişte sunucunun sürümüne geçer. Zip dağıtılmaz.
+- Sürüm; özetiyle adlandırılmış gzip parçalarından oluşur, yalnız değişen parça iner. `program/basla.js` sürümü seçer, iki kez açılmayan sürümü atlar.
+- `program/*.js` ve ekranlar da böyle güncellenir. Yalnız `basla.js`, Electron veya `node_modules` değişirse `TABAN` (basla.js) ve yayinla.cjs üçüncü değeri artırılır, yeni programlar `program/paket.sh` ile paketlenip dağıtılır.
+- Kayıt biçimi değişirse göç kodu eski kaydı korumalı; geri dönülen sürüm yeni kaydı okuyamayabilir.
+- `son.js` var olan işlevleri sarar (drawWorld, castShadows, drawUnit, effect, skill, save…). Bu işlevlerin adı veya imzası değişirse burası da güncellenmeli.
+- `avlar.js` (son.js'ten sonra): yaratıklar, EXP, ganimet ortaktır. Her yaratığı tek oyuncu yönetir; sahip listesi sunucudadır (al, birak, ver → s). Yaratık yöneticisine saldırır. Diğerlerinin vuruşu `h` ile yöneticiye gider, can `m`, saldırı hazırlığı `w`, ölüm `d` ile yayılır. Menü açan, ölen veya sekmesi gizli oyuncu yönetimi bırakır.
+- Ödül: yaratığa vuranlar (canının en az %2’si veya son vuruş). Kutular kişiye özeldir, EXP payı iki kişide 0,75. Ağır saldırı alanı her ekranda kendi oyuncusunu vurur.

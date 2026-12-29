@@ -1,0 +1,441 @@
+// Zemine oturtma: siluet gölgeleri, temas gölgesi, taban geçişi ve bölge rengine uyum.
+// settlePixels terrain/bake.cjs ile ortaktır. Tarayıcıya özgü nesne kullanmaz.
+const SUN = { x: 0.56, y: 0.27 } // Güneş sol önde. Gölge sağa ve hafif arkaya düşer.
+// Her sütunda görselin yere değdiği en alt satır. Havada kalan sütunlar -1 olur.
+function footLine(d, w, h, reach) {
+  const line = new Int16Array(w).fill(-1)
+  for (let x = 0; x < w; x++)
+    for (let y = h - 1; y >= h * (1 - reach); y--)
+      if (d[(y * w + x) * 4 + 3] > 110) {
+        line[x] = y
+        break
+      }
+  return line
+}
+// Bitki ve kaya resimleri iklime göre değişir: karda kar tutar, lavda kömürleşir.
+const isNatural = (t) => t <= 8 || t === 35
+function climatePixels(d, w, h, z) {
+  const src = Uint8ClampedArray.from(d), reach = Math.max(2, Math.round(h * 0.018))
+  for (let i = 0; i < d.length; i += 4) {
+    if (!src[i + 3]) continue
+    let r = src[i], g = src[i + 1], b = src[i + 2]
+    const lum = r * 0.3 + g * 0.59 + b * 0.11, top = Math.max(r, g, b), sat = top ? (top - Math.min(r, g, b)) / top : 0
+    // Yosun, yaprak ve ot: yeşil ile sarı arasındaki tonlar.
+    const leaf = Math.min(1, Math.max(0, (Math.min(g - b, g - r * 0.84) - 6) / 16)) * Math.min(1, sat * 3)
+    const mix = (R, G, B, k) => { r += (R - r) * k; g += (G - g) * k; b += (B - b) * k }
+    if (z === 5) mix(lum * 1.5, lum * 0.94, lum * 0.3, leaf * 0.8)
+    else if (z === 2) mix(lum * 1.16, lum * 1.02, lum * 0.42, leaf * 0.45)
+    else if (z === 3) mix(lum * 0.76, lum * 1.08, lum * 0.92, leaf * 0.5)
+    else if (z === 6) {
+      // Bataklıkta yapraklar koyu ve donuk
+      mix(lum * 0.74, lum * 0.88, lum * 0.56, 0.25 + leaf * 0.6)
+      r *= 0.86; g *= 0.86; b *= 0.86
+    }
+    else if (z === 7) mix(lum * 0.94, lum, lum * 0.95, 0.3 + leaf * 0.45)
+    else if (z === 8) {
+      const y = Math.floor(i / 4 / w), above = y < reach ? 0 : src[i + 3 - reach * w * 4],
+        lit = Math.min(1, Math.max(0, (lum - 52) / 60))
+      mix(lum * 0.93, lum, lum * 1.1, 0.6)
+      const snow = Math.min(0.94, Math.max(above < 90 ? 0.85 : 0, leaf * (0.35 + lit * 0.7), lit * 0.5))
+      const v = 142 + lum * 0.62
+      mix(v * 0.95, v * 0.99, v * 1.05, snow)
+    } else if (z === 9) {
+      mix(lum * 0.92, lum * 0.66, lum * 0.56, 0.5 + leaf * 0.5)
+      r *= 0.72; g *= 0.7; b *= 0.72
+    } else if (z === 10) {
+      mix(lum * 0.92, lum * 0.8, lum * 0.86, 0.5 + leaf * 0.5)
+      r *= 0.78; g *= 0.78; b *= 0.8
+    }
+    d[i] = r; d[i + 1] = g; d[i + 2] = b
+  }
+}
+// Aynı ev modeli farklı çatı renkleriyle mahalleye karışır.
+function roofPixels(d, t, v) {
+  const to = t === 15 ? [150, 78, 58] : [null, [150, 112, 66], [92, 106, 124], [104, 108, 76]][v]
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue
+    const r = d[i], g = d[i + 1], b = d[i + 2], lum = r * 0.3 + g * 0.59 + b * 0.11
+    const k = t === 15 ? Math.min(1, Math.max(0, (b * 1.09 - r) / 9)) * (lum < 125 ? 1 : 0)
+      : Math.min(1, Math.max(0, (r - g * 1.28 - 5) / 13)) * Math.min(1, Math.max(0, (g * 1.5 - (g - b) * 5) / 20)) * (r < 205 ? 1 : 0)
+    if (!k) continue
+    const q = (lum * 1.12) / (to[0] * 0.3 + to[1] * 0.59 + to[2] * 0.11)
+    d[i] = r + (to[0] * q - r) * k; d[i + 1] = g + (to[1] * q - g) * k; d[i + 2] = b + (to[2] * q - b) * k
+  }
+}
+function settlePixels(d, w, h, col, { reach = 0.2, tint = 0.2, light = 0.91, soil = 0.5, wear = 0, climate = 0 } = {}) {
+  if (climate) climatePixels(d, w, h, climate)
+  const [R, G, B] = col,
+    L = (R * 0.3 + G * 0.59 + B * 0.11) || 1,
+    foot = footLine(d, w, h, reach)
+  for (let x = 0; x < w; x++) {
+    const f = foot[x],
+      bite = wear * w * (0.5 + 0.3 * Math.sin(x * 0.9) + 0.2 * Math.sin(x * 2.3 + 1))
+    for (let y = 0; y < h; y++) {
+      const i = (y * w + x) * 4
+      if (!d[i + 3]) continue
+      let r = d[i], g = d[i + 1], b = d[i + 2]
+      const lum = r * 0.3 + g * 0.59 + b * 0.11,
+        // Alev, kristal ve kumaş gibi canlı renkler kendi rengini korur.
+        vivid = Math.min(1, Math.max(0, (Math.max(r, g, b) - Math.min(r, g, b) - 55) / 75)),
+        t = tint * (1 - vivid), k = light + (1 - light) * vivid
+      r = (r * (1 - t) + ((lum * R) / L) * t) * k
+      g = (g * (1 - t) + ((lum * G) / L) * t) * k
+      b = (b * (1 - t) + ((lum * B) / L) * t) * k
+      if (f >= 0 && y <= f) {
+        const up = (f - y) / w,
+          dark = 1 - 0.46 * Math.exp(-up / 0.055),
+          m = soil * Math.exp(-up / 0.024)
+        r = r * dark * (1 - m) + R * 0.62 * m
+        g = g * dark * (1 - m) + G * 0.62 * m
+        b = b * dark * (1 - m) + B * 0.62 * m
+        if (bite && f - y < bite) d[i + 3] *= (f - y) / bite
+      } else if (f >= 0 && wear) d[i + 3] = 0
+      d[i] = r; d[i + 1] = g; d[i + 2] = b
+    }
+  }
+  return foot
+}
+// Gölge şekli iki parça: lineY altı yere değen ayak izi, üstü güneş yönünde yatan gövde.
+function castShape(c, mask, bx, by, bw, bh, lineY, flip = 1, contact = false) {
+  const cut = Math.max(0.05, Math.min(0.97, (lineY - by) / bh)),
+    sh = mask.height * cut
+  c.save()
+  c.scale(flip, 1)
+  c.drawImage(mask, 0, sh, mask.width, mask.height - sh, bx, lineY, bw, bh * (1 - cut))
+  if (!contact) {
+    c.translate(0, lineY)
+    c.transform(1, 0, -SUN.x * flip, SUN.y, 0, 0)
+    c.drawImage(mask, 0, 0, mask.width, sh, bx, -bh * cut, bw, bh * cut)
+  }
+  c.restore()
+}
+/*RUNTIME*/
+const soilCache = [], soilMap = { d: null, w: 400, h: 260 }
+function soilOf(z) {
+  if (!soilMap.d) {
+    const t = document.createElement('canvas')
+    t.width = soilMap.w
+    t.height = soilMap.h
+    const c = t.getContext('2d', { willReadFrequently: true })
+    c.imageSmoothingQuality = 'high'
+    for (let i = 0; i < 8; i++) c.drawImage(images['valley' + i], (i % 4) * 100, floor(i / 4) * 130, 100, 130)
+    soilMap.d = c.getImageData(0, 0, t.width, t.height).data
+  }
+  if (!soilCache[z]) {
+    const sum = [0, 0, 0], s = soilMap.w / W
+    let n = 0
+    for (let j = -17; j <= 17; j++)
+      for (let i = -20; i <= 20; i++) {
+        const x = clamp(round(PIN[z][0] * s) + i, 0, soilMap.w - 1),
+          y = clamp(round(PIN[z][1] * s) + j, 0, soilMap.h - 1)
+        const k = (y * soilMap.w + x) * 4
+        for (let q = 0; q < 3; q++) sum[q] += soilMap.d[k + q]
+        n++
+      }
+    soilCache[z] = sum.map((v) => v / n)
+  }
+  return soilCache[z]
+}
+// İşlemcide hesaplanan resmi ekran kartının doğrudan kullanacağı biçime çevirir.
+// Aksi hâlde her karede her gölge ve yaratık yeniden belleğe kopyalanır.
+function toTexture(canvas) {
+  if (!window.OffscreenCanvas || !OffscreenCanvas.prototype.transferToImageBitmap) return canvas
+  const o = new OffscreenCanvas(canvas.width, canvas.height)
+  o.getContext('2d').drawImage(canvas, 0, 0)
+  return o.transferToImageBitmap()
+}
+const maskCache = new Map()
+function maskOf(key, img, r, size = 112) {
+  let m = maskCache.get(key)
+  if (m) return m
+  m = document.createElement('canvas')
+  m.width = size
+  m.height = max(8, round((size * r[3]) / r[2]))
+  const c = m.getContext('2d', { willReadFrequently: true })
+  c.filter = 'blur(' + size * 0.011 + 'px)'
+  c.drawImage(img, ...r, 0, 0, m.width, m.height)
+  c.filter = 'none'
+  const d = c.getImageData(0, 0, m.width, m.height)
+  let low = 0
+  for (let i = 0; i < d.data.length; i += 4) {
+    d.data[i] = 5; d.data[i + 1] = 9; d.data[i + 2] = 16
+    if (d.data[i + 3] > 110) low = floor(i / 4 / m.width) + 1
+  }
+  c.putImageData(d, 0, 0)
+  const height = m.height
+  m = toTexture(m)
+  m.low = low / height
+  if (maskCache.size > 420) maskCache.delete(maskCache.keys().next().value)
+  maskCache.set(key, m)
+  return m
+}
+const propSheet = (t) => t >= 60 ? images.walls : (t >= 24 ? images.realm : images.landmarks)
+const wetProp = (t) => t === 28 || t === 29
+function footDepth(t, w) {
+  if (t < 5) return w * (t === 4 ? 0.13 : 0.07)
+  if (t === 9 || t === 44 || t === 45) return w * 0.12
+  if (t >= 12 && t <= 17) return w * 0.27
+  if (t === 40) return w * 0.12
+  if (t === 42) return w * 0.05
+  return w * 0.15
+}
+// Dibi otla, taşla veya karla kapatılmış, zeminin rengine yaklaştırılmış obje resmi.
+const settled = new Map()
+function settledProp(t, z, px, v = 0) {
+  const r = SCENE.layout[t],
+    width = min(r[2], px < 112 ? 128 : px < 216 ? 224 : px < 320 ? 336 : 9999),
+    key = ((t * 8 + v) * 16 + z) * 10000 + width
+  let s = settled.get(key)
+  if (s) return s
+  const h = round((width * r[3]) / r[2]), pad = ceil(width * 0.06), col = soilOf(z)
+  const c0 = document.createElement('canvas')
+  c0.width = width
+  c0.height = h
+  const a = c0.getContext('2d', { willReadFrequently: true })
+  a.imageSmoothingQuality = 'high'
+  a.drawImage(propSheet(t), ...r, 0, 0, width, h)
+  const d = a.getImageData(0, 0, width, h),
+    built = (t >= 12 && t <= 17) || (t >= 40 && t <= 47) || t >= 60
+  if (v) roofPixels(d.data, t, v)
+  const foot = settlePixels(d.data, width, h, col, {
+    reach: t < 5 ? 0.12 : built ? 0.3 : 0.24,
+    tint: z ? 0.24 : 0.12,
+    light: z ? 0.88 : 0.94,
+    climate: isNatural(t) ? z : 0,
+    soil: built ? 0.3 : 0.55,
+    wear: built || wetProp(t) ? 0 : 0.022,
+  })
+  a.putImageData(d, 0, 0)
+  const tile = document.createElement('canvas')
+  tile.width = width + 2 * pad
+  tile.height = h + pad
+  const c = tile.getContext('2d')
+  c.drawImage(c0, pad, 0)
+  if (!wetProp(t)) skirt(c, foot, width, pad, col, z, built, t)
+  s = { tile: toTexture(tile), pad, width, h }
+  if (settled.size > 170) settled.delete(settled.keys().next().value)
+  settled.set(key, s)
+  return s
+}
+// Yeni bir ağaç veya ev ilk göründüğünde hazırlanması birkaç milisaniye sürer.
+// Kare başına süre sınırı vardır. Sırası gelmeyen obje o kareyi ham veya başka boydaki resmiyle geçer.
+let craftFrame = -1, craftLeft = 0
+const rawProps = new Map()
+function propTile(t, z, px, v = 0) {
+  const r = SCENE.layout[t], width = min(r[2], px < 112 ? 128 : px < 216 ? 224 : px < 320 ? 336 : 9999),
+    base = ((t * 8 + v) * 16 + z) * 10000, ready = settled.get(base + width)
+  if (ready) return ready
+  if (craftFrame !== frameCount) { craftFrame = frameCount; craftLeft = frameCount < 3 ? 1e9 : 5 }
+  if (craftLeft > 0) {
+    const from = performance.now(), made = settledProp(t, z, px, v)
+    craftLeft -= performance.now() - from
+    return made
+  }
+  for (const w of [128, 224, 336, r[2]]) { const s = settled.get(base + w); if (s) return s }
+  let raw = rawProps.get(t)
+  if (!raw) {
+    const c = document.createElement('canvas')
+    c.width = 224; c.height = round((224 * r[3]) / r[2])
+    c.getContext('2d').drawImage(propSheet(t), ...r, 0, 0, c.width, c.height)
+    rawProps.set(t, raw = { tile: c, pad: 0, width: 224, h: c.height })
+  }
+  return raw
+}
+function skirt(c, foot, w, pad, col, z, built, t) {
+  let seed = t * 7919 + 13
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296,
+    tone = (k, g = 0) => 'rgb(' + col.map((v, i) => round(min(255, v * k + (i === 1 ? g : i === 0 ? g * 0.7 : 0)))).join() + ')',
+    step = max(1.5, w * 0.0085)
+  if (!z && built) return
+  for (let x = step; x < w - 1; x += step * (0.6 + rand())) {
+    const f = foot[floor(x)]
+    if (f < 0) continue
+    const clump = 0.5 + 0.5 * sin(x / w * 23 + t) * sin(x / w * 9 + t * 2)
+    if (rand() > 0.35 + clump * 0.65) continue
+    const px = pad + x, py = f + w * (rand() * 0.022 - 0.004)
+    if (z === 8) {
+      // Dibe birikmiş yumuşak kar. Zemin rengine eriyen düzensiz öbekler.
+      const s = w * (0.018 + rand() * 0.04), g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      g.addColorStop(0, 'rgba(' + col.map((v) => round(min(255, v * 1.1))).join() + ',.85)')
+      g.addColorStop(0.5, 'rgba(' + col.map((v) => round(min(255, v * 1.04))).join() + ',.5)')
+      g.addColorStop(1, 'rgba(' + col.map(round).join() + ',0)')
+      c.save(); c.translate(px, py - s * 0.1); c.scale(s, s * 0.42)
+      c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore()
+      continue
+    }
+    if (z >= 9 ? rand() < 0.45 : rand() < 0.1) {
+      const s = w * (0.007 + rand() * 0.015)
+      c.fillStyle = tone(0.45)
+      c.beginPath(); c.ellipse(px, py + s * 0.3, s * 1.1, s * 0.55, 0, 0, T); c.fill()
+      c.fillStyle = tone(0.85 + rand() * 0.5, 4)
+      c.beginPath(); c.ellipse(px - s * 0.1, py, s, s * 0.5, 0, 0, T); c.fill()
+      continue
+    }
+    if (z < 8) for (let k = 0; k < 4; k++) {
+      const u = px + (rand() - 0.5) * w * 0.02, b = py + rand() * w * 0.008,
+        hh = w * (0.016 + rand() * 0.03) * (0.6 + clump * 0.6), lean = (rand() - 0.42) * hh * 0.95
+      c.fillStyle = tone([0.55, 0.8, 1.05, 1.3][k], k * 4)
+      c.beginPath()
+      c.moveTo(u - w * 0.0032, b)
+      c.quadraticCurveTo(u + lean * 0.2, b - hh * 0.6, u + lean, b - hh)
+      c.quadraticCurveTo(u + lean * 0.4 + w * 0.002, b - hh * 0.5, u + w * 0.0032, b)
+      c.fill()
+    }
+  }
+}
+// Komşu kareden taşan, kenara değen küçük kopuk parçaları siler.
+function trimStray(d, n) {
+  const seen = new Uint8Array(n * n), total = n * n
+  for (let e = 0; e < n * 4; e++) {
+    const q = e % n, start = [q, (n - 1) * n + q, q * n, q * n + n - 1][floor(e / n)]
+    if (seen[start] || d[start * 4 + 3] < 20) continue
+    const list = [start]
+    seen[start] = 1
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i], x = p % n
+      for (const v of [x ? p - 1 : -1, x < n - 1 ? p + 1 : -1, p - n, p + n])
+        if (v >= 0 && v < total && !seen[v] && d[v * 4 + 3] >= 20) { seen[v] = 1; list.push(v) }
+    }
+    if (list.length < total * 0.025) for (const p of list) d[p * 4 + 3] = 0
+  }
+}
+// Yaratık kareleri: ayak ucu ölçülür, renk bölgeye uydurulur.
+const beastCache = new Map()
+function beastFrame(frame, action, z) {
+  const key = (frame * 2 + Number(action)) * 16 + z
+  let s = beastCache.get(key)
+  if (s) return s
+  const pack = images['pack' + (floor(frame / 16) + (action ? 2 : 0))], cell = pack.width / 4,
+    r = [(frame % 4) * cell, (floor(frame / 4) % 4) * cell, cell, cell]
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = cell
+  const c = tile.getContext('2d', { willReadFrequently: true })
+  c.drawImage(pack, ...r, 0, 0, cell, cell)
+  const d = c.getImageData(0, 0, cell, cell)
+  trimStray(d.data, cell)
+  settlePixels(d.data, cell, cell, soilOf(z), { reach: 0, tint: 0.14, light: 0.95 })
+  c.putImageData(d, 0, 0)
+  const mask = maskOf('b' + frame + (action ? 'a' : ''), tile, [0, 0, cell, cell], 96)
+  s = { tile: toTexture(tile), mask, low: mask.low }
+  if (beastCache.size > 140) beastCache.delete(beastCache.keys().next().value)
+  beastCache.set(key, s)
+  return s
+}
+const beastBase = (frame, action, z, gait) =>
+  gait === 'wing' || gait === 'spirit' ? 0.19 : 1 - beastFrame(frame, action, z).low + 0.075
+function heroSprite() {
+  return G.worn[3] && items[G.worn[3]].baseId !== 'robe' ? 'mage2' : 'mage'
+}
+function castOne(c, o, contact) {
+  if (o.kind === 'land') {
+    if (o.t >= 60) return // Surun gölgesi zemine işlenmiştir.
+    const { t, w, f } = o, r = SCENE.layout[t], h = (w * r[3]) / r[2]
+    if (t === 28) return
+    castShape(c, maskOf('p' + t, propSheet(t), r), -w / 2, -h, w, h, -footDepth(t, w), f ? -1 : 1, contact)
+  } else if (o.kind === 'person') {
+    const { t, w } = o
+    if (t === 22) castShape(c, maskOf('p43', images.realm, SCENE.layout[43]), -w / 2, -w * 0.996, w, w * 0.996, -w * 0.2, 1, contact)
+    else if (t === 23) castShape(c, maskOf('scroll', images.forge, [221, 628, 803, 626]), -w / 2, -w * 0.78, w, w * 0.78, -w * 0.12, 1, contact)
+    else {
+      const id = [1, 2, 3, 0][t - 18], h = w * 1.035
+      castShape(c, maskOf('s' + id, images.stalls, [(id % 2) * 610, floor(id / 2) * 630, 610, 630]), -w / 2, -h, w, h, -w * 0.2, 1, contact)
+    }
+  } else if (o.kind === 'box') {
+    c.fillStyle = '#050910'
+    c.beginPath()
+    c.moveTo(-25, 3); c.lineTo(22, 5); c.lineTo(32, -8)
+    if (!contact) { c.lineTo(50, -18); c.lineTo(0, -16) }
+    c.lineTo(-25, -8)
+    c.fill()
+  } else if (o === G) {
+    const idx = o.d * 30 + (o.pose || 0), img = images[heroSprite()], n = img.width / 10
+    const m = maskOf(heroSprite() + idx, img, [(idx % 10) * n, floor(idx / 10) * n, n, n], 96)
+    castShape(c, m, -120, -184, 240, 240, -9, 1, contact)
+  } else {
+    const { frame, gait } = artIndex[o.species], u = 138 * o.size, face = o.face || 1
+    const { mask } = beastFrame(frame, !!o.striking, G.zone)
+    const age = o.dead ? now - o.died : 0
+    if (o.dead) c.globalAlpha *= clamp(1 - age * 1.3, 0, 1)
+    const lift = flightHeight(gait) * o.size
+    if (lift || o.dead) {
+      if (contact) return
+      c.translate((lift + u * 0.1) * SUN.x, -lift * SUN.y)
+      c.scale(face * 0.86, 0.36)
+      c.globalAlpha *= lift ? 0.8 : 1
+      c.drawImage(mask, -u / 2, -u / 2, u, u)
+    } else {
+      const sy = beastBase(frame, !!o.striking, G.zone, gait)
+      castShape(c, mask, -u / 2, -u * (1 - sy), u, u, -u * 0.075, face, contact)
+    }
+  }
+}
+// Ekranı kaplayan yarı saydam katmanların yalnız dolu hücreleri çizilir.
+const CX = 20, CY = 14
+function cellMap() {
+  const on = new Uint8Array(CX * CY)
+  return {
+    on,
+    clear() { on.fill(0) },
+    // Dünya koordinatında dikdörtgen işaretler.
+    mark(x0, y0, x1, y1) {
+      const sx = (CX * camera.k) / view.w, sy = (CY * camera.ky) / view.h
+      const a = max(0, floor((x0 - camera.x) * sx)), b = min(CX - 1, floor((x1 - camera.x) * sx))
+      const c = max(0, floor((y0 - camera.y) * sy)), d = min(CY - 1, floor((y1 - camera.y) * sy))
+      for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) on[j * CX + i] = 1
+    },
+    // Hücre kenarları tam piksele ve tam doku noktasına oturur, ek yeri görünmez.
+    blit(c, layer, W2, H2) {
+      const X = (i) => round((i * layer.width) / CX), Y = (j) => round((j * layer.height) / CY),
+        u = W2 / layer.width, v = H2 / layer.height
+      for (let j = 0; j < CY; j++) for (let i = 0; i < CX; i++) {
+        if (!on[j * CX + i]) continue
+        let e = i
+        while (e < CX && on[j * CX + e]) e++
+        const x = X(i), y = Y(j), w = X(e) - x, h = Y(j + 1) - y
+        c.drawImage(layer, x, y, w, h, x * u, y * v, w * u, h * v)
+        i = e
+      }
+    },
+  }
+}
+const shadeCells = cellMap()
+// Bütün yatan gölgeler tek katmanda birleşir. Üst üste gelince iki kat kararmaz.
+const shadeLayer = document.createElement('canvas')
+function castShadows(list) {
+  const q = [0.24, 0.3, 0.36][G.opts.quality], sw = ceil(cv.width * q), sh = ceil(cv.height * q)
+  if (shadeLayer.width !== sw || shadeLayer.height !== sh) {
+    shadeLayer.width = sw
+    shadeLayer.height = sh
+  }
+  const night = clamp((cos(((G.clock - 4500) * T) / 5400) + 0.48) * 0.73, 0, 1),
+    s = shadeLayer.getContext('2d'), m = ctx.getTransform()
+  shadeCells.clear()
+  const pass = (c, contact) => {
+    for (const o of list) {
+      if (!contact) {
+        // Güneş sağ alttan gelir, gölge sağ üste yatar. Pay bırakılmış dış sınır.
+        const land = o.kind === 'land', r = land && SCENE.layout[o.t], b = o.w || 150 * (o.size || 1), tall = land ? (o.w * r[3]) / r[2] : b * 1.1
+        shadeCells.mark(o.x - b * 0.55, o.y - tall * 0.3 - b * 0.3, o.x + b * 0.55 + tall * 0.58, o.y + b * 0.06 + 8)
+      }
+      c.save()
+      c.translate(o.x, o.y)
+      c.scale(1, 1 / camera.pitch)
+      castOne(c, o, contact)
+      c.restore()
+    }
+  }
+  s.setTransform(1, 0, 0, 1, 0, 0)
+  s.clearRect(0, 0, sw, sh)
+  s.setTransform(m.a * q, 0, 0, m.d * q, m.e * q, m.f * q)
+  // Dibe yapışık temas gölgesi de aynı katmandadır. Ana ekrana ikinci bir tur çizilmez.
+  s.globalAlpha = 0.8
+  pass(s, false)
+  s.globalAlpha = 1
+  s.translate(2, 3)
+  pass(s, true)
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = (G.zone === 8 ? 0.52 : [3, 4, 6, 7].includes(G.zone) ? 0.88 : 0.72) * (1 - 0.5 * night) * (weather ? 0.62 : 1)
+  shadeCells.blit(ctx, shadeLayer, cv.width, cv.height)
+  ctx.restore()
+}

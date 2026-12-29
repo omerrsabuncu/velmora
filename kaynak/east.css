@@ -1,0 +1,76 @@
+#hud #panels.library .tome:not([data-school="0"]) .spellList{grid-auto-rows:48px;overflow:auto;scrollbar-color:#987046 #160f0b;scrollbar-width:thin}
+#hud #panels.library .spellCard .arcana{width:40px;height:40px}
+#hud #panels.vendor .market {max-height:290px;overflow:auto;gap:4px}
+#hud #panels.vendor .market .listing{min-height:42px;padding:2px 6px;font-size:14px}
+#hud #panels.vendor .market .listing .ico{width:36px;height:36px}
+#hud #panels.vendor .market .listing small{font-size:12px}
+#hud #panels .slot .plus{color:#ffe593;background:#090705dc;padding:1px 3px;font-size:14px}
+#hud #panels.forge96{
+  right:2%;left:auto;transform:translateY(-50%) scale(var(--panelRatio));transform-origin:right center;
+  width:504px;padding:12px 20px 22px;text-align:center;
+  background:var(--grain),radial-gradient(ellipse at top,#29201c,#110e0b 64%);border:2px solid #b98b4b;
+  box-shadow:0 12px 50px #000c,inset 0 0 0 3px #20140e,inset 0 0 0 4px #7f592f}
+.crucible{display:grid;grid-template-columns:1fr 155px 1fr;gap:4px;align-items:center;margin:10px 0}
+.crucible b,.crucible small{display:block;font-size:14px;margin:6px 0 0}
+#hud #panels .crucible .slot {width:82px;height:82px}
+#hud #panels .crucible .sockets .slot{width:49px;height:49px}
+.sockets,.smithGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.smithGrid{grid-template-columns:repeat(7,1fr);margin:0 auto;width:max-content;gap:5px}
+#hud #panels .smithGrid .slot{width:55px;height:55px}
+.smithGrid .muted{filter:saturate(.45);opacity:.68}
+#hud #panels .smithGrid .picked,.recipe .on{outline:2px solid #f9c773;box-shadow:0 0 12px #efa72f}
+.recipe{min-height:92px;background:#0005;border-block:1px solid #9161388c;padding:7px 13px;font-size:15px}
+.recipe .row {min-height:36px;margin:3px 0}
+.smithActions{display:flex;gap:12px;justify-content:center;margin:12px 0}
+.smithActions .btn{width:44%}
+#hud #panels .smithResult{font-size:22px;animation:flaring 1.5s ease-out}
+@keyframes flaring{from{filter:brightness(2);text-shadow:0 0 27px currentColor;transform:scale(1.12)}}
+#hud .arcana{display:inline-block;background-repeat:no-repeat}
+#hud #panels .feedback{font-size:14px}
+
+#hud #panels.eastMap{
+  width:1440px;height:736px;max-height:none;display:grid;grid-template-columns:1096px 344px;align-items:center;
+  padding:0;overflow:hidden;transform:translate(-50%,-50%) scale(var(--eastRatio));
+  background:var(--grain),linear-gradient(105deg,#0a0a07,#211b14 79%,#0f0d0b);border:2px solid #986f36;
+  box-shadow:0 0 0 200vw #050301a8,0 12px 38px #000,inset 0 0 28px #000}
+#hud #panels.eastMap[hidden]{display:none}
+#hud #panels.eastMap .close{right:9px;top:7px;z-index:5}
+#hud #panels.eastMap #mapFrame{margin:0;width:1096px;height:732px;position:relative}
+#hud #panels.eastMap #mapcanvas{width:100%;height:100%;aspect-ratio:3/2;max-width:none}
+.trail96{display:flex;align-items:center;gap:14px;position:absolute;bottom:15px;left:21px;color:#ffedcc;background:linear-gradient(90deg,#130f0be0,#100e0a94);padding:7px 16px;border-left:2px solid #edc17b;line-height:25px}
+#hud #panels #journal{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:11px;width:351px;margin-left:-17px;padding:24px 15px;min-height:572px;
+  background:var(--grain),radial-gradient(ellipse at top,#29231d,#13100f 66%,#211912);
+  border:2px solid #ba8e50;box-shadow:0 10px 24px #000a,inset 0 0 0 3px #16100b,inset 0 0 0 5px #745433,inset 0 0 30px #020100;
+  color:#ffe6b1;text-align:center}
+#journal:before,#journal:after{content:"✧";position:absolute;top:1px;color:#f1ba68;font-size:29px;line-height:29px}
+#journal:before{left:5px}#journal:after{right:5px}
+#journal header{font-weight:700;font-size:26px;line-height:1.1;text-shadow:0 2px 4px black}
+#journal>span{display:block;font-size:17px;color:#e6c28c;margin-top:-4px}
+#journal>span:before,#journal>span:after{content:"  ━━  ";color:#926938}
+#journal .foes96,#journal .drops96{width:100%;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;align-items:start;gap:5px}
+#journal button:not(.btn){font:inherit;background:transparent;box-shadow:none;border:none;padding:0;color:#f8e4c4;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+#journal button>i{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:4px;background:#0a0806 center/400% 400%;border:1px solid #947248;margin:3px 0 6px;box-shadow:inset 0 0 10px #000;font-style:normal;text-align:left;color:gold}
+#journal .foes96:has(button:nth-child(4)) button{font-size:12px}
+#journal .drops96 button>i{overflow:hidden}
+#journal button>i .ico{width:100%;height:100%;display:block}
+#journal button>i em{position:absolute;top:3px;left:5px;color:#ffd357;font-style:normal}
+#journal button.active>i,#journal button:hover>i,#journal .locals96 .active{border-color:#ffcb61;box-shadow:inset 0 0 5px #ffc53b,0 0 11px #ffa41f93}
+#journal button.active,#journal button:hover{color:#ffd268}
+#journal small{display:block;font-size:13px;color:#c4ad88;margin-top:2px}
+#journal .grade96{color:#f2cf91;font-size:14px}
+#journal .gains96{width:100%;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #8e673575;padding-top:5px;font-size:20px}
+#journal .gains96 button{font-size:27px;line-height:24px;width:40px;color:#d7a765}
+#journal .locals96{display:grid;gap:9px;width:80%;padding:12px}
+#hud #journal .march96{color:#ffe7ab;font-size:21px;margin-top:8px;padding:8px 24px;border:2px solid #b48544;box-shadow:inset 0 0 0 2px #36180e,inset 0 0 0 3px #936231,0 3px 7px #070504;background:var(--grain),linear-gradient(#792f20,#380e0a)}
+#hud #journal .march96:hover{filter:brightness(1.3)}
+
+#hud:has(#panels.codex .inventory) #bar {visibility:visible}
+#hud:has(#panels.codex .inventory) #extras {visibility:hidden}
+#hud:has(#panels.codex .inventory) #bar {bottom:10px}
+#hud #panels.library .tome:not([data-school="0"]) .spellList{grid-auto-rows:49px}
+
+#journal button>i .eliteGem{color:#cd94ff;text-shadow:0 1px 3px #0f0713;font-size:16px}
+#hud #panels .smithResult.better{color:#ffcf54}
+#hud #panels .smithResult.worse{color:#ff4e36}

@@ -1,0 +1,104 @@
+/* İki Yaka 0.9.7 • uniform compact, burnished frames */
+#hud,#hud button,#hud select,#hud input,#hud kbd,#hud mark,#hud #panels *{font-family:Plex,Georgia,serif}
+#hud #panels .ribbon,#hud #panels h2,#hud #panels .tome .ribbon{
+ text-transform:none;font-size:calc(21px * var(--text));font-weight:700;letter-spacing:.01em;color:#ffe3a6;
+ background:linear-gradient(90deg,#150f0a88,#752e19a1 48%,#160e0a88);border-bottom:1px solid #b2854b88}
+#hud #panels .ribbon>span:before,#hud #panels .ribbon>span:after{content:'✦';margin:0 16px;color:#c89757;font-size:12px;vertical-align:middle}
+#hud #panels .folio>section,#hud #panels .sheet,#hud #panels .tome,#hud #panels .readouts,#hud #panels.vendor{
+ border:1px solid #c4975b;box-shadow:0 7px 16px #0009,0 0 0 2px #170e06,inset 0 0 0 3px #27180f,inset 0 0 0 4px #93693699,inset 0 0 26px #050403}
+#hud #panels .folio{grid-template-columns:374px 468px;gap:9px}
+#hud #panels .armour .mannequin,#hud #panels .sheet .mannequin{height:410px;padding:12px 13px}
+#hud #panels .armour .mannequin .painted,#hud #panels .sheet .painted{
+ top:5px;left:45px;right:45px;bottom:4px;background-size:contain;background-position:50% 50%;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+#hud #panels .mannequin .rail{gap:7px}
+#hud #panels .mannequin .rail .slot{height:58px;width:58px;flex:0 0 58px;padding:2px;margin:0}
+#hud #panels .heroFoot{padding:0 7px;font-size:15px;height:44px}
+#hud #panels .inventory .pockets{margin:12px 16px 4px;gap:5px;grid-template-columns:repeat(7,1fr)}
+#hud #panels .inventory .pockets .slot{width:100%;height:57px;padding:2px}
+#hud #panels .inventory .inspect{height:149px;grid-template-columns:84px 1fr;padding:5px 9px;gap:9px;margin:0 7px 6px}
+#hud #panels .inventory .inspect>div:first-child{width:82px;height:82px}
+#hud #panels .inventory .inspect .btn{font-size:13px;padding:4px 9px}
+#hud #panels .inventory .inspect .prop{min-height:18px;font-size:12px}
+#hud #panels .inventory .emptyDetail{margin:23px 30px;padding:24px 0;text-align:center;border-block:1px solid var(--wire);color:#dcc399;font-size:14px}
+#hud #panels .sheet{width:659px;height:558px}
+#hud #panels .sheet .bodyGrid{grid-template-columns:355px 300px}
+#hud #panels .sheet .statsPane{padding:0 15px;width:auto;min-width:0}
+#hud #panels .sheet .remaining{display:flex;gap:15px;justify-content:center;align-items:center;padding:4px;margin-bottom:9px;font-size:16px}
+#hud #panels .sheet .remaining b{font-size:29px}
+#hud #panels .sheet .attribute{display:grid;grid-template-columns:40px 1fr 65px 30px;gap:6px;align-items:center;padding:0 3px;height:52px}
+#hud #panels .attribute small{font-size:14px;white-space:nowrap}
+#hud #panels .attribute button{position:static;padding:0;display:grid;place-items:center;width:28px;height:28px;border:1px solid #c89745;color:#ffdf78;background:linear-gradient(#51341f,#1e1309);font-size:22px;line-height:1}
+#hud #panels .attribute button:disabled{opacity:.32}
+#hud #panels .statHint{text-align:center;padding:12px 3px 7px;color:#d5ba8a}
+#hud .explainStat{font-size:14px;line-height:1.4;color:#e7d8b9;padding:8px;border-top:1px solid var(--wire)}
+#hud #panels .readouts{width:222px;gap:9px}
+#hud #panels .readouts .prop{display:grid;grid-template-columns:27px 1fr 48px;gap:5px;height:68px;margin:0 15px;font-size:15px}
+#hud #panels .readouts .prop b{text-align:right;color:#ffdf9b}
+#hud #panels .locked97{filter:saturate(.36);opacity:.8}
+#hud #panels .locked97 .ico{filter:grayscale(1)}
+#hud #panels .locked97 .lockMark{width:14px;height:17px;position:absolute;right:4px;top:15px}
+#hud #panels .locked97 button{position:relative;padding-right:27px}
+#hud #panels.library .bookFoot.masterDesk{display:flex;flex-direction:row;gap:12px;align-items:center;justify-content:space-around;padding:0 6px}
+ #hud #panels .masterDesk button{min-width:144px;padding:7px 12px;font-size:15px}
+#hud #panels #journal{width:327px;margin:0 8px;min-height:620px;padding:32px 17px 21px;gap:12px}
+#hud #panels #journal header{font-size:23px}
+#hud #journal .foes96{gap:7px}
+#hud #journal .foes96 button{font-size:14px}
+#hud #journal .foes96 button i{width:60px;margin:5px auto}
+#hud #journal .drops96{grid-template-columns:repeat(6,1fr);grid-auto-flow:row;gap:5px;align-content:start;min-height:136px}
+#hud #journal .drops96 button>i{margin:0;padding:1px}
+#hud #journal .gains96{font-size:17px;justify-content:center;border-color:var(--wire)}
+#hud #journal .march96{font-size:18px}
+#hud #panels.forge96{width:458px;overflow:visible;padding:9px 14px 18px}
+#hud #panels .crucible{position:relative;grid-template-columns:1fr 131px 1fr;gap:3px;min-height:151px}
+#hud #panels .crucible .slot{width:72px;height:72px;display:inline-block;position:relative}
+#hud #panels .crucible .sockets .slot{width:41px;height:41px}
+.crucible .sockets{z-index:2}
+.crucible>div:nth-child(3){opacity:.4}
+.crucible b{font-size:14px}.crucible small{font-size:12px}
+#hud #panels .recipe{min-height:60px;display:grid;place-items:center;padding:6px 0;color:#f7d492;font-size:15px}
+#hud #panels .recipe small{display:block;color:#d8b995;font-size:13px}
+#hud #panels .smithActions{min-height:38px;gap:5px;margin:9px 0;align-items:center}
+#hud #panels .smithActions .btn{padding:7px;width:auto;flex:1;font-size:14px;white-space:nowrap;min-width:0}
+#hud #panels .smithActions .btn.on{border-color:#dfae64;color:#fed15d}
+#hud #panels .smithGrid .slot{width:51px;height:51px}
+#hud #panels .forgeBag{font-size:14px;border-top:1px solid var(--wire);margin:0 10px 9px;padding:9px 3px 0}
+.filament{position:absolute;inset:49% 14% auto;height:2px;z-index:1;background:#e0b57430;pointer-events:none}
+.filament i{position:absolute;left:0;top:0;height:100%;width:50%}
+.filament i+i{left:50%;transform:scaleX(-1)}
+.charging .filament,.tempered .filament,.ashes .filament{z-index:4}
+.charging .filament i:after{content:'';position:absolute;top:-1px;height:4px;width:32%;background:linear-gradient(90deg,transparent,currentColor,#fff);box-shadow:6px 0 16px currentColor;border-radius:100%;animation:surge97 .35s ease-in infinite,signal97 .43s steps(1) infinite}
+@keyframes surge97{0%{left:0;opacity:0}42%{opacity:1}100%{left:69%;opacity:1}}
+@keyframes signal97{0%{color:#ffcc32}50%{color:#ff3208}}
+.charging .sockets .slot:nth-child(5){animation:signal97 .43s steps(1) infinite;box-shadow:0 0 22px currentColor;filter:brightness(1.38)}
+.progress97{background:linear-gradient(90deg,#643420,#ffcf57);height:2px;animation:smithTime97 2.46s linear forwards}
+@keyframes smithTime97{from{width:0}to{width:82%}}
+#hud .tempered .crucible>div:nth-child(3){opacity:1;animation:reveal97 .82s ease-out}
+@keyframes reveal97{0%{filter:brightness(5);transform:scale(.9)}100%{filter:brightness(1);transform:scale(1)}}
+.tempered .crucible>div:nth-child(3) .slot{box-shadow:0 0 24px #ffbc29!important}
+.tempered .filament{background:#ffcd52;box-shadow:0 0 12px #ffce36;animation:glint97 .8s forwards}
+.ashes .filament{background:#ff340f;box-shadow:0 0 17px #fe2309;animation:glint97 .45s forwards}
+@keyframes glint97{to{opacity:0;transform:scaleX(.05)}}
+.ashes .crucible>div:first-child,.ashes .crucible>div:nth-child(3){animation:cinder97 1.3s forwards}
+@keyframes cinder97{20%{filter:sepia(1) saturate(7) hue-rotate(-35deg);color:#ff4512}to{filter:grayscale(1) blur(3px);opacity:0;transform:translateY(-9px)}}
+#hud #panels.ashes .recipe b{color:#ff7452}
+#hud #panels.tempered .recipe b{color:#ffd862}
+#hud #panels.vendor .market .listing .ico{width:42px;height:42px}
+#hud #panels.vendor .market .listing{font-size:14px;min-height:51px}
+
+#hud #location strong{display:block;white-space:nowrap;font-size:16px}#hud #panels.library .lineSpell.locked97 .studyState{margin-right:35px}#hud #panels.library .lineSpell.locked97 .lockMark{right:8px}
+#hud #panels .masterDesk small{font-size:13px}
+#hud #panels .lineSpell.locked97 .inscription{white-space:nowrap}
+
+#hud #journal .drops96.dense97{grid-template-columns:repeat(7,1fr);gap:4px}
+#hud #journal:has(.dense97){gap:9px}
+#hud #journal .dense97 button>i{padding:0}
+#hud #journal button>i em{font-size:11px;left:1px;top:0}
+.sparks97{position:absolute;pointer-events:none;top:49%;left:50%;z-index:4}
+.sparks97 i{width:4px;height:2px;opacity:0;position:absolute;border-radius:58%;background:currentColor;box-shadow:0 0 5px currentColor}
+.charging .sparks97 i{animation:smithDust .7s infinite var(--delay),signal97 .43s infinite steps(1)}
+.tempered .sparks97{left:83%;top:38%;color:#ffda77}
+.ashes .sparks97{left:17%;top:38%;color:#ff571f}
+.tempered .sparks97 i,.ashes .sparks97 i{animation:smithDust .87s ease-out var(--delay)}
+@keyframes smithDust{from{opacity:0;transform:rotate(var(--angle)) translateX(0)}27%{opacity:1}to{opacity:0;transform:rotate(var(--angle)) translateX(var(--reach))}}
+#hud #panels.forge96 .crucible .sockets .slot:nth-child(5) .ico{filter:drop-shadow(0 0 4px #f9b44887)}

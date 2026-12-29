@@ -1,0 +1,13 @@
+﻿VELMORA
+
+1. Zip'e sağ tıkla, "Tümünü ayıkla" de.
+2. Çıkan klasördeki "Velmora" programına çift tıkla.
+   Windows uyarırsa "Ek bilgi", sonra "Yine de çalıştır".
+3. İlk sefer "Yeni hesap" ile adını ve şifreni belirle. Sonra hep onunla girersin.
+
+Karakterin kendiliğinden saklanır, kaydetmen gerekmez.
+
+Masaüstüne koymak için: Velmora programına sağ tıkla, Gönder, Masaüstü (kısayol oluştur).
+Tam ekran: F11
+
+"Sunucu şu an kapalı" yazarsa sunucu sahibinin bilgisayarı kapalıdır.
