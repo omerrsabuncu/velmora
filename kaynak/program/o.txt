@@ -5,7 +5,7 @@
    Windows uyarırsa "Ek bilgi", sonra "Yine de çalıştır".
 3. İlk sefer "Yeni hesap" ile adını ve şifreni belirle. Sonra hep onunla girersin.
 
-Karakterin kendiliğinden saklanır, kaydetmen gerekmez.
+Karakterin kendiliğinden saklanır, oyun da kendini günceller. Bir daha dosya indirmen gerekmez.
 
 Masaüstüne koymak için: Velmora programına sağ tıkla, Gönder, Masaüstü (kısayol oluştur).
 Tam ekran: F11

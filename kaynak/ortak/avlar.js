@@ -258,6 +258,11 @@ enter = (id, x, y, initial = false) => {
     const mineKeys = monsters.filter((m) => owners[m.key] === NET.id).map((m) => m.key)
     if (mineKeys.length) letGo(mineKeys)
   }
+  // Herkes meydanın aynı noktasında üst üste durmasın.
+  if (id === 0 && x === HOME.x && y === HOME.y) for (let i = 0; i < 12; i++) {
+    const p = stepAt(HOME, rnd(0, T), rnd(50, 170))
+    if (onFloor(null, p.x, p.y) && walkLine(HOME, p)) { x = p.x; y = p.y; break }
+  }
   _enter(id, x, y, initial)
   for (const m of monsters) { m.net = null; m.waiting = null; m.unseen = 0 }
   if (linked && session) post({ t: 'iste' })

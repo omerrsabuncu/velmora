@@ -9,6 +9,8 @@ Oyunculara yalnız Velmora.zip gönderilir. Bu pakette sunucunun gizli anahtarı
 
 Sen de oynamak için Velmora.zip içindeki oyunu aç.
 
+Güncellemeler kendiliğinden gelir. Oynayan yokken program gerekirse kendini yeniden açar.
+
 Hesaplar ve karakterler: Belgeler \ Velmora Sunucu. Bu klasörü silme, ara sıra yedekle.
 Önceki sürümde oynadıysan "Eski kayıtları al" ile eski "kayitlar" klasörünü seç.
 
