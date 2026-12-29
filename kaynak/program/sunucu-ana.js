@@ -3,6 +3,7 @@ const { app, BrowserWindow, Menu, Tray, ipcMain, shell, dialog, powerSaveBlocker
 const fs = require('fs'), path = require('path'), net = require('net')
 const { serve, vpn } = require('./kopru'), velmora = require('./sunucu'), { uygun, sonSurum, githubParca, PROGRAM } = require('./guncel')
 const zlib = require('zlib'), K = globalThis.VELMORA_KOK, depo = K.depo
+const max = Math.max
 let surum = K.surum, haber = '', calisiyor = null, bekleyen = false
 const E = process.env
 if (!E.VELMORA_VERI && !app.requestSingleInstanceLock()) { K.saglam(); app.quit(); return }
@@ -42,10 +43,13 @@ async function openLine() {
 function gec(m) {
   if ((m.taban || 1) > K.TABAN) { haber = 'Yeni sürüm için sunucu programını yeniden indirmen gerekiyor.'; return push() }
   const prog = PROGRAM.sunucu.some((n) => m.dosya[n] !== K.surum.dosya[n])
-  surum = m; depo.etkinlestir(m.no)
+  // Sunucunun kendisi de değiştiyse yeni içerik ancak yeniden açılınca dağıtılır; eski sunucu yeni oyunla konuşamaz.
+  if (!prog) surum = m
+  depo.etkinlestir(m.no)
   write(new Date().toTimeString().slice(0, 5) + '  Sürüm ' + m.no + ' hazır' + (m.not ? ': ' + m.not : '.'))
   haber = 'Güncel.'; bekleyen = prog
-  core.duyur(m.no); depo.temizle('sunucu', 3); push()
+  if (!prog) core.duyur(m.no)
+  depo.temizle('sunucu', 3); push()
   if (prog) setTimeout(yenidenAc, 1000)
 }
 // Program dosyaları değiştiyse kimse oynamıyorken kendini yeniden açar.
@@ -59,7 +63,7 @@ const denetle = (elle) => (calisiyor ||= (async () => {
     if (elle === true) { haber = 'Denetleniyor…'; push() }
     const m = await sonSurum()
     if (depo.durum.sabit) haber = 'Eski sürümde kalıyor. Yenisi için "Güncellemeyi denetle" de.'
-    else if (m.no > surum.no && !depo.durum.yasak.includes(m.no)) {
+    else if (m.no > max(surum.no, depo.durum.etkin) && !depo.durum.yasak.includes(m.no)) {
       if ((m.taban || 1) <= K.TABAN) await depo.getir(m, 'sunucu', githubParca, (q) => { haber = 'Sürüm ' + m.no + ' iniyor… %' + Math.round(q * 100); push() })
       gec(m)
     } else haber = 'Güncel.'

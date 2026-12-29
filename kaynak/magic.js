@@ -2,7 +2,7 @@
 const schools=['Temel','Flame','Glacier','Lightning']
 const colors=['#eed49e','#ff8544','#78d9ff','#cf96ff','#78ffdd']
 const spells=Array(40).fill(null)
-const chapters=[[0,1,2,3,4],[7,8,9,28,29,30,10,31,11,12,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
+const chapters=[[0,1,2,3,4,40],[7,8,9,28,29,30,10,31,11,12,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
 function define(i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info){
   spells[i]={i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info,c:colors[el],
     passive:mode==='passive',sprite:i>=28?i-28:null}
@@ -46,45 +46,46 @@ define(39,3,3,'Yıldırım Mızrağı',20,3.93,40,0.38,7,715,'line',0,1,'Seçti�
 define(25,3,3,'Fırtına Bulutu',25,4.49,55,0.55,14,595,'ground',220,4,'Seçtiğin yerin üstüne 4 saniye kalan bir bulut çağırır. 220 birimlik alana saniyede bir yıldırım düşer. Zincir Yıldırım ile bağlı düşmanlara bir yük ekler. Yazan hasar dört isabetin toplamıdır.')
 define(26,3,3,'Fırtınanın Gözü',30,0,55,0.1,27,0,'self',0,1,'7 saniye boyunca %15 daha hızlı koşarsın, büyülerini %15 daha kısa sürede hazırlarsın ve beklemeler %20 daha hızlı dolar. İksir beklemesi değişmez.')
 define(27,3,3,'Göğün Gazabı',35,5.81,82,0.8,20,665,'ground',240,1,'Seçtiğin yere dev bir yıldırım indirir. 240 birimlik alandaki bütün düşmanlara bir kez vurur.')
+define(40,0,4,'Dost Çağır',10,0,60,2,40,0,'self',0,1,'Partindeki bir arkadaşını yanına çağırır. O kabul edince bulunduğun yere ışınlanır. Birden fazla arkadaşın varsa kimi çağıracağını seçersin.')
+spells[40].sprite='dost'
+// Space yuvasına yalnız hareket büyüleri konur.
+const SPACE=22, mobile=[4,37,34]
+const fitsSlot=(id,k)=>k!==SPACE||id==null||mobile.includes(id)
+// Birlikte oyunda parti.js doldurur: çağrılacak kişi hazır mı, büyü bitince ne olacak.
+let summonReady=()=>{toast('Yanına çağıracak parti arkadaşın yok.');return false}, summonNow=()=>{}
+// Sıçrama nişan beklemez, imlecin olduğu yöne hemen çalışır.
+function dash(){
+  const id=G.bar[SPACE]
+  if(id==null)return toast('Space boş. K ile bir hareket büyüsü koy.')
+  if(aimMode(id)!=='blink')return arm(id)
+  aiming=null
+  skill(id,castPoint(id,cursorGround()||stepAt(G,G.d*PI/4,spellRange(id))))
+}
 function eligible(i, state = G) {
   const s=spells[i]
-  // Pasif yalnız ana dalda açılır. Diğer dallarda puan yeterli olsa bile bonus vermez.
-  return !!s && (!s.passive || state.main===s.page) && (s.page ? state.branches[s.page] : state.level)>=s.lvl
+  // Büyüler seviyeyle açılır. Dal büyüleri yalnız seçilen dalda çalışır.
+  return !!s && (!s.page || state.main===s.page) && state.level>=s.lvl
 }
 function learnable(i){return eligible(i)}
-function invest(pg,bulk=false){
-  if(panel!=='skills'||confirmPage||pg!==leaf||![1,2,3].includes(pg))return
-  const n=min(G.talents, G.level-G.branches[pg], bulk?10:1)
-  if(!n)return panelNote(G.level<5?'Dal puanları 5. seviyede açılır.':G.talents?'Dal sınırı karakter seviyendir.':'Kullanılabilir dal puanın yok.')
-  const before=G.branches[pg]
-  G.talents-=n
-  G.branches[pg]+=n
-  const chosenMain=!G.main
-  if(chosenMain)G.main=pg // ilk puan verilen dal ana dal olur
-  updateStats()
-  const added=chapterSpells(pg).filter(i=>spells[i].lvl>before && learnable(i))
-  for (const i of added)populateBar(i)
-  if(added.length)chosen=added.at(-1)
-  pointSound()
-  save()
-  skillWindow()
-  if(chosenMain)panelNote('Ana dalın '+schools[pg]+' oldu. Yalnız bu dalın pasifi çalışır.')
-  else if(added.length)panelNote(added.map(i=>spells[i].n).join(' · ')+' açıldı')
-}
-function populateBar(id) {
-  for (let s of id == null ? spells : [spells[id]]) {
-    if (
-      s &&
-      s.i !== 5 &&
-      !s.passive &&
-      learnable(s.i) &&
-      !G.bar.includes(s.i) &&
-      !G.dismissed.includes(s.i)
-    ) {
-      let j = G.bar.indexOf(null)
-      if (j >= 0) G.bar[j] = s.i
-    }
+// Dal 5. seviyede seçilir. İlk seçim ücretsizdir, sonrakiler Büyü Ustası'nda coin ister.
+function chooseBranch(pg){
+  if(![1,2,3].includes(pg)||G.level<5||G.main===pg)return false
+  const changing=!!G.main
+  if(changing){
+    if(G.gold<fee())return false
+    G.gold-=fee()
   }
+  G.main=pg
+  clearMagic()
+  queueSpell=intention=cast=null
+  aiming=null
+  G.dismissed=[]
+  if(changing)G.bar=defaultBar() // dal değişince bar tamamen boşalır
+  updateStats()
+  createUI()
+  save()
+  updateHud(true)
+  return true
 }
 const castTime=i=>spells[i].cast*(learnable(21)&&spells[i].el===3?.8:1)*(buffs96.eye>now?.85:1)
 const cooldown=i=>spells[i].cd

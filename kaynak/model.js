@@ -24,7 +24,6 @@ const statHelp = [
 ]
 const initialBase = [50,50,70,70,50]
 const statBudget = level => 10 + 3*(level-1)
-const talentBudget = level => level < 5 ? 0 : 5 + 2*(level-5)
 const item = (name,icon,price,desc) => ({name,icon,price,desc,slot:-1,grade:0,bonus:{}})
 const items = {gold:item('Coin',29,1,'1 GB = 100 milyon coin')}
 const potions=['hp','mp','hp2','mp2','hp3','mp3']
@@ -80,15 +79,15 @@ const storeKey='Velmora:slot:098', previousKey='Velmora:slot:097'
 const olderKeys=[previousKey,'Velmora:slot:096:camera','Velmora:slot:096','Velmora:slot:09']
 const cameraPreset={wide:2.15,original:1.45,near:.8,far:2.65,angle:40}
 // Read older slots as a starting point only. All writes use the 0.9.7 slot.
-const defaultBar = () => Array(22).fill(null)
+const defaultBar = () => Array(23).fill(null) // son yuva Space
 function fresh() {
   return {
-    version: 13,
+    version: 14,
     quickPot: ['hp','mp'],
     reserve: [],
-    branches: [0,0,0,0],
-    bar: [0,...Array(21).fill(null)],
-    main: 0, // ana dal: 0 yok, 1 Flame, 2 Glacier, 3 Lightning
+    bar: [0,...Array(22).fill(null)],
+    main: 0, // dal: 0 seçilmedi, 1 Flame, 2 Glacier, 3 Lightning
+    wlock: Array(12).fill(0), // kuşanılan eşyaların kilidi
     pin:null,
     pinHunt:null,
     finalBoss: false,
@@ -118,7 +117,6 @@ function fresh() {
     level: 1,
     xp: 0,
     points: statBudget(1),
-    talents: 0,
     base: initialBase.slice(),
     gold: 5000,
     bag: [
@@ -160,17 +158,15 @@ function valid(s) {
   const box = b => b && b.kind==='box' && nat(b.zone,10) && point(b) &&
     nat(b.id) && nat(b.until,1e14) && Array.isArray(b.goods) && b.goods.length>0 && b.goods.length<=6 && b.goods.every(itemStack)
   const cfg=s?.opts
-  return !!(s && s.version===13 && (s.pinHunt==null||(typeof s.pinHunt.elite==='boolean'&&typeof s.pinHunt.species==='string'&&Object.hasOwn(bestiary,s.pinHunt.species))) && list(s.quickPot,2) && s.quickPot.every((id,k)=>isPot(id)&&items[id].kind===['hp','mp'][k]) && Array.isArray(s.reserve)&&s.reserve.length<=76&&s.reserve.every(v=>itemStack(v)&&(isPot(v.id)||isMatter(v.id))) && (s.pin===null || catalog.some(([id])=>s.pin===id)) && cfg && point(s) && nat(s.level,35) && s.level &&
+  return !!(s && s.version===14 && (s.wlock===undefined||list(s.wlock,12)) && (s.pinHunt==null||(typeof s.pinHunt.elite==='boolean'&&typeof s.pinHunt.species==='string'&&Object.hasOwn(bestiary,s.pinHunt.species))) && list(s.quickPot,2) && s.quickPot.every((id,k)=>isPot(id)&&items[id].kind===['hp','mp'][k]) && Array.isArray(s.reserve)&&s.reserve.length<=76&&s.reserve.every(v=>itemStack(v)&&(isPot(v.id)||isMatter(v.id))) && (s.pin===null || catalog.some(([id])=>s.pin===id)) && cfg && point(s) && nat(s.level,35) && s.level &&
     nat(s.d,7) && nat(s.zone,10) && ['hp','mp','clock'].every(k=>number(s[k])) &&
-    ['gold','points','talents','balance','dropId','xp'].every(k=>nat(s[k])) &&
+    ['gold','points','balance','dropId','xp'].every(k=>nat(s[k])) &&
     (s.level===35?s.xp===0:s.xp<levelCost(s.level)) &&
     ['silent','done','finalBoss'].every(k=>typeof s[k]==='boolean') &&
     list(s.base,5) && s.base.every((v,i)=>nat(v,220)&&v>=initialBase[i]) &&
     s.base.reduce((total,v,i)=>total+v-initialBase[i],s.points)===statBudget(s.level) &&
-    list(s.branches,4) && s.branches[0]===0 && s.branches.every(v=>nat(v,s.level)) &&
-    s.branches.reduce((sum,v)=>sum+v,s.talents)===talentBudget(s.level) &&
-    nat(s.main,3) && (s.main ? s.branches[s.main]>0 : s.branches.every(v=>!v)) &&
-    list(s.bar,22) && new Set(s.bar.filter(i=>i!==null)).size===s.bar.filter(i=>i!==null).length && s.bar.every(i=>i===null || (nat(i,spells.length-1)&&i!==5&&eligible(i,s)&&!spells[i].passive)) &&
+    nat(s.main,3) && (!s.main || s.level>=5) &&
+    list(s.bar,23) && fitsSlot(s.bar[22],22) && new Set(s.bar.filter(i=>i!==null)).size===s.bar.filter(i=>i!==null).length && s.bar.every(i=>i===null || (nat(i,spells.length-1)&&i!==5&&eligible(i,s)&&!spells[i].passive)) &&
     Array.isArray(s.dismissed) && s.dismissed.every(i=>nat(i,spells.length-1)) &&
     list(s.worn,12) && s.worn.every((id,i)=>id===null || (typeof id==='string'&&fits(id,i,s))) &&
     Array.isArray(s.bag) && s.bag.length<=28 && s.bag.every(stack) &&
@@ -202,7 +198,8 @@ function upgradeState(s) {
 }
 function migrate(s){
   const old=placeState(legacyState(s))
-  return old?.version===12 ? mergeState(old) : old
+  const next=old?.version===12 ? mergeState(old) : old
+  return next?.version===13 ? singleBranch(next) : next
 }
 // V12 → V13: av kesesi çantaya, sekiz sayfa 22 yuvaya, dal puanları ana dala taşınır. Sürüm değiştiği için bir kez çalışır.
 function mergeState(s){
@@ -230,6 +227,17 @@ function mergeState(s){
   if(!catalog.some(([id])=>id===s.pin))s.pin=s.pinHunt=null
   for(const k of ['hides','decks','page','aux'])delete s[k]
   s.version=13
+  return s
+}
+// V13 → V14: dal puanı kalktı. Herkes dalını bir kez ücretsiz yeniden seçer; seviye, eşya, coin ve statlar aynen kalır.
+function singleBranch(s){
+  s.main=0
+  s.bar=[...s.bar.map(i=>i!==null&&spells[i]?.page?null:i),null]
+  s.dismissed=(s.dismissed||[]).filter(i=>!spells[i]?.page)
+  s.wlock=Array(12).fill(0)
+  delete s.branches
+  delete s.talents
+  s.version=14
   return s
 }
 function placeState(legacy){
@@ -342,7 +350,8 @@ let player,
   noticeTime = 0,
   combatUntil = 0,
   gameOver = false,
-  winTime = 0
+  winTime = 0,
+  branchAt = 0
 let cd = Array(spells.length).fill(0),
   locks = 0,
   panData = {},
@@ -393,6 +402,32 @@ function addStacks(list,cap,id,n){
   while(n){const take=min(limit,n);list.push({id,n:take});n-=take}
   return true
 }
+// Çantayı düzenle: ekipman, parşömen, malzeme, iksir. Aynı yığınlar birleşir, kilitler korunur.
+function sortBag(){
+  const rank=id=>{const v=items[id];return v.slot>=0?0:scrolls.includes(id)?1:isMatter(id)?2:3}
+  const heaps=[]
+  for(const o of G.bag){
+    const twin=items[o.id].slot<0&&heaps.find(v=>v.id===o.id&&!v.kilit===!o.kilit&&v.n<999)
+    if(twin){const take=min(999-twin.n,o.n);twin.n+=take;if(o.n>take)heaps.push({...o,n:o.n-take})}
+    else heaps.push({...o})
+  }
+  heaps.sort((a,b)=>{
+    const u=items[a.id],v=items[b.id]
+    return rank(a.id)-rank(b.id)||v.grade-u.grade||u.slot-v.slot||(v.plus||0)-(u.plus||0)||(u.matter??0)-(v.matter??0)||scrolls.indexOf(b.id)-scrolls.indexOf(a.id)||potions.indexOf(b.id)-potions.indexOf(a.id)||(a.id<b.id?-1:1)
+  })
+  heaps.forEach((o,k)=>o.at=k)
+  G.bag=heaps
+}
+// Aynı yuvadaki eşyaları tek sayıyla karşılaştırır. Ağırlıklar ekipman bütçesiyle aynıdır.
+const worthOf=id=>Object.entries(items[id]?.bonus||{}).reduce((n,[k,v])=>n+v*({atk:1,def:1,hp:1/8,mp:1/6,int:.65,power:1.3,crit:2,speed:1.5}[k]??.56),0)
+function betterThanWorn(id){
+  const v=items[id]
+  if(!v||v.slot<0||!meets(v))return false
+  const slots=v.slot===7||v.slot===9?[v.slot,v.slot+1]:[v.slot]
+  return worthOf(id)>min(...slots.map(k=>G.worn[k]?worthOf(G.worn[k]):0))+.005
+}
+// Partide zarla dağıtılan ve düşünce ışık saçan eşyalar.
+const isPrized=id=>items[id].grade>=1||['midScroll','bus','trina'].includes(id)
 function put(id, n = 1) {
   if (id === 'gold') {
     G.gold += n
@@ -416,8 +451,10 @@ function equip(i, place) {
   if (k === 9 && (place === 10 || (!G.worn[10] && G.worn[9] && place !== 9))) k = 10
   if (k === 7 && (place === 8 || (!G.worn[8] && G.worn[7] && place !== 7))) k = 8
   let old = G.worn[k]
+  const wasLocked = G.wlock[k]
   G.worn[k] = o.id
-  if (old) G.bag[i] = { id: old, n: 1, ...(o.at == null ? {} : { at: o.at }) }
+  G.wlock[k] = o.kilit ? 1 : 0
+  if (old) G.bag[i] = { id: old, n: 1, ...(o.at == null ? {} : { at: o.at }), ...(wasLocked ? { kilit: 1 } : {}) }
   else G.bag.splice(i, 1)
   log(items[o.id].name + ' kuşanıldı.')
   pickupFX(o.id)
@@ -429,8 +466,10 @@ function equip(i, place) {
 function takeOff(k) {
   if (!G.worn[k]) return
   if (!put(G.worn[k])) return toast('Çantan dolu.')
+  if (G.wlock[k]) G.bag.at(-1).kilit = 1
   pickupFX(G.worn[k])
   G.worn[k] = null
+  G.wlock[k] = 0
   focusSlot = null
   updateStats()
   save()
@@ -463,8 +502,8 @@ function xp(n) {
     G.xp -= need()
     G.level++
     G.points += 3
-    G.talents+=talentBudget(G.level)-talentBudget(G.level-1)
-    if(G.level<=5)populateBar(G.level-1)
+    const opened=spells.filter(s=>s&&s.lvl===G.level&&(!s.page||s.page===G.main))
+    // Yeni büyü bara kendiliğinden konmaz; oyuncu istediği yere dizer.
     createUI()
     updateStats()
     G.hp = st.hp
@@ -477,8 +516,8 @@ function xp(n) {
     burst(G, '#ffd276', 40, 144, 10)
     levelSound()
 
-    toast('Seviye '+G.level+'  ◆  '+ (G.level<5 ? spells[G.level-1].n+' açıldı' :
-      G.level===5 ? 'Sıçrama açıldı · K ile 5 dal puanı dağıt' : '+3 stat  ·  +2 dal puanı'),3.4)
+    if(G.level>=5&&!G.main)branchAt=now+2.6
+    toast('Seviye '+G.level+'  ◆  +3 stat'+(opened.length?'  ·  '+opened.map(s=>s.n).join(', ')+' açıldı':'')+(G.level===5?'  ·  Dalını seç':''),3.4)
   }
 }
 function saveNow() {

@@ -360,7 +360,7 @@ function drawBox(o) {
   let x = o.x,
     y = o.y,
     d = now * 2 + o.id
-  let grade = max(...o.goods.map((g) => items[g.id].grade))
+  let grade = max(...o.goods.map((g) => prizeGrade(g.id)))
   if (grade >= 1) {
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
@@ -422,6 +422,20 @@ function drawSpell(z) {
   ctx.globalCompositeOperation = 'lighter'
   ctx.globalAlpha = 1 - q
   if (z.type === 'level') levelLight(z, q)
+  else if (z.type === 'prize') {
+    // Değerli eşya sütunu
+    const h = 330 * min(1, q * 5), a = q < 0.7 ? 1 : (1 - q) / 0.3
+    ctx.globalAlpha = a
+    for (const [w, al] of [[34, '30'], [15, '70'], [4, 'ee']]) {
+      const g = ctx.createLinearGradient(x, y - h, x, y)
+      g.addColorStop(0, c + '00'); g.addColorStop(1, c + al)
+      ctx.fillStyle = g
+      ctx.fillRect(x - w / 2, y - h, w, h)
+    }
+    ellipse(x, y, 30 + 46 * q, (30 + 46 * q) * 0.5, c, false, 2.4)
+    glow(x, y - 12, 96, c, 0.6)
+    for (let i = 0; i < 9; i++) { const f = (q * 2.2 + i * 0.117) % 1; glow(x + sin(i * 2.4 + q * 9) * 24, y - f * h * 0.85, 7, c, 1 - f) }
+  }
   else if (z.type === 'impact') detonate(z, q)
   else if (z.type === 'missile') {
     streak(z, q)

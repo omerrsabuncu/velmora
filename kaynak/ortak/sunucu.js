@@ -69,7 +69,7 @@ function open(key, extra = {}) {
   const acc = accounts[key]
   if ([...users.values()].filter((u) => online(u) && u.key !== key).length >= LIMIT) return [409, { hata: 'Sunucu dolu, biraz sonra tekrar dene.' }]
   // Aynı hesap başka yerden açılırsa eski oturum kapanır.
-  for (const u of [...users.values()]) if (u.key === key) { users.delete(u.sid); if (online(u)) { u.ws.send('{"t":"yok","n":"Hesabına başka bir yerden girildi."}'); u.ws.close() } freeAll(u); others(u, { t: 'gitti', id: u.id }) }
+  for (const u of [...users.values()]) if (u.key === key) { users.delete(u.sid); if (online(u)) { u.ws.send('{"t":"yok","n":"Hesabına başka bir yerden girildi."}'); u.ws.close(); u.ws = null } freeAll(u); others(u, { t: 'gitti', id: u.id }) }
   backup(key)
   const user = { sid: crypto.randomBytes(18).toString('hex'), id: nextId++, name: acc.ad, key, ws: null, seen: Date.now(), stamp: 0 }
   users.set(user.sid, user)
@@ -180,13 +180,234 @@ function worldMessage(u, m) {
   } else if (m.t === 'd') {
     if (!keyOk(m.k) || (owner.has(m.k) && owner.get(m.k) !== u.id) || !(m.r > 0) || isDead(m.k)) return
     owner.delete(m.k); dead.set(m.k, Date.now() + Math.min(m.r, 3600e3))
-    others(u, { t: 'd', id: u.id, k: m.k, p: m.p, x: m.x, y: m.y })
+    others(u, { t: 'd', id: u.id, k: m.k, x: m.x, y: m.y })
+    if (m.h) shareOut(u, m)
   } else if (m.t === 'basla') {
     if (!fresh) return
     fresh = false
     for (const [k, r] of Array.isArray(m.d) ? m.d : []) if (keyOk(k) && r > 0) dead.set(k, Date.now() + Math.min(r, 3600e3))
     others(u, { t: 'dunya', w: world() })
   } else if (m.t === 'iste') { u.ws.send(JSON.stringify({ t: 'dunya', w: world() })); others(u, { t: 'iste', id: u.id }) }
+}
+
+// ---- Parti. En fazla 4 kişi. Kimin ne alacağına yalnız sunucu karar verir.
+const parties = new Set(), invites = new Map(), calls = new Map(), offers = new Map(), rolls = new Map()
+const MAXP = 4, HOLD = 5 * 60000, NEARLOOT = 1700, DICE = +process.env.VELMORA_ZAR || 20000
+let serial = 1
+const now = () => Date.now()
+const partyOf = (key) => [...parties].find((p) => p.uyeler.some((v) => v.key === key))
+const live = (key) => [...users.values()].find((u) => u.key === key && online(u))
+const tell = (u, o) => { if (u && online(u)) u.ws.send(JSON.stringify(o)) }
+const note = (u, s, c) => tell(u, { t: 'bilgi', s, c })
+const toParty = (p, o) => { for (const v of p.uyeler) tell(live(v.key), o) }
+const nameOf = (key) => accounts[key]?.ad || '?'
+function viewOf(p) {
+  return { lider: nameOf(p.lider), uyeler: p.uyeler.map((v) => { const u = live(v.key); return { ad: nameOf(v.key), id: u ? u.id : 0, lv: u?.lv || v.lv || 1, bekle: u ? 0 : Math.max(0, HOLD - (now() - (v.gitti || now()))) } }) }
+}
+const pushParty = (p) => toParty(p, { t: 'parti', p: viewOf(p) })
+function newLeader(p) { const n = p.uyeler.find((v) => live(v.key)); if (n && n.key !== p.lider) { p.lider = n.key; toParty(p, { t: 'bilgi', s: nameOf(n.key) + ' parti lideri oldu.', c: 'parti' }) } }
+function leaveParty(p, key, why) {
+  const i = p.uyeler.findIndex((v) => v.key === key)
+  if (i < 0) return
+  p.uyeler.splice(i, 1)
+  // Sıra, çıkan kişiden sonrakini atlamasın.
+  p.sira %= p.uyeler.length + 1
+  if (i < p.sira) p.sira--
+  tell(live(key), { t: 'parti', p: null })
+  if (why === 'atildi') note(live(key), 'Partiden çıkarıldın.', 'parti')
+  toParty(p, { t: 'bilgi', s: nameOf(key) + (why === 'atildi' ? ' partiden çıkarıldı.' : why === 'sure' ? ' geri dönmedi, partiden çıktı.' : ' partiden ayrıldı.'), c: 'parti' })
+  if (p.uyeler.length < 2) { parties.delete(p); toParty(p, { t: 'parti', p: null }); toParty(p, { t: 'bilgi', s: 'Parti dağıldı.', c: 'parti' }); return }
+  if (p.lider === key) newLeader(p)
+  pushParty(p)
+}
+function partyMessage(u, m) {
+  const p = partyOf(u.key), key = slug(cleanName(m.ad)), who = live(key)
+  if (m.v === 'davet') {
+    if (key === u.key) return note(u, 'Kendini davet edemezsin.')
+    if (!who) return note(u, 'Bu isimde çevrimiçi oyuncu yok.')
+    if (partyOf(key)) return note(u, who.name + ' zaten bir partide.')
+    if (p && p.uyeler.length >= MAXP) return note(u, 'Parti dolu.')
+    if ([...invites.values()].some((v) => v.from === u.key && v.to === key && v.end > now())) return note(u, 'Davetin zaten gitti.')
+    if ([...invites.values()].filter((v) => v.from === u.key && v.end > now()).length >= 6) return note(u, 'Biraz bekle, davetlerin cevaplanmadı.')
+    const no = serial++
+    invites.set(no, { from: u.key, to: key, end: now() + 30000 })
+    tell(who, { t: 'davet', no, ad: u.name, lv: u.lv || 1, s: 30 })
+    note(u, who.name + ' davet edildi.', 'parti')
+  } else if (m.v === 'cevap') {
+    const d = invites.get(m.no)
+    if (!d || d.to !== u.key) return
+    invites.delete(m.no)
+    const host = live(d.from)
+    if (m.e !== 1) return m.sessiz ? undefined : note(host, u.name + ' daveti kabul etmedi.', 'parti')
+    if (d.end < now() || !host) return note(u, 'Davetin süresi dolmuş.')
+    if (p) return note(u, 'Zaten bir partidesin.')
+    let q = partyOf(d.from)
+    if (q && q.uyeler.length >= MAXP) return note(u, 'Parti dolmuş.')
+    if (!q) parties.add((q = { lider: d.from, sira: 0, uyeler: [{ key: d.from }] }))
+    q.sira %= q.uyeler.length
+    q.uyeler.push({ key: u.key })
+    pushParty(q)
+    toParty(q, { t: 'bilgi', s: u.name + ' partiye katıldı.', c: 'parti' })
+  } else if (m.v === 'gel') {
+    const c = calls.get(m.no)
+    if (!c || c.to !== u.key) return
+    calls.delete(m.no)
+    const host = live(c.from)
+    if (m.e !== 1) return note(host, u.name + ' çağrını kabul etmedi.', 'parti')
+    if (c.end < now() || !host || host.x === undefined || partyOf(c.from) !== p || !p) return note(u, 'Çağrının süresi dolmuş.')
+    if (host.dead) return note(u, host.name + ' öldü, çağrı iptal oldu.')
+    tell(u, { t: 'gel', x: host.x, y: host.y })
+    note(host, u.name + ' yanına geliyor.', 'parti')
+  } else if (!p) return
+  else if (m.v === 'cagir') {
+    if (u.dead || !who || partyOf(key) !== p || key === u.key) return note(u, 'Bu arkadaşın şu an çağrılamaz.')
+    if (now() - (u.cagri || 0) < 30000) return
+    u.cagri = now()
+    const no = serial++
+    calls.set(no, { from: u.key, to: key, end: now() + 20000 })
+    tell(who, { t: 'cagri', no, ad: u.name, s: 20 })
+    note(u, who.name + ' çağrıldı, cevabı bekleniyor.', 'parti')
+  } else if (m.v === 'cik') leaveParty(p, u.key)
+  else if (p.lider !== u.key || key === u.key || !p.uyeler.some((v) => v.key === key)) return
+  else if (m.v === 'at') leaveParty(p, key, 'atildi')
+  else if (m.v === 'lider' && who) { p.lider = key; toParty(p, { t: 'bilgi', s: who.name + ' parti lideri oldu.', c: 'parti' }); pushParty(p) }
+}
+
+// ---- Ödül paylaşımı. EXP hasara göre, ganimet en çok vuranın; boss %5 vuran herkese ayrı.
+const PARTSHARE = [1, 0.75, 0.6, 0.5]
+const cleanGoods = (g) => (Array.isArray(g) ? g : []).slice(0, 8).filter((o) => o && /^[A-Za-z0-9_]{1,20}(~\d{1,2})?$/.test(o.id) && Number.isInteger(o.n) && o.n > 0 && o.n < 1e7).map((o) => ({ id: o.id, n: o.n, c: o.id === 'gold' ? 0 : o.c === 2 ? 2 : 1 }))
+const nearTo = (u, at) => u.x !== undefined && Math.hypot(u.x - at.x, (u.y - at.y) * 1.45) < NEARLOOT
+function shareOut(u, m) {
+  const at = { x: +m.x || 0, y: +m.y || 0 }, groups = new Map()
+  let total = 0
+  for (const [id, dmg] of Object.entries(m.h).slice(0, 60)) {
+    const v = byId(+id)
+    if (!v || !(dmg > 0)) continue
+    const p = partyOf(v.key), k = p || v.key
+    const g = groups.get(k) || { p, dmg: 0, who: [] }
+    g.dmg += dmg; g.who.push(v); groups.set(k, g); total += dmg
+  }
+  if (!total) { const p = partyOf(u.key); groups.set(p || u.key, { p, dmg: 1, who: [u] }); total = 1 }
+  const rollsLeft = (Array.isArray(m.l) ? m.l : []).slice(0, 12).map(cleanGoods)
+  for (const g of [...groups.values()].sort((a, b) => b.dmg - a.dmg)) {
+    const part = g.dmg / total
+    let near = (g.p ? g.p.uyeler.map((v) => live(v.key)) : g.who).filter((v) => v && !v.dead && (!g.p || nearTo(v, at)))
+    if (!near.length) continue
+    // Aralarında 5 seviyeden fazla fark olan düşük üye EXP almaz.
+    const top = Math.max(...near.map((v) => v.lv || 1)), able = near.filter((v) => (v.lv || 1) >= top - 5)
+    const goods = m.b ? (part >= 0.05 ? rollsLeft.shift() : null) : rollsLeft.shift()
+    for (const v of near) tell(v, { t: 'odul', k: m.k, e: able.includes(v) ? part * PARTSHARE[able.length - 1] : 0, l: g.p ? null : goods || null })
+    if (g.p && goods) handOut(g.p, near.map((v) => v.key), goods, at)
+  }
+}
+function handOut(p, near, goods, at) {
+  for (const o of goods) {
+    const job = { p, item: { id: o.id, n: o.n }, near, tried: new Set(), at }
+    if (o.c === 0) { const each = Math.floor(o.n / near.length); if (each) for (const k of near) tell(live(k), { t: 'altin', n: each }) }
+    else if (o.c === 2 && near.length > 1) startDice(job)
+    else giveTurn(job)
+  }
+}
+// Sıra partiyi kurandan başlar ve hiç sıfırlanmaz. Uzaktaki veya çantası dolu olan sırasını kaybeder.
+function giveTurn(job) {
+  const p = job.p, n = p.uyeler.length
+  for (let i = 0; i < n; i++) {
+    const v = p.uyeler[p.sira++ % n]
+    if (job.near.includes(v.key) && !job.tried.has(v.key) && live(v.key)) return offer(job, v.key, 'sira')
+  }
+  leaveBox(job)
+}
+function offer(job, key, how) {
+  const no = serial++
+  job.first ||= key
+  offers.set(no, { job, key, how, t: now() })
+  tell(live(key), { t: 'esya', no, ...job.item, x: job.at.x, y: job.at.y })
+}
+function answer(no, key, took) {
+  const f = offers.get(no)
+  if (!f || f.key !== key) return
+  offers.delete(no)
+  const { job, how } = f
+  if (took) return toParty(job.p, { t: 'aldi', ad: nameOf(key), ...job.item })
+  job.tried.add(key)
+  toParty(job.p, { t: 'bilgi', s: nameOf(key) + ' eşyayı alamadı, çantası dolu.', c: 'parti' })
+  if (how === 'zar') throwDice(job); else giveTurn(job)
+}
+// Kimsenin yeri yoksa eşya, sırası gelenin kutusu olarak yerde kalır.
+function leaveBox(job) { const u = live(job.first) || live(job.near.find((k) => live(k))); tell(u, { t: 'kutu', x: job.at.x, y: job.at.y, g: [job.item] }) }
+function startDice(job) {
+  const no = serial++
+  rolls.set(no, { job, votes: new Map(), end: now() + DICE })
+  for (const k of job.near) tell(live(k), { t: 'zar', no, ...job.item, s: DICE / 1000, x: job.at.x, y: job.at.y })
+}
+function vote(no, key, yes) {
+  const r = rolls.get(no)
+  if (!r || !r.job.near.includes(key) || r.votes.has(key)) return
+  r.votes.set(key, yes)
+  if (r.job.near.every((k) => r.votes.has(k) || !live(k))) endDice(no)
+}
+function endDice(no) {
+  const r = rolls.get(no)
+  rolls.delete(no)
+  for (const k of r.job.near) tell(live(k), { t: 'zarbitti', no })
+  r.job.want = r.job.near.filter((k) => r.votes.get(k) && live(k))
+  // Herkes geçtiyse eşya kaybolmaz, sıradakine gider.
+  if (!r.job.want.length) return giveTurn(r.job)
+  throwDice(r.job)
+}
+function throwDice(job) {
+  const in_ = job.want.filter((k) => !job.tried.has(k) && live(k))
+  if (!in_.length) return leaveBox(job)
+  let marks
+  do marks = in_.map((k) => [k, 1 + crypto.randomInt(100)]).sort((a, b) => b[1] - a[1])
+  while (marks.length > 1 && marks[0][1] === marks[1][1])
+  toParty(job.p, { t: 'zars', ...job.item, r: marks.map(([k, n]) => [nameOf(k), n]) })
+  offer(job, marks[0][0], 'zar')
+}
+
+// ---- Sohbet ve arkadaşlar
+const cleanText = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
+function speak(u, m) {
+  const text = cleanText(m.m)
+  if (!text) return
+  const t = now()
+  u.soz = (u.soz || []).filter((v) => t - v < 8000)
+  if (u.soz.length >= 6) return note(u, 'Çok hızlı yazıyorsun, biraz bekle.')
+  u.soz.push(t)
+  if (m.k === 'parti') {
+    const p = partyOf(u.key)
+    if (!p) return note(u, 'Bir partide değilsin.')
+    toParty(p, { t: 'soz', k: 'parti', ad: u.name, m: text })
+  } else if (m.k === 'fisilti') {
+    const who = live(slug(cleanName(m.a)))
+    if (!who) return note(u, 'Bu isimde çevrimiçi oyuncu yok.')
+    if (who === u) return
+    tell(who, { t: 'soz', k: 'fisilti', ad: u.name, m: text })
+    tell(u, { t: 'soz', k: 'fisilti', ad: u.name, a: who.name, m: text })
+  } else for (const v of users.values()) tell(v, { t: 'soz', k: 'genel', ad: u.name, m: text })
+}
+function friends(u, m) {
+  const acc = accounts[u.key]
+  if (!acc) return
+  acc.dost = (acc.dost || []).filter((k) => accounts[k])
+  const key = slug(cleanName(m.ad))
+  if (m.v === 'ekle') {
+    if (!accounts[key]) return note(u, 'Bu isimde bir hesap yok.')
+    if (key === u.key) return note(u, 'Kendini ekleyemezsin.')
+    if (acc.dost.includes(key)) return note(u, accounts[key].ad + ' zaten listende.')
+    if (acc.dost.length >= 60) return note(u, 'Arkadaş listen dolu.')
+    acc.dost.push(key); keepAccounts(); note(u, accounts[key].ad + ' arkadaş listene eklendi.')
+  } else if (m.v === 'sil') { acc.dost = acc.dost.filter((k) => k !== key); keepAccounts() }
+  tell(u, { t: 'dost', l: acc.dost.map((k) => { const v = live(k); return { ad: accounts[k].ad, acik: !!v, lv: v?.lv || accounts[k].sv || 1, z: v ? v.z || 0 : -1 } }) })
+}
+const tidy = () => {
+  const t = now()
+  for (const [no, d] of invites) if (d.end < t) invites.delete(no)
+  for (const [no, d] of calls) if (d.end < t) calls.delete(no)
+  for (const [no, r] of [...rolls]) if (r.end < t) endDice(no)
+  // Cevap vermeyen koptuysa eşya sıradakine geçer.
+  for (const [no, f] of [...offers]) if ((!live(f.key) && t - f.t > 2500) || t - f.t > 20000) answer(no, f.key, false)
+  for (const p of [...parties]) for (const v of [...p.uyeler]) if (!live(v.key) && t - (v.gitti ||= t) > HOLD) leaveParty(p, v.key, 'sure')
 }
 
 const wss = new WebSocketServer({ server, path: '/bag', maxPayload: 700000, perMessageDeflate: false })
@@ -209,13 +430,17 @@ wss.on('connection', (ws) => {
     if (!user) {
       const u = m.t === 'gir' && users.get(String(m.sid))
       if (!u) return ws.send('{"t":"yok"}', () => ws.close())
+      if (m.pr !== 2) return ws.send('{"t":"yok","n":"Oyun yenilendi."}', () => ws.close())
       clearTimeout(late)
       const back = u.was
       if (u.ws && u.ws !== ws) u.ws.terminate()
       user = u; u.ws = ws; u.seen = t; u.was = true
       freeAll(u); u.awake = false
-      ws.send(JSON.stringify({ t: 'selam', w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
+      ws.send(JSON.stringify({ t: 'selam', pr: 2, w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
       others(u, { t: 'geldi', id: u.id, ad: u.name })
+      const p = partyOf(u.key)
+      if (p) { p.uyeler.find((v) => v.key === u.key).gitti = 0; pushParty(p) } else tell(u, { t: 'parti', p: null })
+      friends(u, {})
       say((back ? '↻ ' : '+ ') + u.name + (back ? ' yeniden bağlandı' : ' oyuna girdi'))
       degisti()
       return
@@ -230,11 +455,16 @@ wss.on('connection', (ws) => {
       const v = m.v === 1
       if (user.awake && !v) { user.awake = false; freeAll(user) }
       user.awake = v
-      if (Number.isFinite(m.x) && Number.isFinite(m.y)) { user.x = m.x; user.y = m.y; user.lv = m.l | 0 }
+      if (Number.isFinite(m.x) && Number.isFinite(m.y)) { user.x = m.x; user.y = m.y; user.lv = m.l | 0; user.z = m.z | 0; user.dead = m.k === 1 }
       m.id = user.id
       // Uzaktakiler haritada görünsün diye saniyede bir haber alır.
       if (t - (user.far || 0) > 1000) { user.far = t; others(user, m) } else nearby(user, m)
     } else if (m.t === 'f') { m.id = user.id; nearby(user, m) }
+    else if (m.t === 'parti') partyMessage(user, m)
+    else if (m.t === 'esya') answer(m.no, user.key, m.v === 1)
+    else if (m.t === 'zar') vote(m.no, user.key, m.v === 1)
+    else if (m.t === 'soz') speak(user, m)
+    else if (m.t === 'dost') friends(user, m)
     else worldMessage(user, m)
   })
   ws.on('close', () => {
@@ -243,13 +473,16 @@ wss.on('connection', (ws) => {
     user.ws = null; user.awake = false; user.x = undefined
     freeAll(user)
     others(user, { t: 'gitti', id: user.id })
+    if (accounts[user.key] && user.lv) accounts[user.key].sv = user.lv
+    const p = partyOf(user.key)
+    if (p) { const v = p.uyeler.find((v) => v.key === user.key); v.gitti = Date.now(); v.lv = user.lv; if (p.lider === user.key) newLeader(p); pushParty(p) }
     say('− ' + user.name + ' ayrıldı')
     degisti()
   })
 })
 
 // Sekmesi donan oyuncunun yaratıkları serbest kalır.
-const timers = [setInterval(() => { for (const u of users.values()) if (u.awake && Date.now() - u.lastP > 2500) { u.awake = false; freeAll(u) } }, 700),
+const timers = [setInterval(tidy, 500), setInterval(() => { for (const u of users.values()) if (u.awake && Date.now() - u.lastP > 2500) { u.awake = false; freeAll(u) } }, 700),
 setInterval(() => {
   const t = Date.now()
   for (const u of users.values()) {
@@ -261,7 +494,7 @@ setInterval(() => {
 const kick = (key, why) => { for (const u of [...users.values()]) if (u.key === key) { users.delete(u.sid); if (online(u)) { u.ws.send(JSON.stringify({ t: 'yok', n: why })); u.ws.close() } } }
 return {
   basla: () => new Promise((done, fail) => { server.once('error', fail); server.listen(PORT, '127.0.0.1', () => { say('Sunucu açıldı.'); done(server.address().port) }) }),
-  dur: () => { keepSessions(); timers.forEach(clearInterval); for (const u of users.values()) u.ws?.terminate(); server.close() },
+  dur: () => { keepSessions(); timers.forEach(clearInterval); keepAccounts(); for (const u of users.values()) u.ws?.terminate(); server.close() },
   duyur: (no) => others(null, { t: 'surum', no }),
   oyuncular: () => Object.entries(accounts).map(([key, a]) => { const u = [...users.values()].find((v) => v.key === key && online(v)); let lv = u?.lv; if (!lv) { try { lv = JSON.parse(readSave(key)).level } catch { lv = 1 } } return { key, ad: a.ad, acik: !!u, seviye: lv, engel: !!a.engel } }),
   engelle(key) { const a = accounts[key]; if (!a) return; a.engel = !a.engel; keepAccounts(); if (a.engel) kick(key, 'Bu hesap sunucuya giremez.') },

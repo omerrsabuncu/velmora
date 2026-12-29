@@ -270,6 +270,7 @@ function skill(i, fixedPoint = null) {
     return
   }
   if(voltage)return
+  if(i===40&&!summonReady())return
   if (G.mp < (i===36?9:s.mp)) {
     if (!basicStrike) toast('Yetersiz mana · E ile iksir kullan.')
     return
@@ -316,6 +317,12 @@ function release(c) {
     from = orbAt(G.d, i === 5 ? 12 : 27)
   cast = null
   spellSound(i)
+  if (i === 40) {
+    effect('impact', G, s.c, 0.9, 120, { i: 4 })
+    burst(G, s.c, 30, 150, 50)
+    summonNow()
+    return
+  }
   if (i === 4 || i===37) {
     let r = dst(G, aim),
       b = ang(G, aim),
@@ -365,41 +372,71 @@ function hurt(m, amount, c, source = -1) {
   if (!m.hp) kill(m)
 }
 function kill(m) {
+  slay(m)
+  rewardKill(m, { goods: lootFor(m) })
+}
+// Yaratığın ölmesi ile ödül ayrıdır: birlikte oyunda ödülü sunucu paylaştırır.
+function slay(m) {
   m.dead = true
   m.died = now
   m.walk = 0
   deathFx(m)
   m.pending = null
   G.resp[m.key] = Date.now() + rebirthDelay(m)
-  G.kills[m.kind]++
   if (target === m) {
     target = null
 
     if (go?.follow) stopPath()
   }
-  const qty = levelYield(m, G.level)
+  if (poke?.m === m) poke = null
+}
+function rewardKill(m, { goods = null, share = 1 }) {
+  G.kills[m.kind]++
+  const full = levelYield(m, G.level), qty = full && share > 0 ? max(1, round(full * share)) : 0
   const emperor = m.species === 'emperor'
   const first = m.kind === 3 ? (emperor ? !G.finalBoss : !G.done) : G.kills[m.kind] === 1
-  const goods = lootFor(m)
   if (m.kind === 3) {
     if (first && (emperor || !G.finalBoss)) winTime = now + 0.92
     if (emperor) G.finalBoss = true
     else G.done = true
   }
   expireLoot()
-  G.boxes.push({
-    id: ++G.dropId,
-    zone: G.zone,
-    kind: 'box',
-    x: m.x,
-    y: m.y,
-    goods,
-    until: Date.now() + lootLife,
-  })
+  if (goods) dropBox(m, goods)
   if (qty) record(8, '+' + qty + ' EXP', '#ffda4d')
   xp(qty)
-  if (G.kills.reduce((n, t) => t + n, 0) === 1) toast('Kutuyu açıp F ile tüm ganimeti al.', 4)
+  if (goods && G.kills.reduce((n, t) => t + n, 0) === 1) toast('Kutuyu açıp F ile tüm ganimeti al.', 4)
   save()
+}
+function dropBox(p, goods) {
+  const b = { id: ++G.dropId, zone: zoneAt(p.x, p.y), kind: 'box', x: p.x, y: p.y, goods, until: Date.now() + lootLife }
+  G.boxes.push(b)
+  if (goods.some((g) => isPrized(g.id))) prizeFX(p, goods.reduce((a, g) => max(a, prizeGrade(g.id)), 0))
+}
+const prizeGrade = (id) => max(items[id].grade, id === 'trina' ? 3 : id === 'bus' ? 2 : id === 'midScroll' ? 1 : 0)
+// Değerli eşya düşünce yerden ışık yükselir ve ayrı bir ses çalar.
+function prizeFX(p, grade) {
+  effect('prize', p, qualities[grade], 2.6, 130)
+  burst(p, qualities[grade], 26, 150, 20)
+  if (!playFX('jewel', 0.72, 0.55)) tone('level')
+  playFX('rise', 1.25, 0.34, 0.12)
+}
+// Sağ tık: seçili hedefi değiştirmeden asa atışı. Tuş basılıyken sürer.
+let poke = null
+function pokeTick() {
+  if (!poke) return
+  const { m } = poke
+  if (m.dead || gameOver || paused || !G.zone) return void (poke = null)
+  if (cast || now < locks || cd[5] > now) return
+  if (dst(G, m) > spells[5].range) {
+    if (!path.length || dst(path.at(-1), m) > 88) { path = route(G, m); go = null }
+    if (dst(G, m) > 1500) poke = null
+    return
+  }
+  if (path.length && !go) stopPath()
+  const keep = target
+  target = m
+  try { skill(5) } finally { target = keep }
+  if (!poke.held) poke = null
 }
 function hitPlayer(n, who) {
   if (gameOver) return
@@ -430,7 +467,17 @@ function hitPlayer(n, who) {
   if (townTime && G.hp < st.hp * 0.5) {
     cancelTown('Canın %50 altına düştü. Town iptal edildi.')
   }
-  if (G.hp <= 0) defeat()
+  if (G.hp <= 0) {
+    deathLoss()
+    defeat()
+  }
+}
+// 10. seviyeden sonra ölüm, o seviyenin EXP'sinin %2'sini götürür. Seviye düşmez, eşya düşmez.
+let lostXP = 0
+function deathLoss() {
+  lostXP = G.level > 10 ? min(G.xp, round(need() * 0.02)) : 0
+  G.xp -= lostXP
+  if (lostXP) record(2, '−' + lostXP + ' EXP', '#ff7169')
 }
 function defeat() {
   gameOver = true
@@ -547,7 +594,10 @@ function simulate(dt) {
   red = max(0, red - dt)
   G.clock = (G.clock + dt) % 5400
   if (!gameOver) {
+    if (keys.size) poke = null
+    pokeTick()
     walk(dt)
+    if (branchAt && now >= branchAt && now > combatUntil && !panel) { branchAt = 0; if (!G.main) openPanel('branch') }
     followDistrict()
 
     if (target && dst(G, target) > 1570) {

@@ -41,7 +41,7 @@ function resetStats96(accept){
   G.worn.forEach((id,k)=>{if(id&&!meets(items[id],{level:G.level,base:initialBase}))off.push(k)})
   if(off.length+G.bag.length>28)return panelNote('Çantada '+off.length+' boş yuva gerekli.')
   if(!accept){
-    $('panels').insertAdjacentHTML('beforeend','<div class="veil" id="statConfirm"><section><h3>Statları sıfırla</h3><p>'+refund+' puan geri alınacak. '+(off.length?off.length+' eşya çantaya dönecek. ':'')+'Dal puanları korunur.</p><div class="row">'+action('cancelStats','Vazgeç')+action('confirmStats','Ücretsiz sıfırla')+'</div></section></div>')
+    $('panels').insertAdjacentHTML('beforeend','<div class="veil" id="statConfirm"><section><h3>Statları sıfırla</h3><p>'+refund+' puan geri alınacak. '+(off.length?off.length+' eşya çantaya dönecek. ':'')+'Dalın değişmez.</p><div class="row">'+action('cancelStats','Vazgeç')+action('confirmStats','Ücretsiz sıfırla')+'</div></section></div>')
     return
   }
   if(!$('statConfirm'))return
@@ -103,6 +103,7 @@ function forgeDrop(o,where){
 }
 function forgePlace(o,cell){
   const v=items[o.id]
+  if(o.kilit){forgeWindow();return panelNote('Bu eşya kilitli. Alt + tıkla kilidini açabilirsin.')}
   if(panData.result)panData={} // yeni deneme: sağdaki sonuç kalkar, hiçbir şey kendiliğinden yerleşmez
   const plan=forgePlan()
   if(o.id==='trina'){
@@ -206,7 +207,7 @@ function forgeWindow(){
     if(!o)return inCell('<span class="slot"></span>',k)
     const v=items[o.id],on=o===panData.piece||o.id===panData.scroll||(o.id==='trina'&&panData.trina)
     const usable=refinable(v)||scrolls.includes(o.id)
-    return inCell('<button class="slot '+(on?'picked':!usable?'muted':'')+'" data-act="forgePick:'+G.bag.indexOf(o)+'" data-hint="item:'+o.id+'">'+relic(o.id)+plusBadge(o.id)+(o.n>1?'<i>'+o.n+'</i>':'')+'</button>',k)
+    return inCell('<button class="slot '+(on?'picked':!usable?'muted':'')+'" data-act="forgePick:'+G.bag.indexOf(o)+'" data-hint="item:'+o.id+'">'+relic(o.id)+plusBadge(o.id)+(o.kilit?lockBadge:'')+(o.n>1?'<i>'+o.n+'</i>':'')+'</button>',k)
   }).join('')
   const stats=id=>Object.entries(items[id].bonus).slice(0,2).map(([k,v])=>bonusLabels[k]+' '+v).join(' · ')
   const side=(html,id,empty)=>'<div>'+html+'<b>'+(id?items[id].name:empty)+'</b><small>'+(id?stats(id):'')+'</small></div>'

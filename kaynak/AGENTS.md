@@ -53,3 +53,14 @@
 - `son.js` var olan işlevleri sarar (drawWorld, castShadows, drawUnit, effect, skill, save…). Bu işlevlerin adı veya imzası değişirse burası da güncellenmeli.
 - `avlar.js` (son.js'ten sonra): yaratıklar, EXP, ganimet ortaktır. Her yaratığı tek oyuncu yönetir; sahip listesi sunucudadır (al, birak, ver → s). Yaratık yöneticisine saldırır. Diğerlerinin vuruşu `h` ile yöneticiye gider, can `m`, saldırı hazırlığı `w`, ölüm `d` ile yayılır. Menü açan, ölen veya sekmesi gizli oyuncu yönetimi bırakır.
 - Ödül: yaratığa vuranlar (canının en az %2’si veya son vuruş). Kutular kişiye özeldir, EXP payı iki kişide 0,75. Ağır saldırı alanı her ekranda kendi oyuncusunu vurur.
+
+## Büyük güncelleme: dal, parti, ganimet, sohbet (kayıt sürümü 14)
+- Dal puanı yoktur. `G.main` tek daldır (5. seviyede seçilir), büyüler `spells[i].lvl` ile açılır (`eligible`). `chooseBranch` ilk seçimde ücretsiz, sonra `fee()` alır ve barı boşaltır. Yeni büyü bara kendiliğinden konmaz.
+- `G.bar` 23 yuvadır; 22 numaralı yuva Space'tir ve yalnız `mobile` listesindeki hareket büyülerini alır (`fitsSlot`, `dash`).
+- Ölüm: 10. seviyeden sonra `deathLoss` (%2). Yalnız gerçek ölümde çalışır, yeniden girişte tekrarlanmaz.
+- Yığın alanları: `o.kilit` (Alt+tık), `o.yeni` (parlama). Kuşanılanların kilidi `G.wlock`. `isPrized(id)`: zarla dağıtılan ve ışık saçan eşyalar.
+- Sağ tık: `poke` (hedefi değiştirmeyen asa atışı). Bar kilidi `G.opts.barLock` (tanımsızsa kilitli).
+- Pencereler yalnız başlığından (`.ribbon`, `h2`) taşınır.
+- `ortak/parti.js`: parti, zar, sohbet, arkadaş, Dost Çağır (büyü 40) arayüzü. Kararların hepsi `ortak/sunucu.js` içindedir: `shareOut` (EXP ve ganimet payı), `giveTurn` (sıra), `startDice`/`throwDice` (zar), `offer`/`answer` (çanta doluysa sıradaki).
+- Konuşma kuralı sürümü `pr: 2`. İstemci ve sunucu uyuşmazsa oyun kaydı korunur ve oyuncuya yeniden girmesi söylenir. Mesaj biçimi değişirse iki tarafta da artır.
+- Kararlar: parti 4 kişi; EXP 1/0,75/0,60/0,50; 5 seviyeden fazla fark varsa düşük olan EXP almaz; boss %5 hasar veren herkese ayrı ganimet ve ek kişi başına %60 can. Sırada: takas (önce eşya denetimi sunucuya), sonra ayrı haritada PvP.

@@ -1,7 +1,7 @@
 // Ortak av: her yaratığı tek oyuncu yönetir (sunucudaki sahip listesi). Yaratık yöneticisine saldırır.
 // Diğer ekranlar durumu izler; vuruşları yöneticiye gider, can ve ölüm kararını yalnız o verir.
 const owners = {}, asked = {}, sigs = new Map()
-let share = 1, hits = [], worldKnown = false, refreshAt = 0
+let hits = [], worldKnown = false, refreshAt = 0
 const together = () => linked && peers.size > 0
 const isMine = (m) => !together() || owners[m.key] === NET.id
 const awake = () => !paused && !document.hidden && !gameOver && !!session
@@ -74,7 +74,12 @@ function owned(k, id, threat) {
 }
 
 // ---- Durum yayını
-function stateOf(m) { return [m.key, round(m.x), round(m.y), m.d, ceil(m.hp), m.active ? 1 : 0, afflictions(m)] }
+function stateOf(m) {
+  const s = [m.key, round(m.x), round(m.y), m.d, ceil(m.hp), m.active ? 1 : 0, afflictions(m)]
+  // Hasar payları da taşınır: yönetici ayrılırsa kimin ne kadar vurduğu kaybolmaz.
+  if (m.active) s.push(m.maxhp, Object.fromEntries(Object.entries(m.threat || {}).map(([k, v]) => [k, round(v)])))
+  return s
+}
 function sendStates(list, force = false) {
   const out = []
   for (const m of list) {
@@ -108,6 +113,8 @@ function applyState(s, from) {
     Object.assign(m, monster(spawn[m.key], m.key), { dead: false, died: null, threat: {}, struck: 0, unseen: 0, net: null })
     G.resp[m.key] = 0
   }
+  if (m.kind === 3) { m.base ||= m.maxhp; m.maxhp = finite(s[7]) ? clamp(s[7], m.base, m.base * 20) : m.base }
+  if (s[8] && typeof s[8] === 'object') m.threat = Object.fromEntries(Object.entries(s[8]).filter(([, v]) => finite(v))); else m.threat = {}
   const hp = clamp(s[4], 1, m.maxhp), drop = round(m.hp - hp)
   if (drop > 0 && !paused) {
     // Kendi vuruşumuzun sayısı zaten görünmüştü; kalanı arkadaşındır.
@@ -125,8 +132,20 @@ function applyState(s, from) {
 }
 
 // ---- Vuruş
-const _hurt = hurt, _kill = kill, _think = think, _levelYield = levelYield, _enter = enter, _receive = receive, _snapshot = snapshot, _drawCreature = drawCreature
-const threaten = (m, id, v) => { m.threat ||= {}; m.threat[id] = (m.threat[id] || 0) + v }
+const _hurt = hurt, _kill = kill, _think = think, _enter = enter, _receive = receive, _snapshot = snapshot, _drawCreature = drawCreature
+const threaten = (m, id, v) => { m.threat ||= {}; m.threat[id] = (m.threat[id] || 0) + v; crowd(m) }
+// Boss, savaşan her ek kişi için %60 daha fazla cana sahip olur. Vuruşu değişmez.
+function crowd(m) {
+  if (m.kind !== 3) return
+  m.base ||= m.maxhp
+  const n = Object.values(m.threat || {}).filter((v) => v >= m.base * 0.01).length, want = round(m.base * (1 + 0.6 * max(0, n - 1)))
+  if (want > m.maxhp && m.hp > 0) { m.hp += want - m.maxhp; m.maxhp = want }
+}
+// Yaratık evine dönünce hasar hesabı ve boss güçlenmesi sıfırlanır.
+function calm(m) {
+  m.threat = {}; m.finisher = 0
+  if (m.base && m.maxhp !== m.base) { m.hp = (m.hp / m.maxhp) * m.base; m.maxhp = m.base }
+}
 hurt = (m, amount, c, source = -1) => {
   if (m.dead) return
   const h = m.hp
@@ -161,28 +180,18 @@ function applyHit(m, v, from, a) {
   const mineT = m.threat[NET.id] || 0
   if (!was || (m.threat[from] > mineT * 1.25 + m.maxhp * 0.04 && now - (m.gave || 0) > 2.5)) give(m, from)
 }
-levelYield = (m, l) => { const n = _levelYield(m, l); return share < 1 && n ? max(1, round(n * share)) : n }
+// Ölüm: sahibi ganimeti çeker, kimin ne alacağına sunucu karar verir ('odul', 'esya', 'zar' mesajları).
+const rollLoot = (m) => lootFor(m).map((g) => ({ ...g, c: g.id === 'gold' ? 0 : isPrized(g.id) ? 2 : 1 }))
 kill = (m) => {
-  if (!together()) { post({ t: 'd', k: m.key, p: [], r: rebirthDelay(m) }); delete owners[m.key]; _kill(m); m.threat = {}; return }
-  // Yaratığa vuran herkes pay alır. İki kişi birer kişilik ganimet ve EXP’nin dörtte üçünü alır.
-  const pay = new Set(Object.entries(m.threat || {}).filter(([, v]) => v >= m.maxhp * 0.02).map(([id]) => +id).filter((id) => id === NET.id || peers.has(id)))
-  if (m.finisher === NET.id || peers.has(m.finisher)) pay.add(m.finisher)
-  if (!pay.size) pay.add(NET.id)
-  const list = [...pay]
-  post({ t: 'd', k: m.key, p: list, r: rebirthDelay(m), x: round(m.x), y: round(m.y) })
+  if (!linked || (!together() && !party)) { post({ t: 'd', k: m.key, r: rebirthDelay(m) }); delete owners[m.key]; _kill(m); m.threat = {}; return }
+  const h = { ...m.threat }, boss = m.kind === 3
+  if (m.finisher && !h[m.finisher]) h[m.finisher] = 1
+  post({ t: 'd', k: m.key, r: rebirthDelay(m), x: round(m.x), y: round(m.y), h, b: boss ? 1 : 0, l: Array.from({ length: boss ? clamp(Object.keys(h).length, 1, 10) : 1 }, () => rollLoot(m)) })
   delete owners[m.key]
-  reward(m, list)
+  fell(m)
 }
-function reward(m, pay) {
-  if (pay.includes(NET.id)) {
-    share = pay.length > 1 ? (1 + 0.5 * (pay.length - 1)) / pay.length : 1
-    try { _kill(m) } finally { share = 1 }
-  } else {
-    m.dead = true; m.died = now; m.walk = 0; m.pending = null
-    if (inView(m)) deathFx(m)
-    if (target === m) { target = null; if (go?.follow) stopPath() }
-    G.resp[m.key] = Date.now() + rebirthDelay(m)
-  }
+function fell(m) {
+  slay(m)
   m.threat = {}; m.finisher = 0; m.struck = 0; m.unseen = 0; m.waiting = null; m.net = null
 }
 
@@ -197,9 +206,10 @@ think = (m, dt) => {
     return
   }
   if (isMine(m)) {
-    const guard = m.guard
+    const guard = m.guard, was = m.active
     _think(m, dt)
     if (m.dead) return
+    if (was && !m.active) calm(m)
     if ((m.pending || null) !== (m.told || null)) tellWindup(m)
     if (m.guard > guard && m.guard > now) post({ t: 'w', k: m.key, g: left(m.guard) })
     return
@@ -290,7 +300,6 @@ receive = (m) => {
     if (mon.dead) return
     if (finite(m.x, m.y)) { mon.x = m.x; mon.y = m.y }
     mon.hp = 0
-    reward(mon, Array.isArray(m.p) ? m.p : [])
+    fell(mon)
   } else _receive(m)
 }
-connectNet()

@@ -1,14 +1,16 @@
-// 22 kalıcı yuva. Sıra kayıttaki G.bar sırasıdır: 1–8, Alt+1–5, Ctrl+1–5, F1–F4.
+// 23 kalıcı yuva. Sıra kayıttaki G.bar sırasıdır: 1–8, Alt+1–5, Ctrl+1–5, F1–F4, Space (yalnız hareket büyüsü).
 const hotGroups = [
   { from: 18, n: 4, name: '', key: (k) => 'F' + (k + 1) },
   { from: 8, n: 5, name: 'Alt', key: (k) => k + 1 },
   { from: 13, n: 5, name: 'Ctrl', key: (k) => k + 1 },
+  { from: 22, n: 1, name: '', key: () => 'Space', cls: 'bosluk' },
 ]
-const hotName = (k) => k < 8 ? '' + (k + 1) : k < 13 ? 'Alt+' + (k - 7) : k < 18 ? 'Ctrl+' + (k - 12) : 'F' + (k - 17)
+const hotName = (k) => k < 8 ? '' + (k + 1) : k < 13 ? 'Alt+' + (k - 7) : k < 18 ? 'Ctrl+' + (k - 12) : k < 22 ? 'F' + (k - 17) : 'Space'
 // Bir tuş birleşimi yalnız bir yuva döndürür. AltGr ve üçlü birleşimler hiçbir yuvayı çalıştırmaz.
 function hotSlot(e) {
   const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code)
   if (e.metaKey || e.getModifierState?.('AltGraph')) return -1
+  if (e.code === 'Space') return e.altKey || e.ctrlKey || e.shiftKey ? -1 : 22
   if (/^F[1-4]$/.test(e.code)) return e.altKey || e.ctrlKey || e.shiftKey ? -1 : 17 + +e.code[1]
   if (!digit || (e.altKey && e.ctrlKey)) return -1
   const n = +digit[1]
@@ -24,15 +26,16 @@ function commitBars() {
 }
 function skillTile(k, label) {
   const id = G.bar[k], open = id != null && learnable(id)
-  return `<button class="tile ${open ? '' : 'dim'}" data-slot="${k}" data-act="${panel === 'skills' ? 'assign:' + k : open ? 'skill:' + id : 'skills'}" data-hint="${open ? 'spell:' + id : hotName(k) + ' · K ile büyü ata'}">${open ? rune(id) : '<span class="ico vacancy"></span>'}<mark></mark><kbd>${label}</kbd></button>`
+  return `<button class="tile ${open ? '' : 'dim'}" data-slot="${k}" data-act="${panel === 'skills' ? 'assign:' + k : open ? (k === SPACE ? 'dash' : 'skill:' + id) : 'skills'}" data-hint="${open ? 'spell:' + id : k === SPACE ? 'Space · Hareket büyüsü yuvası|Sıçrama, Şimşek Adımı veya Buz Yürüyüşü' : hotName(k) + ' · K ile büyü ata'}">${open ? rune(id) : '<span class="ico vacancy"></span>'}<mark></mark><kbd>${label}</kbd></button>`
 }
 const skillTiles = () => Array.from({ length: 8 }, (_, k) => skillTile(k, k + 1)).join('')
 function drawExtras() {
   $('extras').innerHTML = hotGroups
-    .map((g) => `<div class="auxRow">${g.name ? `<em>${g.name}</em>` : ''}${Array.from({ length: g.n }, (_, k) => skillTile(g.from + k, g.key(k))).join('')}</div>`)
+    .map((g) => `<div class="auxRow ${g.cls || ''}">${g.name ? `<em>${g.name}</em>` : ''}${Array.from({ length: g.n }, (_, k) => skillTile(g.from + k, g.key(k))).join('')}</div>`)
     .join('')
 }
 function moveBinding(k, l) {
+  if (!fitsSlot(G.bar[k], l) || !fitsSlot(G.bar[l], k)) return toast('Space yuvasına yalnız hareket büyüsü konur.')
   const a = G.bar[k]
   G.bar[k] = G.bar[l]
   G.bar[l] = a
@@ -49,9 +52,7 @@ function quickAction(ctrl = false) {
     ctrlHeld = old
     return
   }
-  if (panel === 'skills') {
-    invest(leaf,ctrl)
-  } else if (panel === 'bag' && focusSlot && selected()) {
+  if (panel === 'bag' && focusSlot && selected()) {
     const { i, w } = focusSlot,
       v = items[selected()]
     if (w) takeOff(i)

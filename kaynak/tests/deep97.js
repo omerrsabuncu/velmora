@@ -18,10 +18,10 @@ const migrated=loadSave()
 assert(valid(migrated))
 assert.equal(migrated.gold,18580)
 assert.equal(migrated.balance,2790)
-assert.equal(migrated.bar.length,22)
-assert.equal(migrated.bar[8],15)
+assert.equal(migrated.bar.length,23)
+assert(migrated.bar.every(i=>i===null||!spells[i].page))
 assert(!migrated.bar.includes(20))
-assert.equal(migrated.main,2)
+assert.equal(migrated.main,0)
 assert.equal(migrated.bar[2],null)
 assert.equal(migrated.bank[0].id,'winter')
 assert.equal(migrated.bag[2].id,'gear68')
@@ -30,7 +30,7 @@ assert.equal([...migrated.bank,...migrated.reserve].reduce((a,o)=>a+(o.id==='mp'
 resetState(migrated)
 assert.equal(localStorage.getItem(previousKey),legacyJson)
 assert.deepEqual(loadSave(),G)
-console.log('Save 10 → 13, legacy equipment, decks → 22 slots, currency, reserve & no duplication OK')
+console.log('Save 10 → 14, legacy equipment, decks → 22 slots, currency, reserve & no duplication OK')
 resetState(fresh())
 assert.equal(monsters.filter(m=>m.elite).length,8)
 for(const m of monsters.filter(m=>m.elite)){
@@ -137,12 +137,12 @@ assert.equal(G.worn[0],null)
 assert(count('branch~10')===1&&valid(G))
 console.log('Potions, stacking, shared cooldown, +1…10, failure, disk error, double click, bank, stat overflow OK')
 const spellIds=chapters.flat()
-assert.equal(new Set(spellIds).size,38)
-assert.equal(new Set(spellIds.map(i=>rune(i))).size,38)
+assert.equal(new Set(spellIds).size,39)
+assert.equal(new Set(spellIds.map(i=>rune(i))).size,39)
 const stub=spawn.find(m=>m.species==='ram')
 function trial(branch=1){
   resetState(fresh())
-  G.level=35;G.points=112;G.branches[branch]=35;G.main=branch;G.talents=30
+  G.level=35;G.points=112;G.main=branch
   updateStats();G.hp=st.hp;G.mp=st.mp
   enter(3,areas[3].x,areas[3].y,true)
   monsters=[monster({...stub,level:35,x:G.x+140,y:G.y},0)]
@@ -151,6 +151,7 @@ function trial(branch=1){
   return target
 }
 for(const i of spellIds){
+ if(i===40)continue // Dost Çağır yalnız birlikte oyunda çalışır
  const s=spells[i],q=trial(s.page||1)
  if(s.passive)continue
  assert(runeTip(i).includes(s.n))
@@ -174,7 +175,7 @@ for(const i of spellIds){
  if(i===36)assert(!voltage)
  assert(Number.isFinite(G.mp+G.hp+q.hp),s.n)
 }
-console.log('38 unique skills and icons, all active casts, target checks, effects, stats OK')
+console.log('39 unique skills and icons, all active casts, target checks, effects, stats OK')
 const q=trial(3)
 const ally=monster({...stub,level:35,x:q.x+100,y:q.y},1)
 monsters.push(ally);ally.hp=ally.maxhp=30000

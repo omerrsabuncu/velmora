@@ -7,7 +7,8 @@ function atlasIcon(n, spell = false, cls = '') {
 function arcana(n){
   return '<span class="ico arcana" style="background-image:var(--arcana);background-size:400% 600%;background-position:'+n%4*100/3+'% '+floor(n/4)*20+'%"></span>'
 }
-const rune=i=>spells[i]?.sprite!=null?arcana(spells[i].sprite):atlasIcon(i,true)
+const friendArt='<span class="ico"><svg viewBox="0 0 64 64"><defs><radialGradient id="dg" cy=".6"><stop offset="0" stop-color="#bff6ff"/><stop offset=".45" stop-color="#2d9fd0"/><stop offset="1" stop-color="#06131f"/></radialGradient></defs><path fill="#05080d" d="M0 0h64v64H0z"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="url(#dg)"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="none" stroke="#a8efff" stroke-width="2" stroke-dasharray="9 4 3 5"/><path d="M32 13c6 0 9 5 9 11 0 4 6 10 7 28H16c1-18 7-24 7-28 0-6 3-11 9-11z" fill="#0b1c2b"/><path d="M32 18c3 0 5 3 5 7s-2 6-5 6-5-2-5-6 2-7 5-7z" fill="#dffaff" opacity=".85"/><path d="M11 58c8-5 34-5 42 0" stroke="#8fe9ff" stroke-width="2.500" fill="none"/></svg></span>'
+const rune=i=>spells[i]?.sprite==='dost'?friendArt:spells[i]?.sprite!=null?arcana(spells[i].sprite):atlasIcon(i,true)
 function relic(id) {
   const v=items[id],k=v.art
   if(scrolls.includes(id))return '<span class="ico" style="background-image:var(--seals);background-size:400% 100%;background-position:'+scrolls.indexOf(id)*100/3+'% 0"></span>'
@@ -29,6 +30,17 @@ function paintBar() {
       .map((id, k) => tile(items[id].kind, 0, k ? 'E' : 'Q', 'item:' + id).replace(ico(0), relic(id)))
       .join('') +
     tile('town', 9, 'T', 'Town · 2,5 sn · En az %50 can. İptal için tekrar T veya Esc.')
+  let lock = $('barkilit')
+  if (!lock) {
+    lock = document.createElement('button')
+    lock.id = 'barkilit'
+    lock.dataset.act = 'barLock'
+    $('bar').append(lock)
+  }
+  const on = G.opts.barLock !== false
+  lock.className = on ? 'kapali' : ''
+  lock.dataset.hint = on ? 'Bar kilitli. Büyüler sürüklenmez.|Açmak için tıkla.' : 'Bar açık. Büyüleri sürükleyebilirsin.|Kilitlemek için tıkla.'
+  setHTML(lock, '<svg viewBox="0 0 16 16"><path d="' + (on ? 'M4.500 7V5a3.500 3.500 0 0 1 7 0v2' : 'M4.500 7V4a3.500 3.500 0 0 1 6.800-1.100') + '" fill="none" stroke="currentColor" stroke-width="1.900"/><rect x="2.800" y="7" width="10.400" height="7.300" fill="currentColor"/></svg>')
 }
 function barStatus() {
   let index = 0
@@ -44,7 +56,17 @@ function barStatus() {
     showText(mark, wait > 0 ? (wait < 1 ? wait.toFixed(1) : ceil(wait)) : '')
     mark.style.background =
       wait > 0 ? 'conic-gradient(#050609dd ' + min(360, (360 * wait) / dur) + 'deg,#06050950 0deg)' : ''
-    if (active) node.firstChild.classList.toggle('bad', G.mp < (i===36?9:spells[i].mp))
+    if (active) {
+      node.firstChild.classList.toggle('bad', G.mp < (i===36?9:spells[i].mp))
+      // Beklemesi biten büyü bir an parlar. Çok kısa beklemeli büyüler sürekli yanıp sönmesin.
+      if (wait > 0) node.bekle = dur >= 2 ? i : null
+      else if (node.bekle === i) {
+        node.bekle = null
+        node.classList.remove('hazir')
+        void node.offsetWidth
+        node.classList.add('hazir')
+      }
+    }
     if (k === 8 || k === 9) {
       let stack = node.querySelector('i')
       stack.hidden = false
@@ -59,7 +81,7 @@ function barStatus() {
   if (learnable(21) && charge) buffs.push('Yük  ' + charge + ' / 3')
   for(const [key,id] of Object.entries({ice:34,crown:19,eye:26,ash:31}))
     if(buffs96[key]>now)buffs.push(rune(id)+' '+ceil(buffs96[key]-now)+' sn')
-  for(let p=3;p>=1;p--)if(learnable(chapters[p][0]))buffs.unshift(rune(chapters[p][0])+' '+schools[p])
+  if(G.main)buffs.unshift(rune(chapters[G.main][0])+' '+schools[G.main])
   let h = buffs.map((b) => '<span>' + b + '</span>').join('')
   setHTML($('buffs'), h)
 }
@@ -154,7 +176,7 @@ function bagWindow() {
   root.innerHTML =
     kwin('Ekipman', figure() + heroFoot() + `<div class="kfoot">${action('character', 'Nitelikler · U', 'kplain')}</div>`, 'karm') +
     kwin('Çanta', `<div class="kgrid pockets" data-list="bag">${grid}</div>
- <div class="kfoot">${coins(G.gold)}<span class="bin" data-bin role="img" aria-label="Çöp kutusu" data-hint="Silmek için eşyayı buraya sürükle">${binIcon}</span><small>${G.bag.length} / 28</small></div>`, 'kpack inventory') +
+ <div class="kfoot">${coins(G.gold)}<span class="bin" data-bin role="img" aria-label="Çöp kutusu" data-hint="Silmek için eşyayı buraya sürükle">${binIcon}</span>${action('sortBag', 'Düzenle', 'kplain')}<small>${G.bag.length} / 28</small></div>`, 'kpack inventory') +
     detailPane()
 }
 let leaf = 0,
@@ -166,18 +188,16 @@ function chapterSpells(pg) {
 }
 function groupSkills(pg) {return chapterSpells(pg).filter(i=>eligible(i))}
 function firstInChapter(pg) {return groupSkills(pg).at(-1)??null}
-function pathAllowed(type) {
-  return type===3 && atMaster() && G.branches.some(Boolean)
-}
 function rankText(id) {
   const s=spells[id]
   if(id===3)return shieldSize()+' kalkan'
   if(id===4)return spellRange(id)+' menzil'
+  if(id===40)return 'Parti arkadaşına'
   return s.f?damageBase(id)+' toplam hasar':aimTitle(id)
 }
 function runeTip(i){
   const s=spells[i]
-  if(!eligible(i))return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><p>'+s.info+'</p><small class="'+(passiveLock(i)?'worse':'')+'">'+(passiveLock(i)?passiveLock(i):s.page?schools[s.page]+' · '+s.lvl+' puan':'Seviye '+s.lvl)+'</small></div>'
+  if(!eligible(i))return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><p>'+s.info+'</p><small class="'+(passiveLock(i)?'worse':'')+'">'+(passiveLock(i)?passiveLock(i):(s.page?schools[s.page]+' · ':'')+'Seviye '+s.lvl)+'</small></div>'
   return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><br><small>'+(s.passive?'Pasif':aimTitle(i))+'</small><p>'+s.info+'</p>'+(s.passive?'':'<div>'+rankText(i)+'</div><small>'+s.mp+' mana　·　'+(+castTime(i).toFixed(2))+' sn hazırlık<br>'+cooldown(i)+' sn bekleme　·　'+(spellRange(i)?spellRange(i)+' menzil':'Kendi çevrende')+'</small>')+'</div>'
 }
 function lookButtons() {
@@ -197,52 +217,57 @@ const schoolNotes = [
 const lockMark = `<svg class="lockMark" viewBox="0 0 20 24" aria-hidden="true"><path d="M5 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="currentColor" stroke-width="2.3"/><path fill-rule="evenodd" fill="currentColor" d="M2 10h16v12H2zM9 16v3h2v-3a2 2 0 1 0-2 0"/></svg>`
 function spellLine(i) {
   const s=spells[i]
-  if(!eligible(i))return '<div class="lineSpell locked97"><button class="spellCard" data-hint="rune:'+i+'">'+rune(i)+'<span class="inscription">'+s.n+(passiveLock(i)?'<small>'+(G.main?'Ana dalın '+schools[G.main]:'İlk puan ana dalı seçer')+'</small>':'')+'</span><span class="studyState">'+s.lvl+(leaf?' puan':' sv.')+'</span>'+lockMark+'</button></div>'
+  if(!eligible(i))return '<div class="lineSpell locked97"><button class="spellCard" data-hint="rune:'+i+'">'+rune(i)+'<span class="inscription">'+s.n+(passiveLock(i)?'<small>'+(G.main?'Dalın '+schools[G.main]:'Önce dalını seç')+'</small>':'')+'</span><span class="studyState">'+'Sv. '+s.lvl+'</span>'+lockMark+'</button></div>'
   const attr=s.passive?'':'draggable="false" data-rune="'+i+'"'
-  return '<div class="lineSpell '+(chosen===i?'current':'')+'"><button class="spellCard known '+(s.passive?'passive':'')+'" data-act="choose:'+i+'" data-hint="rune:'+i+'" '+attr+'>'+rune(i)+'<span class="inscription">'+s.n+'<small class="'+(s.passive?'passiveText':'')+'">'+(s.passive?'PASİF':aimTitle(i)+' · '+s.mp+' mana')+'</small></span><span class="studyState lit">'+(leaf?s.lvl+' puan':'Sv. '+s.lvl)+'</span></button></div>'
+  return '<div class="lineSpell '+(chosen===i?'current':'')+'"><button class="spellCard known '+(s.passive?'passive':'')+'" data-act="choose:'+i+'" data-hint="rune:'+i+'" '+attr+'>'+rune(i)+'<span class="inscription">'+s.n+'<small class="'+(s.passive?'passiveText':'')+'">'+(s.passive?'PASİF':aimTitle(i)+' · '+s.mp+' mana')+'</small></span><span class="studyState lit">'+'Sv. '+s.lvl+'</span></button></div>'
 }
 function atMaster(){
  return panel==='master'&&G.zone===0&&dst(G,citizens.find(o=>o.action==='skills'))<230
 }
-// Kilitli pasifin nedeni. Dal puanı yetse bile ana dal farklıysa açılmaz.
+// Kilitli dal büyüsünün nedeni.
 function passiveLock(i){
   const s=spells[i]
-  if(!s.passive||G.main===s.page)return ''
-  return s.n+' için ana dalın '+schools[s.page]+' olmalı. '+(G.main?'Şu an '+schools[G.main]+' seçili.':'İlk dal puanın ana dalını belirler.')
+  if(!s.page||G.main===s.page)return ''
+  return G.main?'Dalın '+schools[G.main]+'. Bu büyü '+schools[s.page]+' dalına ait.':'Dal 5. seviyede seçilir.'
 }
-// Büyü Ustası'nda yalnız iki işlem vardır. İnceleme ve puan verme K ile açılan kitaptadır.
+// Büyü Ustası: dal değiştirme (coin) ve stat sıfırlama (ücretsiz).
 function masterWindow(){
-  const spent=G.branches.reduce((a,b)=>a+b,0),stat=statBudget(G.level)-G.points
+  const stat=statBudget(G.level)-G.points
   drawPanel('Büyü Ustası','<div class="masterDesk">'+
-    '<div><button class="btn" data-act="askPath:3" '+(spent?'':'disabled')+'><span lang="en">Skill</span>&nbsp;Sıfırla</button><small>'+(spent?spent+' dal puanı geri gelir · '+money(fee()):'Dağıtılmış dal puanın yok')+'</small></div>'+
+    '<div><button class="btn" data-act="askPath:1" '+(G.level>=5?'':'disabled')+'>'+(G.main?'Dal Değiştir':'Dal Seç')+'</button><small>'+(G.level<5?'5. seviyede açılır':G.main?'Dalın '+schools[G.main]+' · '+money(fee()):'İlk seçim ücretsiz')+'</small></div>'+
     '<div><button class="btn" data-act="resetStats" '+(stat?'':'disabled')+'>Stat Sıfırla</button><small>'+(stat?stat+' stat puanı geri gelir · Ücretsiz':'Dağıtılmış stat puanın yok')+'</small></div></div>','compact master')
-  if(confirmPage)$('panels').insertAdjacentHTML('beforeend','<div class="veil"><section><h3><span lang="en">Skill</span> Sıfırla</h3><p>Üç dalın, ana dal seçimin ve 22 kısayolun sıfırlanacak. Tüm dal puanların geri gelecek.</p><p class="money">'+money(fee())+'</p><div class="row">'+action('askPath:0','Vazgeç')+action('learnPath','Onayla')+'</div></section></div>')
 }
 function masterAction(key,i){
-  if(panel!=='master')return false
-  if(key==='askPath'){confirmPage=pathAllowed(i)?i:null;masterWindow();return true}
-  if(key!=='learnPath')return false
-  if(!pathAllowed(confirmPage))return true
+  if(key==='askPath'&&panel==='master'&&atMaster()&&G.level>=5){openPanel('branch',{usta:1});return true}
+  if(panel!=='branch')return false
+  if(key==='branchPick'){confirmPage=[1,2,3].includes(i)&&i!==G.main?i:null;branchWindow();return true}
+  if(key==='branchNo'){confirmPage=null;branchWindow();return true}
+  if(key!=='branchYes')return false
+  const pg=confirmPage
+  if(!pg||(G.main&&!nearMaster()))return true
+  if(G.main&&G.gold<fee()){confirmPage=null;branchWindow();panelNote('Yeterli coinin yok.');return true}
+  if(now<combatUntil||cast||voltage){panelNote('Çatışma bitince değiştirebilirsin.');return true}
+  chooseBranch(pg)
+  levelSound()
   confirmPage=null
-  if(G.gold<fee()){masterWindow();panelNote('Yeterli altının yok.');return true}
-  G.gold-=fee()
-  G.talents=talentBudget(G.level)
-  G.branches.fill(0)
-  G.main=0
-  clearMagic();updateStats()
-  leaf=chosen=charge=0
-  G.bar=defaultBar()
-  aiming=null
-  G.dismissed=[]
-  queueSpell=intention=cast=null
-  populateBar()
-  paintBar();save();tone('equip');masterWindow()
-  panelNote('Dal puanların geri geldi. K ile yeniden dağıtabilirsin.')
+  openPanel('skills')
+  panelNote('Dalın '+schools[pg]+'. Büyüyü basılı tut, koymak istediğin tuşa bas.')
   return true
 }
+const nearMaster=()=>G.zone===0&&dst(G,citizens.find(o=>o.action==='skills'))<230
+const branchPitch=[,['Yakar ve patlatır.','Düşmanı yakıp zamanla eritir. Kalabalığı alan büyüleriyle temizler, en güçlü patlamalar buradadır.'],['Yavaşlatır ve dondurur.','Düşmanı yanına yaklaştırmaz. Hareket hızın ve savunman artar, hayatta kalması en kolay dal.'],['Hızlı vurur, zıplar.','Büyüleri çabuk hazırlanır, düşmandan düşmana sıçrar ve sersemletir. En hareketli dal.']]
+function branchWindow(){
+  const root=$('panels'),paid=!!G.main
+  root.className='codex dalsec'
+  const card=pg=>`<div class="dal ${G.main===pg?'secili':''}" style="--element:${colors[pg]}"><div class="dalrune">${rune([,13,20,27][pg])}</div><h3 lang="en">${schools[pg]}</h3><b>${branchPitch[pg][0]}</b><p>${branchPitch[pg][1]}</p><div class="dalbuyu">${chapters[pg].map(i=>'<span data-hint="rune:'+i+'" class="'+(spells[i].lvl>G.level?'uzak':'')+'">'+rune(i)+'<small>'+spells[i].lvl+'</small></span>').join('')}</div>${G.main===pg?'<button class="btn" disabled>Şu anki dalın</button>':action('branchPick:'+pg,'Bu dalı seç')}</div>`
+  root.innerHTML=`<section class="kwin kdal">${topRibbon('Dalını Seç')}${closeX}<p class="dalnot">${paid?'Dal değiştirmek '+money(fee())+' tutar. Yeni dalın seviyene kadar olan bütün büyüleri hemen açılır.':'Yalnız bir dalda ilerlersin, büyüleri seviyenle açılır. Sonradan Büyü Ustası’nda coin karşılığı değiştirebilirsin.'}</p><div class="dallar">${[1,2,3].map(card).join('')}</div></section>`
+  if(confirmPage)root.insertAdjacentHTML('beforeend','<div class="veil"><section><h3 lang="en">'+schools[confirmPage]+'</h3><p>'+(paid?schools[G.main]+' büyülerin kapanacak, '+schools[confirmPage]+' büyülerin açılacak. Büyü barın boşalır, yeniden dizersin.':'Dalın '+schools[confirmPage]+' olsun mu?')+'</p>'+(paid?'<p class="money">'+money(fee())+'</p>':'')+'<div class="row">'+action('branchNo','Vazgeç')+action('branchYes','Onayla')+'</div></section></div>')
+}
 function bookControls(){
-  const help=leaf ? (G.level<5?'5. seviyede açılır':G.branches[leaf]>=G.level?'Seviye sınırı':G.talents?'Tıkla +1  ·  Ctrl ile +10':'Puan kalmadı'):'1–8 ile ata'
-  return '<div class="bookFoot"><div class="treeTitle">'+(leaf?schools[leaf]+'  ·  '+G.branches[leaf]+' / '+G.level:'Seviye ile açılır')+'</div><footer>'+help+'</footer></div>'
+  const mine=!leaf||G.main===leaf
+  const next=chapterSpells(leaf).filter(i=>spells[i].lvl>G.level).sort((a,b)=>spells[a].lvl-spells[b].lvl)[0]
+  const help=!mine?(G.main?'Bu dal kapalı':'Önce dalını seç'):next!=null?'Sıradaki: '+spells[next].n+' · Sv. '+spells[next].lvl:'Bütün büyüler açık'
+  return '<div class="bookFoot"><div class="treeTitle">'+(mine?'Büyüler seviyeyle açılır':schools[leaf])+'</div><footer><span>'+help+(mine?'<br>Basılı tut + tuşa bas: bara koyar':'')+'</span></footer></div>'
 }
 function skillWindow() {
   const root = $('panels'),
@@ -254,16 +279,16 @@ function skillWindow() {
   const books = schools
     .map(
       (name, j) =>
-        `<button class="bookTab ${pg === j ? 'active' : ''}" style="--tint:${colors[j]}" aria-pressed="${pg === j}" data-act="leaf:${j}" ${j?'lang="en"':''}>${name}${j ? "  "+G.branches[j]:""}</button>`,
+        `<button class="bookTab ${pg === j ? 'active' : ''} ${j && G.main && j !== G.main ? 'kapali' : ''}" style="--tint:${colors[j]}" aria-pressed="${pg === j}" data-act="leaf:${j}" ${j?'lang="en"':''}>${name}</button>`,
     )
     .join('')
-  const role=pg ? G.branches[pg]+' / '+G.level : ''
+  const role=pg&&G.main===pg ? 'Seviye '+G.level : ''
   root.innerHTML =
     `<section class="tome kwin" data-school="${pg}" style="--element:${colors[pg]};--chapter:${pg}">
  ${topRibbon('Büyü Kitabı')}${closeX}
  <nav aria-label="Büyü dalları">${books}</nav>
- <div class="talents" aria-live="polite"><em>${G.talents}</em> Dal puanı</div>
- <div class="vista"><div><strong ${pg?'lang="en"':''}>${schools[pg]}</strong>${role ? `<small>${role}</small>` : ''}${pg&&G.main===pg?'<em class="mainMark">Ana dal</em>':''}</div><span>${schoolNotes[pg]}</span>${pg?'<button class="branchPlus" data-act="invest:'+pg+'" aria-label="'+schools[pg]+' puan ver" '+(!G.talents||G.branches[pg]>=G.level?'disabled':'')+'>+</button>':''}</div>
+ <div class="talents">${G.main?'Dalın&nbsp;<b lang="en" style="color:'+colors[G.main]+'">'+schools[G.main]+'</b>':G.level<5?'Dal 5. seviyede seçilir':action('openBranch','Dalını seç','kplain')}</div>
+ <div class="vista"><div><strong ${pg?'lang="en"':''}>${schools[pg]}</strong>${role ? `<small>${role}</small>` : ''}${pg&&G.main===pg?'<em class="mainMark">Dalın</em>':''}</div><span>${schoolNotes[pg]}</span></div>
  <div class="spellList">${chapterSpells(pg).map(spellLine).join('')}</div>
  ${bookControls()}</section>`
   const list96=root.querySelector('.spellList')
@@ -278,9 +303,11 @@ function bindKey(k, id = chosen) {
     spells[id].passive ||
     id === 5 ||
     k < 0 ||
-    k >= 22
+    k >= 23
   )
     return
+  if (!fitsSlot(id, k)) return panelNote('Space yuvasına yalnız hareket büyüsü konur: Sıçrama, Şimşek Adımı, Buz Yürüyüşü.')
+  if (!fitsSlot(G.bar[k], G.bar.indexOf(id))) G.bar[k] = null
   const row = G.bar,
     from = row.indexOf(id)
   G.dismissed = G.dismissed.filter((v) => v !== id)
@@ -325,15 +352,37 @@ function windowAction(key, n, i) {
     return true
   }
   if (masterAction(key, i)) return true
+  if (key === 'openBranch' && panel === 'skills' && G.level >= 5 && !G.main) {
+    openPanel('branch')
+    return true
+  }
+  if (key === 'sortBag' && panel === 'bag') {
+    sortBag()
+    focusSlot = null
+    tone('equip')
+    save()
+    refreshPanel()
+    return true
+  }
+  if (key === 'storeAll' && panel === 'bank') {
+    storeAll(n)
+    return true
+  }
+  if (key === 'barLock') {
+    G.opts.barLock = G.opts.barLock === false
+    paintBar()
+    barStatus()
+    tone('equip')
+    save()
+    toast(G.opts.barLock ? 'Büyü barı kilitli.' : 'Büyü barının kilidi açık.')
+    return true
+  }
   if (panel !== 'skills') return false
   if (key === 'quick') {
     quickAction()
     return true
   }
-  if(key==='invest'){
-    invest(i,ctrlHeld)
-    return true
-  } else if (key === 'leaf') {
+  if (key === 'leaf') {
     if (!Number.isInteger(i) || i < 0 || i >= schools.length) return true
     leaf = i
     chosen = firstInChapter(i)
@@ -346,6 +395,17 @@ function windowAction(key, n, i) {
   } else return false
   skillWindow()
   return true
+}
+// Depocu: tür tür hepsini koy. Kilitli eşyalar çantada kalır.
+function storeAll(kind) {
+  const pick = G.bag.filter((o) => !o.kilit && (kind === 'mat' ? isMatter(o.id) : scrolls.includes(o.id)))
+  let moved = 0
+  for (const o of pick) if (addStacks(G.bank, 48, o.id, o.n)) { G.bag.splice(G.bag.indexOf(o), 1); moved++ }
+  vaultPick = null
+  if (moved) tone('equip')
+  save()
+  merchant()
+  panelNote(!pick.length ? 'Çantada depolanacak ' + (kind === 'mat' ? 'malzeme' : 'parşömen') + ' yok.' : moved < pick.length ? 'Depoda yer kalmadı. ' + (pick.length - moved) + ' yuva çantada kaldı.' : moved + ' yuva depoya kondu.')
 }
 function station(i) {
   return (

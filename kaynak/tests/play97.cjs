@@ -43,10 +43,10 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   await npc('skills')
   assert.equal(await p.locator('#panels .masterDesk button').count(),2)
   await act('resetStats');await act('confirmStats');assert(await ev(()=>G.points===10&&G.base[4]===50))
-  await ev(()=>{G.level=7;G.points=statBudget(7);G.talents=2;G.branches[1]=7;G.main=1;G.gold=13000;updateStats();masterWindow()})
+  await ev(()=>{G.level=7;G.points=statBudget(7);G.main=1;G.gold=13000;updateStats();masterWindow()})
   await snap('mentor')
-  await act('askPath:3');await act('learnPath')
-  assert(await ev(()=>!G.branches.some(Boolean)&&G.talents===talentBudget(7)&&valid(G)))
+  await act('askPath:1');await act('branchPick:2');await act('branchYes')
+  assert(await ev(()=>G.main===2&&valid(G)))
   await key('Escape');await ev(()=>resetState(fresh()))
   console.log('PASS NPC fees, stat & skill reset')
   for(const [width,height] of [[1280,720],[1920,1080]]){

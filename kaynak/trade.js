@@ -8,6 +8,7 @@ function cancelTrade() {
 function beginTrade(kind, i) {
   const o = G.bag[i]
   if (!o || o.id === 'gold' || tradeChoice || panel !== (kind === 'trash' ? 'bag' : 'shop')) return
+  if (o.kilit) return panelNote('Bu eşya kilitli. Alt + tıkla kilidini açabilirsin.')
   tradeChoice = { kind, i, o, n: 1 }
   tradeModal()
 }
@@ -80,6 +81,7 @@ function basketAction(k, i) {
   if (!basket) return false
   if (k === 'inspect') {
     const o = G.bag[i]
+    if (o?.kilit) return panelNote('Bu eşya kilitli. Alt + tıkla kilidini açabilirsin.'), true
     if (o && o.id !== 'gold') {
       if (basket.has(o)) basket.delete(o)
       else basket.add(o)
@@ -88,7 +90,7 @@ function basketAction(k, i) {
     return true
   }
   if (k === 'pickMatter') {
-    for (const o of G.bag) if (isMatter(o.id)) basket.add(o)
+    for (const o of G.bag) if (isMatter(o.id) && !o.kilit) basket.add(o)
     merchant()
     return true
   }

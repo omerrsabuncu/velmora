@@ -4,10 +4,14 @@ const feedBits = [
   [4, '✧', 'Harcanan mana'],
   [8, '◆', 'Ganimet ve EXP'],
 ]
+// 16 sohbettir: süzgeçlerden etkilenmez. Sohbet sekmesinde yalnız o görünür.
+let chatTab = false
+const feedShows = (bit) => bit === 16 || (!chatTab && bit & G.opts.filter)
 function feedLine({ bit, s, c }) {
   let node = document.createElement('p')
   node.textContent = s
   node.style.color = c
+  if (bit === 16) node.className = 'soz'
   return node
 }
 function renderFeed(rebuild = false) {
@@ -23,6 +27,7 @@ function renderFeed(rebuild = false) {
   box.style.setProperty('--rows', o.feedRows)
   if (!rebuild && $('entries')) return
   box.innerHTML =
+    (window.VELMORA_NET ? '<header class="sekler">' + action('feedTab:0', 'Günlük', chatTab ? 'sek' : 'sek lit') + action('feedTab:1', 'Sohbet', chatTab ? 'sek lit' : 'sek') + '</header>' : '') +
     '<nav>' +
     feedBits
       .map(([bit, glyph, name]) => action('filterFeed:' + bit, glyph, o.filter & bit ? 'lit' : '', name))
@@ -33,7 +38,7 @@ function renderFeed(rebuild = false) {
     action('showFeed', '⌄', '', 'Günlüğü gizle') +
     '</nav><section id="entries"></section>'
   const rows = $('entries')
-  for (let l of logLines) if (l.bit & o.filter) rows.append(feedLine(l))
+  for (let l of logLines) if (feedShows(l.bit)) rows.append(feedLine(l))
   rows.scrollTop = rows.scrollHeight
 }
 function record(bit, s, c) {
@@ -43,13 +48,14 @@ function record(bit, s, c) {
     rows = $('entries')
   if (!G.opts.feed || !rows) return
   const live = rows.scrollHeight - rows.scrollTop - rows.clientHeight < 6
-  if (old && old.bit & G.opts.filter) rows.firstChild?.remove()
-  if (bit & G.opts.filter) rows.append(feedLine(l))
+  if (old && feedShows(old.bit)) rows.firstChild?.remove()
+  if (feedShows(bit)) rows.append(feedLine(l))
   if (live) rows.scrollTop = rows.scrollHeight
 }
 function feedAction(k, i) {
   let o = G.opts
-  if (k === 'filterFeed') o.filter ^= i
+  if (k === 'feedTab') chatTab = !!i
+  else if (k === 'filterFeed') o.filter ^= i
   else if (k === 'rows') o.feedRows = clamp(o.feedRows + i, 4, 13)
   else if (k === 'showFeed') o.feed = !o.feed
   else return false
@@ -58,7 +64,9 @@ function feedAction(k, i) {
   return true
 }
 function lootStack(o) {
+  const before = new Set(G.bag)
   if (!put(o.id, o.n)) return false
+  for (const v of G.bag) if (!before.has(v)) v.yeni = 1
   let m = items[o.id]
   record(
     8,

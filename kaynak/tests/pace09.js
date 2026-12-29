@@ -23,7 +23,7 @@
     const [hpId,mpId]=supplies(l<=7?1:l<=18?5:10)
     clearMagic()
     G.level = l
-    G.branches[branch]=l>=5?l:0
+    G.main=l>=5?branch:0
     const pts=statBudget(l)
     const paper=build==='paper'
     const mind=paper?(pts>=90?10:pts>=60?5:0):min(45,Math.floor(pts/2))

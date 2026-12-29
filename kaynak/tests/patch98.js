@@ -20,7 +20,7 @@ for(const [z,list] of habitats.entries())for(const [species] of list){
 console.log('10 regions, normal, elite and boss give the same material')
 // Eski kayıt
 function v12(extra={}){
-  const s=fresh();s.version=12;for(const k of ['main'])delete s[k]
+  const s=fresh();s.version=12;for(const k of ['main','wlock'])delete s[k];s.branches=[0,0,0,0];s.talents=0
   return Object.assign(s,{hides:{},page:0,aux:[],decks:Array.from({length:8},()=>Array(8).fill(null)),bar:[0,...Array(7).fill(null)]},extra)
 }
 let s=v12({hides:{spider:4,moth:3,mantis:2}}),raw=JSON.stringify(s)
@@ -32,21 +32,21 @@ s.level=35;s.xp=0;s.points=112;s.talents=0;s.branches=[0,20,25,20];s.decks[4]=[8
 s=JSON.parse(JSON.stringify(s));a=migrate(s);assert(valid(a))
 const all=id=>[...a.bag,...a.reserve].reduce((n,o)=>n+(o.id===id?o.n:0),0)
 assert.deepEqual(['mat_1','mat_8','mat_10'].map(all),[2500,5,7]);assert.equal(a.bag.length,28);assert.equal(a.bank[0].id,'dragon')
-assert.deepEqual(a.bar.slice(0,8),[0,1,2,3,4,8,null,null]);assert.deepEqual(a.bar.slice(8,14),[15,16,32,9,28,29]);assert.equal(a.main,2)
+assert.deepEqual(a.bar.slice(0,8),[0,1,2,3,4,null,null,null]);assert(a.bar.every(i=>i===null||!spells[i].page));assert.equal(a.main,0)
 resetState(a);enter(0,HOME.x,HOME.y,true);openPanel('bank',{});G.bag.length=0;actionDo('recover');assert(!G.reserve.length&&count('mat_1')===2500-999&&count('mat_8')===5)
 console.log('Old saves: totals kept, full bag waits in storage, original untouched, one-time')
 // Ana dal
 for(const main of [1,2,3]){
-  resetState(fresh());G.level=35;G.points=112;G.talents=5;G.main=main;G.branches=[0,20,20,20];updateStats()
-  assert.deepEqual([7,14,21].map(i=>eligible(i)),[1,2,3].map(p=>p===main));assert(eligible(8)&&eligible(15)&&eligible(22))
+  resetState(fresh());G.level=35;G.points=112;G.main=main;updateStats()
+  assert.deepEqual([7,14,21].map(i=>eligible(i)),[1,2,3].map(p=>p===main));assert.deepEqual([8,15,22].map(i=>eligible(i)),[1,2,3].map(p=>p===main))
   assert.equal(st.speed,main===2?10:0)
   assert.equal(castTime(22)<spells[22].cast,main===3)
 }
-assert(passiveLock(14).includes('Glacier olmalı')&&passiveLock(14).includes('Şu an Lightning seçili'))
+assert(passiveLock(14).includes('Lightning')&&passiveLock(14).includes('Glacier'))
 // Ses yalnız puan eklenince
 let clicks=0;playFX=n=>{if(n==='menu')clicks++}
 resetState(fresh());openPanel('character');clicks=0;actionDo('stat:0');assert.equal(clicks,1);statDraft[0]=10;actionDo('stat:0');assert.equal(clicks,1);closePanel()
-G.level=6;G.points=25;G.talents=1;G.branches=[0,6,0,0];G.main=1;openPanel('skills');leaf=1;clicks=0;invest(1);assert.equal(clicks,0);leaf=2;invest(2);assert.equal(clicks,1);invest(2);assert.equal(clicks,1)
+G.level=6;G.points=25;G.main=1
 console.log('Main branch passives and point sounds ok')
 // Dükkân: iptal, bakiye, dolu çanta
 for(const [shop,id] of [['shop','hp3'],['scrolls','lowScroll']]){

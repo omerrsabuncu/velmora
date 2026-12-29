@@ -193,6 +193,15 @@ cv.addEventListener('pointerdown', (e) => {
     return
   }
   if (e.button === 2) {
+    const m = hitTest(e.clientX, e.clientY)
+    if (m?.species) {
+      if (!G.zone) return toast('Velmora güvenli bölge.')
+      if (go || path.length) stopPath()
+      rest = false
+      poke = { m, held: true }
+      return
+    }
+    poke = null
     intention = null
     target = null
 
@@ -200,6 +209,7 @@ cv.addEventListener('pointerdown', (e) => {
     return
   }
   if (e.button !== 0) return
+  poke = null
   lastMouse = pos(e.clientX, e.clientY)
   point = worldPoint(lastMouse.x, lastMouse.y)
   if (aiming !== null) {
@@ -248,6 +258,16 @@ document.addEventListener('keydown', (e) => {
   if (hot >= 8 || /^F[1-8]$/.test(k)) e.preventDefault()
   if (dragging) {
     if (k === 'Escape') abortDrag(true)
+    // Kitapta büyüyü basılı tutup tuşa basmak: o yuvaya koyar. Fareyi bırakmadan başka tuşa da basılabilir.
+    else if (hot >= 0 && panel === 'skills' && dragging.from < 0 && dragging.id != null && !e.repeat) {
+      e.preventDefault()
+      const { id, node } = dragging, held = { ...dragging }
+      dragging.ghost?.remove()
+      dragging = null
+      chosen = id
+      bindKey(hot, id)
+      dragging = { ...held, ghost: null, node: $('panels').querySelector('[data-rune="' + id + '"]') || node, bound: true }
+    }
     return
   }
   if (townTime && (k === 'KeyT' || k === 'Escape') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -272,7 +292,8 @@ document.addEventListener('keydown', (e) => {
     if (panel === 'skills') bindKey(hot)
     else if (!paused && panel !== 'map') {
       const id = G.bar[hot]
-      if (id != null) {
+      if (hot === SPACE) dash()
+      else if (id != null) {
         arm(id)
         if(id===36&&(voltage||intention?.i===36||queueSpell===36))heldVolt=k
       } else toast(hotName(hot) + ' boş. K ile bir büyü ata.')
@@ -358,7 +379,7 @@ function stopVoltage(){
   if(queueSpell===36)stopPath()
   if(intention?.i===36)intention=null
 }
-for(const eventName of ['pointerup','pointercancel'])document.addEventListener(eventName,()=>{if(heldVolt==='pointer')stopVoltage()})
+for(const eventName of ['pointerup','pointercancel'])document.addEventListener(eventName,()=>{if(poke)poke.held=false;if(heldVolt==='pointer')stopVoltage()})
 
 $('hud').addEventListener('click', (e) => {
   let a = e.target.closest('[data-act]')
@@ -367,9 +388,10 @@ $('hud').addEventListener('click', (e) => {
     return
   }
   if (!a) return
+  if (e.altKey && toggleLock(a)) return
   a.blur()
   $('tip').hidden = true
-  if (/^(stat|invest):/.test(a.dataset.act)) ctrlHeld = e.ctrlKey
+  if (/^stat:/.test(a.dataset.act)) ctrlHeld = e.ctrlKey
   if(a.dataset.act!=='skill:36'||e.detail===0)actionDo(a.dataset.act)
   updateHud(true)
 })
@@ -505,6 +527,7 @@ async function init() {
   enter(G.zone, G.x, G.y, true)
   session = 1
   if (G.hp <= 0) defeat()
+  if (G.level >= 5 && !G.main) branchAt = now + 0.8
   $('loader').hidden = true
   if(G.level===1 && !G.xp)toast('1  ·  Ateş Topu     U  ·  Stat puanları     M  ·  Av alanları',4)
   requestAnimationFrame(frame)

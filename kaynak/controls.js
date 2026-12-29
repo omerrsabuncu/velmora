@@ -55,6 +55,7 @@ document.addEventListener(
       stack = list && seat(G[list], list === 'bank' ? 48 : 28)[+n.dataset.cell],
       id = from >= 0 ? G.bar[from] : n.hasAttribute('data-rune') ? +n.dataset.rune : null
     if (list ? !stack : id == null) return
+    if (from >= 0 && G.opts.barLock !== false) return // kilitli bar: tıklamak çalışır, sürüklemek çalışmaz
     dragging = { node: n, from, list, stack, id, x: e.clientX, y: e.clientY, p: e.pointerId }
   },
   true,
@@ -90,7 +91,10 @@ document.addEventListener(
     let d = dragging
     if (!d || e.pointerId !== d.p) return
     abortDrag()
-    if (!d.ghost) return
+    if (!d.ghost) {
+      if (d.bound) { consumeClick = true; setTimeout(() => { consumeClick = false }, 0) }
+      return
+    }
     consumeClick = true
     setTimeout(() => {
       consumeClick = false
@@ -204,7 +208,7 @@ function bonusRows(id, compareId) {
     })
     .join('')
 }
-function gearTip(id, worn = false) {
+function gearTip(id, worn = false, locked = false) {
   const v = items[id],
     k = v.slot,
     wearable = k >= 0,
@@ -214,7 +218,8 @@ function gearTip(id, worn = false) {
   const names = ['Sol', 'Sağ']
   function card(x, title, compareId) {
     let item = items[x]
-    return `<section class="tooltipCard"><header>${title}</header>${relic(x)}<h3 style="color:${qualities[item.grade]}">${item.name}</h3><small>${kindLine(x)}</small>${bonusRows(x, compareId)}${reqLine(item)}${panel === 'shop' && title === 'Çantada' ? '<footer class="money">Satış  ·  ' + money(priceFor(x)) + '</footer>' : ''}</section>`
+    const on = /Kuşanıldı$/.test(title)
+    return `<section class="tooltipCard ${on ? 'uzerinde' : check ? 'secilen' : ''}"><header>${on ? title.replace('Kuşanıldı', 'Üzerinde') : title}</header>${relic(x)}<h3 style="color:${qualities[item.grade]}">${item.name}</h3><small>${kindLine(x)}</small>${bonusRows(x, compareId)}${reqLine(item)}${panel === 'shop' && title === 'Çantada' ? '<footer class="money">Satış  ·  ' + money(priceFor(x)) + '</footer>' : ''}</section>`
   }
   let content = card(
     id,
@@ -251,8 +256,8 @@ function gearTip(id, worn = false) {
     (row
       ? '<div class="changeRows">' + row + '</div>'
       : can
-        ? '<footer>' + (panel === 'bag' ? '<kbd>Sağ tık</kbd>  Kuşan　·　' : '') + '<kbd>Ctrl</kbd>  Karşılaştır</footer>'
-        : '')
+        ? '<footer>' + (locked ? 'Kilitli　·　' : '') + (panel === 'bag' ? '<kbd>Sağ tık</kbd>  Kuşan　·　' : '') + '<kbd>Ctrl</kbd>  Karşılaştır</footer>'
+        : locked ? '<footer>Kilitli　·　<kbd>Alt</kbd> + tık ile aç</footer>' : '')
   )
 }
 function characterPanel() {

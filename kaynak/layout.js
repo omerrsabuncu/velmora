@@ -92,10 +92,8 @@ function startLayout() {
   })
   root.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || dragging || winDrag) return
-    if (e.target.closest('button,input,select,label,canvas,a,.slot,.veil,.kcard,[data-act],[data-cell],[data-bin]')) return
-    // Kaydırma çubuğu pencereyi taşımaz.
-    for (let n = e.target; n && n !== root; n = n.parentElement)
-      if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && e.clientX > n.getBoundingClientRect().right - 16) return
+    // Pencere yalnız başlığından tutulup taşınır. Gövdesine basmak hiçbir şeyi oynatmaz.
+    if (!e.target.closest('.ribbon,h2') || e.target.closest('button,.veil,.kcard')) return
     const w = openWindows().find(([n]) => n.contains(e.target))
     if (!w) return
     const s = layout[w[1]] || { x: 0, y: 0, s: 1 }

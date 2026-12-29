@@ -11,7 +11,7 @@ const avgDate=now
 for(const branch of [1,2,3])for(const group of [1,3,5]){
   console.log('field',branch,group)
   resetState(fresh())
-  G.level=35;G.points=0;G.base[3]+=45;G.base[4]+=67;G.branches[branch]=35;G.main=branch;G.talents=30
+  G.level=35;G.points=0;G.base[3]+=45;G.base[4]+=67;G.main=branch
   G.worn[0]='lens~3'
   for(const id of ['gear22','gear23','gear24','gear25','gear26'])G.worn[items[id].slot]=id+'~3'
   G.done=G.finalBoss=true

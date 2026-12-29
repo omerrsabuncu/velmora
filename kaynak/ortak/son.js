@@ -8,7 +8,7 @@ const r1 = (v) => round(v * 10) / 10
 function connectNet() {
   link = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/bag')
   const own = link
-  own.onopen = () => own.send(JSON.stringify({ t: 'gir', sid: NET.sid }))
+  own.onopen = () => own.send(JSON.stringify({ t: 'gir', sid: NET.sid, pr: 2 }))
   own.onmessage = (e) => { try { receive(JSON.parse(e.data)) } catch (x) { console.error(x) } }
   own.onclose = () => {
     if (own !== link || NET.over) return
@@ -29,6 +29,8 @@ function receive(m) {
   if (m.t === 'q') { lag = lag ? lag * 0.7 + (tick() - m.n) * 0.3 : tick() - m.n; return }
   if (m.t === 'yok') { NET.over = String(m.n || 'Oturumun kapandı.').slice(0, 80); partyBox(); return }
   if (m.t === 'selam') {
+    // Sunucu programı henüz eskiyse birlikte oynanamaz; kayıt da karışmasın.
+    if (m.pr !== 2) { NET.over = 'Sunucu yenileniyor. Birkaç dakika sonra'; NET.broken = true; link.close(); partyBox(); return }
     linked = true; NET.id = m.id
     peers.clear()
     for (const v of m.kisiler) peers.set(v.id, makePeer(v.id, v.ad))
@@ -36,10 +38,10 @@ function receive(m) {
     sentSave = 0; pushSave(true)
   } else if (m.t === 'geldi') {
     peers.set(m.id, makePeer(m.id, m.ad))
-    log(m.ad + ' oyuna girdi.'); record(8, m.ad + ' oyuna girdi.', '#9ecbff')
+    if (closeTo(m.ad)) { log(m.ad + ' oyuna girdi.'); record(8, m.ad + ' oyuna girdi.', '#9ecbff') }
   } else if (m.t === 'gitti') {
     const p = peers.get(m.id)
-    if (p) { record(8, p.ad + ' oyundan ayrıldı.', '#b9ab95'); peers.delete(m.id) }
+    if (p) { if (closeTo(p.ad)) record(8, p.ad + ' oyundan ayrıldı.', '#b9ab95'); peers.delete(m.id) }
   } else if (m.t === 'p') return snapshot(m)
   else if (m.t === 'f') return peerEvents(m)
   partyBox()
@@ -183,7 +185,7 @@ drawLabels = () => {
   const u = (ui * sizeUnit.text * G.opts.text) / 100
   for (const p of seen()) if (inView(p.look)) {
     const q = screenPoint(p.look), y = q.y - camera.k * 152, w = round(66 * u)
-    label(q.x, y - 7 * u, p.ad + '  ·  ' + p.look.level, p.dead ? '#a59a8c' : '#a9dcff', 15 * u, true)
+    label(q.x, y - 7 * u, p.ad + '  ·  ' + p.look.level, p.dead ? '#a59a8c' : inParty(p.id) ? '#a5f0ac' : '#a9dcff', 15 * u, true)
     ctx.fillStyle = '#0c0806'; ctx.fillRect(q.x - w / 2 - 1, y - 1, w + 2, 5 * u + 2)
     ctx.fillStyle = '#341817'; ctx.fillRect(q.x - w / 2, y, w, 5 * u)
     ctx.fillStyle = '#d8483c'; ctx.fillRect(q.x - w / 2, y, w * (p.hp || 0), 5 * u)
@@ -207,7 +209,7 @@ mapDraw = (c, w, h) => {
     const dx = (p.look.x - G.x) * k, dy = (p.look.y - G.y) * k, r = hypot(dx, dy), edge = w * 0.43, f = r > edge ? edge / r : 1
     c.beginPath()
     c.arc(w / 2 + dx * f, h / 2 + dy * f, r > edge ? 7 : 8.5, 0, T)
-    c.fillStyle = '#7cc4ff'; c.fill()
+    c.fillStyle = inParty(p.id) ? '#7fe58a' : '#7cc4ff'; c.fill()
     c.lineWidth = 2.5; c.strokeStyle = '#0b1420'; c.stroke()
   }
 }
@@ -220,7 +222,7 @@ chartPaint = () => {
     const q = project96(p.look)
     c.save()
     c.beginPath(); c.arc(q.x, q.y, 13, 0, T)
-    c.fillStyle = '#7cc4ff'; c.shadowColor = '#2f8fff'; c.shadowBlur = 14; c.fill()
+    c.fillStyle = inParty(p.id) ? '#7fe58a' : '#7cc4ff'; c.shadowColor = inParty(p.id) ? '#2fbf45' : '#2f8fff'; c.shadowBlur = 14; c.fill()
     c.shadowBlur = 0; c.lineWidth = 4; c.strokeStyle = '#0b1420'; c.stroke()
     c.font = 'bold 26px Plex,serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = '#0a0a0c'
     c.strokeText(p.ad, q.x, q.y - 22); c.fillStyle = '#c9e8ff'; c.fillText(p.ad, q.x, q.y - 22)
@@ -229,29 +231,10 @@ chartPaint = () => {
 }
 
 // ---- Arkadaş kutusu
-const party = document.createElement('div')
-party.id = 'ortak'
+const partyEl = document.createElement('div')
+partyEl.id = 'ortak'
 const winds = ['doğuda', 'güneydoğuda', 'güneyde', 'güneybatıda', 'batıda', 'kuzeybatıda', 'kuzeyde', 'kuzeydoğuda']
-function partyBox() {
-  if (!party.isConnected && session) $('hud').append(party)
-  const line = (cls, text) => { const n = document.createElement('div'); n.className = cls; n.textContent = text; return n }
-  const list = []
-  if (NET.over) list.push(line('ouyari', NET.over + ' Oyunu kapatıp yeniden gir.'))
-  else if (!linked) list.push(line('ouyari', lost ? 'Bağlantı koptu, yeniden deneniyor. Dönünce karakterin kaydedilir, oyunu kapatma.' : 'Sunucuya bağlanılıyor…'))
-  if (NET.yeni) list.push(line('oyeni', 'Yeni sürüm hazır. Oyunu kapatıp açınca gelir.'))
-  if (NET.broken) list.push(line('ouyari', 'Kayıt açılamadı. Eski kaydın korunuyor, bu oturum saklanmaz.'))
-  for (const p of [...peers.values()].sort((a, b) => dst(G, a.look) - dst(G, b.look)).slice(0, 4)) {
-    const box = document.createElement('div'), far = dst(G, p.look)
-    box.className = 'okisi'
-    box.append(line('oad', p.ad + ' · ' + p.look.level))
-    const bar = line('ocan', ''); bar.append(document.createElement('i')); bar.firstChild.style.width = 100 * (p.hp || 0) + '%'
-    box.append(bar)
-    box.append(line('oyer', !p.snaps.length ? 'Geliyor…' : p.dead ? 'Öldü' : far < 700 ? 'Yanında' : areas[p.look.zone].name + ' · ' + winds[(round(atan2(p.look.y - G.y, p.look.x - G.x) / (PI / 4)) + 8) % 8]))
-    list.push(box)
-  }
-  if (linked) list.push(line('olag', (peers.size + 1) + ' oyuncu çevrimiçi · Gecikme ' + round(lag) + ' ms'))
-  party.replaceChildren(...list)
-}
+let partyBox = () => {} // parti.js çizer
 const partyStyle = document.createElement('style')
 partyStyle.textContent = `#hud #ortak{position:absolute;left:14px;top:186px;width:236px;font:500 15px/1.25 Plex,serif;color:#d9ccb4;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 #ortak .okisi{padding:7px 14px 8px 10px;margin-bottom:6px;background:linear-gradient(90deg,#0b0807d9,#0b080700);border-left:2px solid #6fa8d0}

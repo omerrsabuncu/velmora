@@ -118,27 +118,17 @@ function updateHud(force = false) {
   $('location').hidden = false
   if (target)
     setHTML($('enemy'),
-      target.name + (target.load&&connected(target).length?'  ⚡ '+target.load+'/3':'')+(target.root>now?'  ·  Hapis':'') +
+      target.name + (target.load&&connected(target).length?'  ⚡ '+target.load+'/3':'') +
       ' <small> · Sv. ' +
       target.level +
-      (target.freeze > now
-        ? ' · Dondu'
-        : target.stun > now
-          ? ' · Sersemledi'
-          : target.fire > now
-            ? ' · Yanıyor'
-            : target.slow > now
-              ? ' · Yavaş'
-              : target.active
-                ? ''
-                : ' · Pasif') +
+      (target.active ? '' : ' · Pasif') +
       '</small><div class="meter"><span style="width:' +
       (100 * target.hp) / target.maxhp +
       '%"></span><b>' +
       target.hp +
       ' / ' +
       target.maxhp +
-      '</b></div>')
+      '</b></div>' + afflictionIcons(target))
   let t = townTime
     ? 'Town  ·  T / Esc ile iptal'
     : cast && cast.i !== 5
@@ -165,9 +155,9 @@ function updateHud(force = false) {
   barStatus()
   for (let j = 0; j < 2; j++) {
     let b = $('tools').children[j].querySelector('b'),
-      a = j ? G.talents : G.points
+      a = j ? (G.level >= 5 && !G.main ? '!' : '') : G.points && '+' + G.points
     b.hidden = !a
-    if (a) showText(b, '+' + a)
+    if (a) showText(b, a)
   }
 
   $('tools').children[2].classList.toggle('nearlyFull',G.bag.length>=24)
@@ -181,10 +171,16 @@ function updateHud(force = false) {
     updateHud.radarNext = now + 0.12
   }
 }
+// Hedefteki etkiler simge ve kalan süreyle görünür.
+const afflictionList = [['fire', 7, 'Yanıyor'], ['freeze', 20, 'Dondu'], ['root', 17, 'Hapis'], ['stun', 24, 'Sersem'], ['slow', 14, 'Yavaş']]
+function afflictionIcons(m) {
+  const on = afflictionList.filter(([k]) => m[k] > now)
+  return on.length ? '<div class="ills">' + on.map(([k, i, n]) => '<span title="' + n + '">' + rune(i) + '<b>' + ceil(m[k] - now) + '</b></span>').join('') + '</div>' : ''
+}
 function hintHTML(key) {
   let [k, x] = key.split(':')
   if (k === 'rune') return runeTip(+x)
-  if (k === 'item') return gearTip(x, tipPos?.worn)
+  if (k === 'item') return gearTip(x, tipPos?.worn, tipPos?.lock)
   if(k==='spell')return runeTip(+x)
   return key.replaceAll('|', '<br>')
 }
@@ -201,7 +197,10 @@ function tipAt(e) {
     clientY: e.clientY,
     worn: a.dataset.act?.startsWith('worn:'),
     sell: a.dataset.act?.startsWith('inspect:'),
+    lock: !!a.querySelector?.('.kkilit'),
   }
+  // Yeni eşya işareti, üzerine gelince söner.
+  if (a.classList.contains('kyeni')) { const o = slotStack(a); if (o) delete o.yeni; a.classList.remove('kyeni') }
   t.hidden = false
   t.className = a.dataset.hint.startsWith('item:') ? 'itemHint' : ''
   t.innerHTML = hintHTML(a.dataset.hint)
@@ -241,7 +240,7 @@ function openPanel(p, data = {}) {
   const wasBook = panel === 'skills'
   panel = p
   if (wasBook && p !== 'skills') paintBar()
-  paused = !['loot', 'map', 'skills', 'bag', 'character'].includes(panel)
+  paused = !['loot', 'map', 'skills', 'bag', 'character', 'branch', 'sosyal'].includes(panel)
   panData = p === 'forge' ? {} : data // örs her açılışta boştur, meydandaki örse bir şey yazılmaz
   needsFrame = true
   mode = ''
@@ -283,6 +282,47 @@ function drawPanel(title, body, cls = '') {
 }
 // Yuva numarası, sürükleyip bırakmanın hedefidir.
 const inCell = (html, k) => html.replace(/^<(button|span)/, '<$1 data-cell="' + k + '"')
+// Eşyanın ne işe yaradığını köşede gösteren küçük işaretler.
+const marks97 = {
+  coin: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#e2a93a" stroke="#4d3008" stroke-width="1.4"/><circle cx="8" cy="8" r="4.3" fill="none" stroke="#8a5b14" stroke-width="1"/><path d="M8 4.9v6.2M6.2 6.6h3.6M6.2 9.4h3.6" stroke="#5d3a0a" stroke-width="1.2"/></svg>',
+  anvil: '<svg viewBox="0 0 16 16"><path d="M1 4h14v2.4c-2.6 0-4 1-4.4 2.8l1.6 3.3H3.8l1.6-3.3C4.9 7.6 3.6 6.3 1 6.1z" fill="#c9ced6" stroke="#16181c" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 16 16"><path d="M1 6h14v2.2c-2.6 0-4 1-4.4 2.5l1.6 3H3.8l1.6-3C4.9 9.3 3.6 8.2 1 8z" fill="#c9ced6" stroke="#16181c" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 .4l1.3 2.4 2.7.4-2 1.9.5 2.7L8 6.5 5.500 7.800 6 5.100 4 3.200l2.700-.400z" fill="#ffd45e" stroke="#4d3008" stroke-width=".9"/></svg>',
+  better: '<svg viewBox="0 0 16 16"><path d="M8 1.500 14.200 8H10.500v6.300h-5V8H1.800z" fill="#6fdc7a" stroke="#0f2c12" stroke-width="1.400" stroke-linejoin="round"/></svg>',
+  barred: '<svg viewBox="0 0 16 16"><path d="M4.500 7V5a3.500 3.500 0 0 1 7 0v2" fill="none" stroke="#ff7566" stroke-width="1.800"/><rect x="2.800" y="7" width="10.400" height="7.300" fill="#c23a2c" stroke="#2c0805" stroke-width="1.200"/></svg>',
+}
+const lockBadge = '<span class="kkilit"><svg viewBox="0 0 16 16"><path d="M4.500 7V5a3.500 3.500 0 0 1 7 0v2" fill="none" stroke="#f3dca4" stroke-width="1.900"/><rect x="2.800" y="7" width="10.400" height="7.300" fill="#d9aa55" stroke="#2f1d08" stroke-width="1.200"/></svg></span>'
+const purpose = (id) => {
+  const v = items[id]
+  const k = isMatter(id) ? 'coin' : id === 'trina' ? 'star' : scrolls.includes(id) ? 'anvil' : v.slot < 0 ? '' : !meets(v) ? 'barred' : betterThanWorn(id) ? 'better' : ''
+  return k ? '<span class="kmark">' + marks97[k] + '</span>' : ''
+}
+const stackMarks = (o) => (o ? purpose(o.id) + (o.kilit ? lockBadge : '') : '')
+// Yuvadaki yığını bulur: çanta, depo, satış ve örs aynı ızgarayı kullanır.
+function slotStack(node) {
+  const cell = node.closest('[data-list] [data-cell]')
+  if (!cell) return null
+  const list = cell.closest('[data-list]').dataset.list
+  return seat(G[list], list === 'bank' ? 48 : 28)[+cell.dataset.cell] || null
+}
+// Alt + tık: kilitli eşya satılmaz, atılmaz, örse konmaz.
+function toggleLock(node) {
+  const worn = /^worn:(\d+)$/.exec(node.dataset.act || '')
+  if (worn && G.worn[+worn[1]]) G.wlock[+worn[1]] = G.wlock[+worn[1]] ? 0 : 1
+  else {
+    const o = slotStack(node)
+    if (!o) return false
+    if (o.kilit) delete o.kilit
+    else {
+      o.kilit = 1
+      basket?.delete(o)
+    }
+  }
+  focusSlot = vaultPick = null
+  tone('equip')
+  save()
+  refreshPanel()
+  return true
+}
 function slot(id, i, worn = false, n = 1) {
   let focus = focusSlot?.w === worn && focusSlot.i === i,
     def = items[id]
@@ -294,7 +334,7 @@ function slot(id, i, worn = false, n = 1) {
     '" data-hint="item:' +
     id +
     '" class="slot ' +
-    (focus ? 'on' : '') + tint(id) +
+    (focus ? 'on' : '') + tint(id) + (!worn && G.bag[i]?.yeni ? ' kyeni' : '') +
     '" style="' +
     '--grade:' +
     qualities[def.grade] +
@@ -302,6 +342,7 @@ function slot(id, i, worn = false, n = 1) {
     (focus ? '' : 'border-color:' + qualities[def.grade] + '88') +
     '">' +
     relic(id) + plusBadge(id) +
+    (worn ? (G.wlock[i] ? lockBadge : '') : stackMarks(G.bag[i])) +
     (n > 1 ? '<i>' + n + '</i>' : '') +
     '</button>'
   )
@@ -358,6 +399,7 @@ function refreshPanel() {
     }
     case 'forge': return forgeWindow()
     case 'master': return masterWindow()
+    case 'branch': return branchWindow()
     case 'scrolls':
     case 'shop':
     case 'bank':
@@ -407,10 +449,14 @@ function refreshPanel() {
             ['Ana beceriler · Zemin için sol tık', '1 – 8'],
             ['Ek beceriler', 'Alt + 1–5　·　Ctrl + 1–5　·　F1 – F4'],
             ['Nişanı iptal et', 'Sağ tık / Esc'],
-            ['Dal ve stat puanı', '+ ile 1　·　Ctrl + tık ile 10'],
+            ['Asa atışı, hedef değişmeden', 'Yaratığa sağ tık'],
+            ['Stat puanı', '+ ile 1　·　Ctrl + tık ile 10'],
             ['Kuşan veya çıkar','Eşyaya sağ tık'],
+            ['Eşyayı kilitle','Alt + tık'],
             ['Eşyanın yerini değiştir','Yuvadan yuvaya sürükle'],
-            ['Pencereyi taşı','Boş yerinden tutup sürükle'],
+            ['Pencereyi taşı','Başlığından tutup sürükle'],
+            ['Hareket büyüsü', 'Space  ·  imlece doğru'],
+            ['Büyüyü hızlı diz', 'Kitapta büyüyü basılı tut + tuşa bas'],
             ['Can ve mana iksirleri', 'Q  /  E  ·  Çantadan sürükle'],
             ['Ganimet', 'Kutuya tıkla · F ile tümünü al'],
             ['Çanta  /  Karakter', 'I  /  U'],
@@ -457,7 +503,7 @@ function refreshPanel() {
     case 'death':
       drawPanel(
         'Yenildin',
-        '<p>Velmora meydanında iyileşerek uyanacaksın. Bu bölgede EXP kaybetmezsin.</p>' +
+        '<p>Velmora meydanında iyileşerek uyanacaksın. ' + (lostXP ? lostXP.toLocaleString('tr-TR') + ' EXP kaybettin.' : 'EXP kaybetmedin.') + '</p>' +
           action('revive', 'Meydana dön'),
         'compact',
       )
@@ -551,6 +597,9 @@ function actionDo(id) {
       break
     case 'revive':
       revive()
+      break
+    case 'dash':
+      dash()
       break
     case 'skill':
       arm(i)
@@ -708,13 +757,14 @@ function merchant() {
     !o ? '<span class="slot"></span>'
       : '<button class="slot ' + ((act === 'inspect' && basket?.has(o)) || vaultPick?.object === o ? 'picked' : '') + tint(o.id) +
         '" data-act="' + (bank ? 'pick' + act : act) + ':' + i + '" data-hint="item:' + o.id + '" style="--grade:' + qualities[items[o.id].grade] + '">' +
-        relic(o.id) + plusBadge(o.id) + (o.n > 1 ? '<i>' + o.n + '</i>' : '') + '</button>'
+        relic(o.id) + plusBadge(o.id) + stackMarks(o) + (o.n > 1 ? '<i>' + o.n + '</i>' : '') + '</button>'
   const grid = (arr, n, act) => '<div class="kgrid' + (n > 28 ? ' kwide' : '') + '" data-list="' + (arr === G.bank ? 'bank' : 'bag') + '">' + seat(arr, n).map((o, k) => inCell(cell(o, arr.indexOf(o), act), k)).join('') + '</div>'
   const root = $('panels')
   root.className = 'codex ' + (bank ? 'kbank' : 'kshop')
   const pack = kwin('Çanta',
     grid(G.bag, 28, bank ? 'store' : 'inspect') +
       (bank && G.reserve.length ? action('recover', 'Bekleyen eşyaları al · ' + G.reserve.reduce((n, o) => n + o.n, 0)) : '') +
+      (bank ? '<div class="kall">' + action('storeAll:mat', 'Malzemeleri depola', 'kplain') + action('storeAll:scroll', 'Parşömenleri depola', 'kplain') + '</div>' : '') +
       '<div class="kfoot">' + coins(G.gold) + '<small>' + G.bag.length + ' / 28</small></div>',
     'kpack')
   if (bank) {
@@ -736,8 +786,8 @@ function merchant() {
   const plain = (n) => money(n).replace(' coin', '')
   let list, foot
   if (selling) {
-    const spare = G.bag.some((o) => isMatter(o.id) && !basket.has(o))
-    list = G.bag.map((o, i) => o.id === 'gold' ? '' : row(o.id, o.n, 'inspect:' + i, basket.has(o), isPot(o.id) ? 'İksir' : isMatter(o.id) ? 'Av malzemesi' : items[o.id].slot < 0 ? 'Örs malzemesi' : ranks[items[o.id].grade], plain(o.n * priceFor(o.id)))).join('')
+    const spare = G.bag.some((o) => isMatter(o.id) && !o.kilit && !basket.has(o))
+    list = G.bag.map((o, i) => o.id === 'gold' || o.kilit ? '' : row(o.id, o.n, 'inspect:' + i, basket.has(o), isPot(o.id) ? 'İksir' : isMatter(o.id) ? 'Av malzemesi' : items[o.id].slot < 0 ? 'Örs malzemesi' : ranks[items[o.id].grade], plain(o.n * priceFor(o.id)))).join('')
     foot = '<div class="ktotal"><span>' + (basket.size ? basket.size + ' yuva seçildi' : 'Satılacak eşyaları seç') + '</span><span>Toplam ' + coins(basketSum()) + '</span></div>' +
       '<div class="kbuy">' + (spare ? action('pickMatter', 'Av malzemelerini seç', 'kplain') : '<small>Satışı bir sonraki adımda onaylarsın.</small>') + (basket.size ? action('sellMany', 'Sat', 'kgo') : '<button class="btn kgo" disabled>Sat</button>') + '</div>'
   } else {
@@ -802,6 +852,7 @@ function shopAction(key, n, i) {
       o = src[i]
     if (!o) return
     if(!addStacks(dst,dst===G.bank?48:28,o.id,o.n))return panelNote('Aktarmak için boş yuva gerekli.')
+    if(o.kilit)(dst.findLast(v=>v.id===o.id)||{}).kilit=1
     src.splice(i, 1)
     vaultPick = null
     pickupFX(o.id)
