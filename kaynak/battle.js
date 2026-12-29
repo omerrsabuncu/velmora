@@ -405,28 +405,27 @@ function rewardKill(m, { goods = null, share = 1 }) {
     else G.done = true
   }
   expireLoot()
-  if (goods) dropBox(m, goods)
-  if (m.zone === 11 && share > 0) keyRoll(m)
+  const key = m.zone === 11 && share > 0 && keyRoll()
+  if (key) {
+    // Partide eşyalar çantaya gider ama anahtar yine kişinin kendi kutusunda düşer.
+    dropBox(m, [{ id: 'cryptKey', n: 1 }, ...(goods || [])], keyLife)
+    toast('Mezarlık Anahtarı düştü! Kutudan al.', 4)
+  } else if (goods) dropBox(m, goods)
   if (qty) record(8, '+' + qty + ' EXP', '#ffda4d')
   xp(qty)
   if (goods && G.kills.reduce((n, t) => t + n, 0) === 1) toast('Kutuyu açıp F ile tüm ganimeti al.', 4)
   save()
 }
-// Mezarlık Anahtarı: her hak sahibi kendi şansını dener. %3; en geç 80 bekçide bir kesin düşer.
-const KEYRATE = 0.03, KEYSURE = 80
-function keyRoll(p, random = Math.random) {
+// Mezarlık Anahtarı: her hak sahibi kendi şansını dener, anahtar onun kutusundan çıkar. %3; en geç 80 bekçide bir kesin.
+const KEYRATE = 0.03, KEYSURE = 80, keyLife = 180000
+function keyRoll(random = Math.random) {
   G.keyLuck = (G.keyLuck || 0) + 1
   if (random() >= KEYRATE && G.keyLuck < KEYSURE) return false
   G.keyLuck = 0
-  G.keys = min(99, (G.keys || 0) + 1)
-  prizeFX(p, 2)
-  record(8, 'Mezarlık Anahtarı buldun · ' + G.keys + ' anahtarın var', '#7fe3ff')
-  toast('Mezarlık Anahtarı buldun!  ·  ' + G.keys + ' anahtarın var', 4)
-  if (panel === 'bag' && !dragging && !tradeChoice) refreshPanel()
   return true
 }
-function dropBox(p, goods) {
-  const b = { id: ++G.dropId, zone: zoneAt(p.x, p.y), kind: 'box', x: p.x, y: p.y, goods, until: Date.now() + lootLife }
+function dropBox(p, goods, life = lootLife) {
+  const b = { id: ++G.dropId, zone: zoneAt(p.x, p.y), kind: 'box', x: p.x, y: p.y, goods, until: Date.now() + life }
   G.boxes.push(b)
   if (goods.some((g) => isPrized(g.id))) prizeFX(p, goods.reduce((a, g) => max(a, prizeGrade(g.id)), 0))
 }

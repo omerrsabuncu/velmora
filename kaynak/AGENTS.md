@@ -98,6 +98,6 @@
 - `bake.cjs` yeniden çalıştırılırsa çıktıları `terrain/source/valley7-taban.webp`, `overview-taban.webp`, `scene-taban.json` olarak kopyala, sonra `node terrain/crypt.cjs` çalıştır.
 - Bekçiler `areas.js` içindeki `GUARDS` listesidir ve `spawn` sonuna eklenir (eski anahtarlar kaymaz). Çizimleri hazır karelerdir, rengi `ground.js` `SKINS` verir (`artIndex.skin` 13–15).
 - `warden` koşar, `stomp` ile sersemletir (`stunned`, 1,1 sn; ardından 3,5 sn bağışıklık). `fury` canı %35 altında `raging`. İkisi üç vuruşta bir kanatır. `wyrm` zehirler, ateş atar; 2–3 kişiliktir, 240 sn'de doğar.
-- Anahtar çantada durmaz: `G.keys` (en çok 99) ve `G.keyLuck`. `keyRoll` her hak sahibinde ayrı çalışır: %3, en geç 80. bekçide kesin. Takas eklenirse anahtar dışarıda kalmalı.
+- Anahtar `cryptKey` gerçek bir çanta eşyasıdır (yığılır, depoya konur; satılmaz, silinmez). `rewardKill` içinde `keyRoll` her hak sahibinde ayrı çalışır (`G.keyLuck`: %3, en geç 80. bekçide kesin) ve anahtar kişinin kendi kutusundan çıkar; partide de kutu düşer. Anahtarlı kutu 180 sn durur. Kullanıcı kutudan toplama hissini istiyor. Takas eklenirse anahtar dışarıda kalmalı.
 - Kapı `gate` (`areas.js`), penceresi `gateWindow` (`windows.js`). Zindanın içi henüz yok; kullanıcı onayı beklenir (1–4 kişi, 3 oda, ara boss, son boss önerildi).
 - Mezarlık ganimeti Kara Surlar ile ortaktır (`lootZone`). `pr: 4`.
