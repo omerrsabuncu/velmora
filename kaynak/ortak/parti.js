@@ -27,6 +27,7 @@ receive = (m) => {
   else if (m.t === 'bilgi') { say16(String(m.s), m.c === 'parti' ? tones.parti : tones.bilgi); toast(String(m.s), 2.4) }
   else if (m.t === 'davet') invited(m)
   else if (m.t === 'cagri') called(m)
+  else if (m.t === 'duello' || m.t === 'dvur' || m.t === 'dsay') duelNews(m)
   else if (m.t === 'gel') arrive(m)
   else if (m.t === 'odul') {
     const q = byKey(m.k)
@@ -110,7 +111,7 @@ function called(m) {
   playFX('bell', 1.1, 0.4)
 }
 function arrive(m) {
-  if (gameOver || forging || !finite(m.x, m.y)) return
+  if (gameOver || forging || duel || !finite(m.x, m.y)) return
   const q = nearest(stepAt(pos(m.x, m.y), rnd(0, T), 85)), p = onFloor(null, m.x, m.y) ? (() => { for (let i = 0; i < 12; i++) { const a = stepAt(pos(m.x, m.y), rnd(0, T), rnd(60, 110)); if (onFloor(null, a.x, a.y) && walkLine(pos(m.x, m.y), a)) return a } return pos(m.x, m.y) })() : cell(q)
   asMine(() => { effect('impact', G, '#79d8ff', 0.7, 100, { i: 4 }); burst(G, '#79d8ff', 24, 140, 50) })()
   enter(zoneAt(p.x, p.y), p.x, p.y)
@@ -177,6 +178,7 @@ function personMenu(ad, x, y) {
   const add = (text, run) => menuEl.append(press(text, () => { closeMenu(); run() }, 'kplain'))
   menuEl.append(node('yanad', ad))
   if (!mate) add('Partiye davet et', () => invite(ad))
+  add('Düelloya davet et', () => askDuel(ad))
   add('Fısılda', () => openChat('fisilti', ad))
   add(friend ? 'Arkadaşlıktan çıkar' : 'Arkadaş ekle', () => post({ t: 'dost', v: friend ? 'sil' : 'ekle', ad }))
   add(isMuted(ad) ? 'Susturmayı kaldır' : 'Sustur', () => toggleMute(ad))
@@ -321,7 +323,7 @@ createUI = () => {
   b.onclick = (e) => { e.stopPropagation(); b.blur(); togglePanel('sosyal') }
   $('controls').append(b)
 }
-drawPanel = (title, body, cls) => _drawPanel2(title, title === 'Kontroller' ? body.replace("</div>" + diagonal, ['<div class="row">Sohbet<kbd>Enter</kbd></div>', '<div class="row">Arkadaşlar ve parti<kbd>O</kbd></div>', '<div class="row">Oyuncu menüsü<kbd>Oyuncuya sağ tık</kbd></div>'].join('') + '</div>' + diagonal) : body, cls)
+drawPanel = (title, body, cls) => _drawPanel2(title, title === 'Kontroller' ? body.replace("</div>" + diagonal, ['<div class="row">Sohbet<kbd>Enter</kbd></div>', '<div class="row">Arkadaşlar ve parti<kbd>O</kbd></div>', '<div class="row">Oyuncu menüsü, düello<kbd>Oyuncuya sağ tık</kbd></div>'].join('') + '</div>' + diagonal) : body, cls)
 
 const socialStyle = document.createElement('style')
 socialStyle.textContent = `#hud #ortak{pointer-events:none}#hud #ortak .olag{white-space:nowrap;width:max-content}#hud #ortak .okisi{pointer-events:auto;cursor:pointer;border-left-color:#5fae68;padding:6px 14px 7px 10px}#hud #ortak .okisi .oad{color:#c4f0c8}#hud #ortak .okisi.uzak{opacity:.6}#ortak .otac,#ortak .osen{color:#f0c65c}#ortak .otac{margin-right:5px}#ortak .osen{padding:2px 12px 3px;font-size:13px}

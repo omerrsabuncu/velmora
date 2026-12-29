@@ -365,6 +365,74 @@ function throwDice(job) {
   offer(job, marks[0][0], 'zar')
 }
 
+// ---- Düello. İki kişi, belli bir alan, süre sınırı. Ölüm, EXP veya eşya kaybı yoktur.
+const duels = new Set(), dares = new Map(), DUELR = 760, DUELTIME = +process.env.VELMORA_DUELLO || 180000
+const duelOf = (key) => [...duels].find((d) => d.a === key || d.b === key)
+const apart = (u, v) => Math.hypot(u.x - v.x, (u.y - v.y) * 1.45)
+// İki tarafın da dövüşe uygun olup olmadığı; değilse sebebi.
+function duelBar(u, v) {
+  if (!u || !v || u.x === undefined || v.x === undefined) return 'Rakip çevrimdışı.'
+  if (!(u.z > 0) || !(v.z > 0)) return 'Düello şehir dışında yapılır. İkiniz de sur kapısından çıkın.'
+  if (u.dead || v.dead) return 'Ölüyken düello yapılamaz.'
+  if (duelOf(u.key) || duelOf(v.key)) return 'Oyunculardan biri zaten düelloda.'
+  if (apart(u, v) > 900) return 'Düello için birbirinize yaklaşın.'
+  if (u.savas || v.savas) return 'Önce yaratıklarla savaşı bitirin.'
+}
+function duelMessage(u, m) {
+  if (m.v === 'davet') {
+    const key = slug(cleanName(m.ad)), who = live(key)
+    if (key === u.key) return note(u, 'Kendinle düello yapamazsın.')
+    if (!who) return note(u, 'Bu isimde çevrimiçi oyuncu yok.')
+    const why = duelBar(u, who)
+    if (why) return note(u, why)
+    const open = [...dares.values()].filter((v) => v.from === u.key && v.end > now())
+    if (open.some((v) => v.to === key) || open.length >= 3) return note(u, 'Davetin cevabı bekleniyor.')
+    const no = serial++
+    dares.set(no, { from: u.key, to: key, end: now() + 20000 })
+    tell(who, { t: 'duello', v: 'davet', no, ad: u.name, lv: u.lv || 1, s: 20 })
+    note(u, who.name + ' düelloya davet edildi.')
+  } else if (m.v === 'cevap') {
+    const d = dares.get(m.no)
+    if (!d || d.to !== u.key) return
+    dares.delete(m.no)
+    const host = live(d.from)
+    if (m.e !== 1) return m.sessiz ? undefined : note(host, u.name + ' düelloyu kabul etmedi.')
+    const why = d.end < now() ? 'Davetin süresi dolmuş.' : duelBar(host, u)
+    if (why) { note(u, why); return note(host, why) }
+    const q = { a: d.from, b: u.key, on: false, t: now(), end: now() + 4000 + DUELTIME, x: (host.x + u.x) / 2, y: (host.y + u.y) / 2, out: {} }
+    duels.add(q)
+    for (const [v, w] of [[host, u], [u, host]]) tell(v, { t: 'duello', v: 'hazir', id: w.id, ad: w.name, x: q.x, y: q.y, r: DUELR, s: 4, sure: DUELTIME / 1000 })
+    setTimeout(() => { if (!duels.has(q)) return; q.on = true; for (const k of [q.a, q.b]) tell(live(k), { t: 'duello', v: 'basla' }) }, 4000)
+  } else if (m.v === 'yenildim' || m.v === 'birak') {
+    const d = duelOf(u.key)
+    if (d && (d.on || m.v === 'birak')) endDuel(d, d.a === u.key ? d.b : d.a, m.v === 'birak' ? 'pes' : 'can')
+  }
+}
+function duelRelay(u, m) {
+  const d = duelOf(u.key)
+  if (!d?.on || !(m.v >= 0) || m.v > 1e6) return
+  const list = Array.isArray(m.a) && m.a.length === 7 && m.a.every(Number.isFinite) ? m.a : 0
+  tell(live(d.a === u.key ? d.b : d.a), { t: m.t, v: m.v, c: m.c === 1 ? 1 : 0, a: list, m: Number.isInteger(m.m) ? m.m : 0 })
+}
+function endDuel(d, winner, why) {
+  if (!duels.delete(d)) return
+  const ad = winner ? nameOf(winner) : '', other = winner ? nameOf(d.a === winner ? d.b : d.a) : ''
+  for (const k of [d.a, d.b]) tell(live(k), { t: 'duello', v: 'bitti', k: ad, n: why })
+  if (!winner) return
+  for (const v of users.values()) if (online(v) && v.key !== d.a && v.key !== d.b && v.x !== undefined && Math.hypot(v.x - d.x, v.y - d.y) < 2600) note(v, ad + ' düelloda ' + other + ' oyuncusunu yendi.')
+}
+function watchDuels(t) {
+  for (const [no, d] of dares) if (d.end < t) dares.delete(no)
+  for (const d of [...duels]) {
+    if (t > d.end) { endDuel(d, null, 'sure'); continue }
+    for (const [k, rival] of [[d.a, d.b], [d.b, d.a]]) {
+      const u = live(k), off = !u || u.x === undefined || u.dead || !(u.z > 0) || apart(u, d) > DUELR
+      if (!off) d.out[k] = 0
+      else if (t - (d.out[k] ||= t) > 5000) { endDuel(d, rival, 'alan'); break }
+    }
+  }
+}
+
 // ---- Sohbet ve arkadaşlar
 const cleanText = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
 function speak(u, m) {
@@ -402,6 +470,7 @@ function friends(u, m) {
 }
 const tidy = () => {
   const t = now()
+  watchDuels(t)
   for (const [no, d] of invites) if (d.end < t) invites.delete(no)
   for (const [no, d] of calls) if (d.end < t) calls.delete(no)
   for (const [no, r] of [...rolls]) if (r.end < t) endDice(no)
@@ -455,12 +524,14 @@ wss.on('connection', (ws) => {
       const v = m.v === 1
       if (user.awake && !v) { user.awake = false; freeAll(user) }
       user.awake = v
-      if (Number.isFinite(m.x) && Number.isFinite(m.y)) { user.x = m.x; user.y = m.y; user.lv = m.l | 0; user.z = m.z | 0; user.dead = m.k === 1 }
+      if (Number.isFinite(m.x) && Number.isFinite(m.y)) { user.x = m.x; user.y = m.y; user.lv = m.l | 0; user.z = m.z | 0; user.dead = m.k === 1; user.savas = m.f === 1 }
       m.id = user.id
       // Uzaktakiler haritada görünsün diye saniyede bir haber alır.
       if (t - (user.far || 0) > 1000) { user.far = t; others(user, m) } else nearby(user, m)
     } else if (m.t === 'f') { m.id = user.id; nearby(user, m) }
     else if (m.t === 'parti') partyMessage(user, m)
+    else if (m.t === 'duello') duelMessage(user, m)
+    else if (m.t === 'dvur' || m.t === 'dsay') duelRelay(user, m)
     else if (m.t === 'esya') answer(m.no, user.key, m.v === 1)
     else if (m.t === 'zar') vote(m.no, user.key, m.v === 1)
     else if (m.t === 'soz') speak(user, m)
@@ -471,6 +542,7 @@ wss.on('connection', (ws) => {
     clearTimeout(late)
     if (!user || user.ws !== ws) return
     user.ws = null; user.awake = false; user.x = undefined
+    { const d = duelOf(user.key); if (d) endDuel(d, d.a === user.key ? d.b : d.a, 'ayrildi') }
     freeAll(user)
     others(user, { t: 'gitti', id: user.id })
     if (accounts[user.key] && user.lv) accounts[user.key].sv = user.lv

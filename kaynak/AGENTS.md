@@ -64,3 +64,10 @@
 - `ortak/parti.js`: parti, zar, sohbet, arkadaş, Dost Çağır (büyü 40) arayüzü. Kararların hepsi `ortak/sunucu.js` içindedir: `shareOut` (EXP ve ganimet payı), `giveTurn` (sıra), `startDice`/`throwDice` (zar), `offer`/`answer` (çanta doluysa sıradaki).
 - Konuşma kuralı sürümü `pr: 2`. İstemci ve sunucu uyuşmazsa oyun kaydı korunur ve oyuncuya yeniden girmesi söylenir. Mesaj biçimi değişirse iki tarafta da artır.
 - Kararlar: parti 4 kişi; EXP 1/0,75/0,60/0,50; 5 seviyeden fazla fark varsa düşük olan EXP almaz; boss %5 hasar veren herkese ayrı ganimet ve ek kişi başına %60 can. Sırada: takas (önce eşya denetimi sunucuya), sonra ayrı haritada PvP.
+
+## Yürüyüş kareleri ve deneme düellosu
+- `terrain/gait.py` 32 yaratığın tek pozundan 12 karelik yürüyüş üretir → `art/walk0..3.webp` (her sayfada 8 yaratık). Eklem yerleri `RIG` içindedir. Çizim değişirse `python3 terrain/gait.py <önizleme klasörü>` yeniden çalıştırılır (opencv, Pillow). `PAD` ile bestiary.js `walkPad` aynı olmalıdır.
+- `walkFrame` kareleri birer birer hazırlar ve önbellekler; hazır değilse en yakın kare çizilir. Adım, `m.step` (gidilen yol) ile ilerler; `cadence` tür başına sıklıktır. Uçanlar, hayaletler ve yılanlar dururken de oynar. Vuruşta pack2/3 pozu, ölümde sabit poz kullanılır. `m.shade` gölge maskesidir.
+- `foes()` vurulabilecekler listesidir; büyüler, Z ve tıklama `monsters` yerine bunu kullanır. `duelFall()` ölümden hemen önce sorulur.
+- `ortak/duello.js` + `ortak/sunucu.js` (duelMessage, duelRelay, endDuel, watchDuels). Rakip, `rival` adlı sahte yaratıktır; vuran ham hasarı `dvur` ile yollar, savunan kendi zırhıyla hesaplar ve `dsay` ile bildirir. `DUELHIT` 0,4. Şehir dışında, 760 birimlik alan, 3 dakika; ölüm, EXP ve eşya kaybı yok.
+- `tests/duello.cjs`: üç oyunculu deneme (yollar bu bilgisayara göredir).

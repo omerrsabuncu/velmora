@@ -176,7 +176,7 @@ function launch(i,m,from){
     while(q&&seen.length<4){
       arc(p,q);impact(q);spellSound(i,true,seen.length*.06)
       q.load=0;strike(q,.74**seen.length);seen.push(q);p=pos(q.x,q.y-40)
-      q=monsters.filter(o=>!o.dead&&o.active&&!seen.includes(o)&&dst(q,o)<411).sort((u,v)=>dst(q,u)-dst(q,v))[0]
+      q=foes().filter(o=>!o.dead&&o.active&&!seen.includes(o)&&dst(q,o)<411).sort((u,v)=>dst(q,u)-dst(q,v))[0]
     }
     network={nodes:seen,end:now+5}
     return
@@ -230,7 +230,7 @@ function launch(i,m,from){
         }
       }else if(el===3)arc(start,end)
       else projectile(from,{...end,size:0},range/1250,i===8?18:14)
-      const hits=monsters.filter(q=>!q.dead&&(i!==37||q.active)&&frame(q).hit).sort((u,v)=>frame(u).along-frame(v).along)
+      const hits=foes().filter(q=>!q.dead&&(i!==37||q.active)&&frame(q).hit).sort((u,v)=>frame(u).along-frame(v).along)
       hits.forEach((q,k)=>{
         const d=max(0,frame(q).along)
         const f=spread(el,hits.length)/s.count*(i===39&&k?.65:i===30?1-.33*d/range:1)
@@ -256,7 +256,7 @@ function launch(i,m,from){
     if(!rad&&m?.dead)return
     if(el===3)arc(pos(center.x+sin(j*12+now)*67,center.y-467),center)
     impact(center);spellSound(i,true)
-    const hits=rad?monsters.filter(q=>!q.dead&&dst(center,q)<=rad):[m]
+    const hits=rad?foes().filter(q=>!q.dead&&dst(center,q)<=rad):[m]
     for(const q of hits){
       if(i===18){const last=storm.get(q),n=last?.j===j-1?last.n+1:1;storm.set(q,{j,n});slowEnemy(q,.2+n*.1,1.3)}
       if(i===25&&j===0)addLoad(q)

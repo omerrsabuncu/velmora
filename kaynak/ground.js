@@ -353,7 +353,7 @@ function castOne(c, o, contact) {
     castShape(c, m, -120, -184, 240, 240, -9, 1, contact)
   } else {
     const { frame, gait } = artIndex[o.species], u = 138 * o.size, face = o.face || 1
-    const { mask } = beastFrame(frame, !!o.striking, G.zone)
+    const mask = o.shade || beastFrame(frame, !!o.striking, G.zone).mask
     const age = o.dead ? now - o.died : 0
     if (o.dead) c.globalAlpha *= clamp(1 - age * 1.3, 0, 1)
     const lift = flightHeight(gait) * o.size

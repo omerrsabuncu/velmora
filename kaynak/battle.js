@@ -146,7 +146,7 @@ function select(m) {
   G.d = dir(ang(G, m))
 }
 function cycle() {
-  let a = monsters
+  let a = foes()
     .filter((m) => !m.dead && G.zone && dst(G, m) < 1280)
     .sort((x, y) => dst(G, x) - dst(G, y))
   if (!a.length)
@@ -438,6 +438,9 @@ function pokeTick() {
   try { skill(5) } finally { target = keep }
   if (!poke.held) poke = null
 }
+// Vurulabilecekler. Düelloda yalnız rakip vurulur (ortak/duello.js).
+let foes = () => monsters,
+  duelFall = () => false
 function hitPlayer(n, who) {
   if (gameOver) return
   rest = false
@@ -468,6 +471,7 @@ function hitPlayer(n, who) {
     cancelTown('Canın %50 altına düştü. Town iptal edildi.')
   }
   if (G.hp <= 0) {
+    if (duelFall()) return
     deathLoss()
     defeat()
   }

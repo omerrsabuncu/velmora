@@ -274,7 +274,7 @@ setInterval(() => {
 }, 45)
 setInterval(() => {
   if (!linked || !session) return
-  post({ t: 'p', x: r1(G.x), y: r1(G.y), d: G.d, w: [G.worn[0], G.worn[3]], l: G.level, z: G.zone, h: round((1000 * G.hp) / st.hp) / 1000, m: round((1000 * G.mp) / st.mp) / 1000, r: rest ? 1 : 0, s: shield > 0 && guardEnd > now ? 1 : 0, k: gameOver ? 1 : 0, o: townTime ? 1 : 0, v: awake() ? 1 : 0, c: round(G.clock) })
+  post({ t: 'p', x: r1(G.x), y: r1(G.y), d: G.d, w: [G.worn[0], G.worn[3]], l: G.level, z: G.zone, h: round((1000 * G.hp) / st.hp) / 1000, m: round((1000 * G.mp) / st.mp) / 1000, r: rest ? 1 : 0, s: shield > 0 && guardEnd > now ? 1 : 0, k: gameOver ? 1 : 0, o: townTime ? 1 : 0, v: awake() ? 1 : 0, f: now < combatUntil ? 1 : 0, c: round(G.clock) })
 }, 80)
 setInterval(() => { post({ t: 'q', n: tick() }) }, 2000)
 setInterval(() => {

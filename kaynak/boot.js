@@ -151,7 +151,7 @@ function tone(id, m = null) {
 function hitTest(x, y) {
   let p = worldPoint(x, y)
   let box = G.boxes.find((o) => abs(p.x - o.x) < 41 && abs((p.y - o.y)*camera.pitch + 15) < 32)
-  let alive = monsters
+  let alive = foes()
     .filter(
       (m) =>
         !m.dead &&

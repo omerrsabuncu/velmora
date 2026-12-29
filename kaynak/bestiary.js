@@ -124,14 +124,67 @@ const rhythms = {
   spirit: 1.48,
 }
 // World units. Footfall cadence follows distance. Telegraph ends on the strike pose.
+// Yürüyüş kareleri: terrain/gait.py tek pozdan üretir. 12 kare bir tam adımdır.
+const WALK = 12,
+  walkPad = { 7: 26, 9: 26, 15: 26, 23: 26, 16: 14 },
+  // 130 birimlik yolda kaç tam adım. Ayaklar yolla birlikte hareket eder.
+  cadence = { heavy: 1.45, runner: 1.7, claw: 2.1, blade: 1.6, leap: 1.35, coil: 1.3 },
+  alwaysMoving = { wing: 1.65, spirit: 0.42, coil: 0.34 }
+// Bölge rengine uydurmak iş ister. Kareler birer birer hazırlanır; hazır değilse en yakını kullanılır.
+const walkCache = new Map()
+let walkBudget = 0,
+  walkClock = 0
+function walkFrame(frame, n, z) {
+  const key = frame * 256 + n * 16 + z
+  let s = walkCache.get(key)
+  if (s) {
+    walkCache.delete(key)
+    walkCache.set(key, s)
+    return s
+  }
+  const t = performance.now()
+  if (t - walkClock > 7) {
+    walkClock = t
+    walkBudget = 1
+  }
+  if (walkBudget-- > 0) {
+    const sheet = images['walk' + floor(frame / 8)],
+      size = sheet.width / WALK,
+      tile = document.createElement('canvas')
+    tile.width = tile.height = size
+    const c = tile.getContext('2d', { willReadFrequently: true })
+    c.drawImage(sheet, n * size, (frame % 8) * size, size, size, 0, 0, size, size)
+    const d = c.getImageData(0, 0, size, size)
+    settlePixels(d.data, size, size, soilOf(z), { reach: 0, tint: 0.14, light: 0.95 })
+    c.putImageData(d, 0, 0)
+    const g = ((walkPad[frame] || 0) * size) / (248 + 2 * (walkPad[frame] || 0))
+    s = { tile: toTexture(tile), mask: maskOf('w' + frame + '.' + n, tile, [g, g, size - 2 * g, size - 2 * g], 80), key }
+    if (walkCache.size >= 180) walkCache.delete(walkCache.keys().next().value)
+    walkCache.set(key, s)
+    return s
+  }
+  for (let k = 1; k <= WALK / 2; k++)
+    for (const q of [n - k, n + k]) {
+      const near = walkCache.get(frame * 256 + ((q + WALK) % WALK) * 16 + z)
+      if (near) return near
+    }
+  return null
+}
+// Bu yaratık şu an hangi karede. null ise durma pozu kullanılır.
+function walkPhase(m, gait) {
+  const live = alwaysMoving[gait]
+  if (m.walk && cadence[gait]) return m.step * cadence[gait] + m.seed
+  if (live) return (now * live) + m.seed
+  return null
+}
 // Reuse only small contact frames. Applying a filter to the full scene for each hit
 // is particularly expensive when an area spell catches a whole camp.
 const contactFrames = new Map()
-function contactFrame(pack, cell, frame, action, mode) {
-  const key = frame * 8 + Number(action) * 4 + mode
+function contactFrame(source, id, mode) {
+  const key = id + ':' + mode
   if (!contactFrames.has(key)) {
     const tile = document.createElement('canvas')
-    tile.width = tile.height = min(224, cell)
+    tile.width = tile.height = min(224, source.width)
     const c = tile.getContext('2d')
     c.filter =
       mode === 3
@@ -139,18 +192,8 @@ function contactFrame(pack, cell, frame, action, mode) {
         : mode === 2
           ? 'brightness(1.86)'
           : 'brightness(1.37)'
-    c.drawImage(
-      pack,
-      (frame % 4) * cell,
-      (floor(frame / 4) % 4) * cell,
-      cell,
-      cell,
-      0,
-      0,
-      tile.width,
-      tile.height,
-    )
-    if (contactFrames.size >= 32) contactFrames.delete(contactFrames.keys().next().value)
+    c.drawImage(source, 0, 0, tile.width, tile.height)
+    if (contactFrames.size >= 72) contactFrames.delete(contactFrames.keys().next().value)
     contactFrames.set(key, tile)
   }
   return contactFrames.get(key)
@@ -165,15 +208,19 @@ function drawCreature(m, x, y) {
     ghost = gait === 'spirit',
     wing = gait === 'wing',
     base = flightHeight(gait)
-  const step = sin(m.step * T),
-    swing = m.walk ? abs(step) : 0,
+  // Havadakiler hız değişince sıçramasın diye kendi saatini taşır.
+  const raw = m.dead ? null : walkPhase(m, gait),
+    beat = raw === null ? 0 : (((frozen ? (m.beat ?? raw) : raw) % 1) + 1) % 1,
+    hop = frame === 16 && m.walk && raw !== null && beat > 0.25 && beat < 0.75 ? sin(((beat - 0.25) / 0.5) * PI) : 0
+  if (!frozen) m.beat = beat
+  const step = sin(beat * T),
     phase = now * (wing ? 8 : ghost ? 3 : 2.64) + m.seed
   let fall = 0,
     height =
       base +
       (base ? sin(phase) * (wing ? 6 : 4) : 0) +
-      swing * (gait === 'leap' ? 23 : gait === 'heavy' ? 3 : 6)
-  let lean = m.walk ? step * 0.043 : 0.012 * sin(phase),
+      hop * 30
+  let lean = m.walk ? step * 0.012 : raw === null ? 0.006 * sin(phase) : 0,
     stretch = 0,
     action = false
   let rate = clamp((now - m.hit) / 0.34, 0, 1)
@@ -191,8 +238,7 @@ function drawCreature(m, x, y) {
     height += (base ? -base * 0.76 : gait === 'leap' ? 29 : gait === 'runner' ? 14 : 5) * lunge
     action = gait === 'blade' ? false : rate < 0.63
     lean -= (gait === 'blade' ? 0.27 : 0.092) * lunge
-  } else if (!frozen && wing) action = sin(phase) > 0.4
-  else if (!frozen && m.walk && ['leap', 'runner', 'claw'].includes(gait)) action = step > 0.36
+  }
   if (frozen) {
     lean = 0
     height = base
@@ -220,19 +266,29 @@ function drawCreature(m, x, y) {
   m.striking = action
   const u = 138 * sz,
     sy = beastBase(frame, action, G.zone, gait) + (!ghost ? fall * 0.14 : 0)
-  const pack = images['pack' + (floor(frame / 16) + (action ? 2 : 0))],
-    cell = pack.width / 4
+  // Vuruş ve düşüş pozu dışında yürüyüş karesi; durunca hafif nefes.
+  const pose = !action && raw !== null ? walkFrame(frame, floor(beat * WALK) % WALK, G.zone) : null,
+    still = pose || beastFrame(frame, action, G.zone),
+    g = pose ? ((walkPad[frame] || 0) * u) / 248 : 0,
+    breath = pose || m.dead || frozen ? 1 : 1 + 0.011 * sin(phase)
+  m.shade = pose?.mask || null
+  // Yön değişince bir anda ters dönmez.
+  if (m.turnTo !== face) {
+    m.turnAt = m.turnTo ? now : 0
+    m.turnTo = face
+  }
+  const spin = clamp((now - (m.turnAt || 0)) / 0.13, 0, 1),
+    flip = spin < 1 ? (spin < 0.5 ? -max(0.3, 1 - 2 * spin) : max(0.3, 2 * spin - 1)) : 1
   ctx.save()
   ctx.translate(x + cos(a) * stretch, y + sin(a) * stretch * ratio - height * sz)
-  ctx.scale(face, 1)
+  ctx.scale(face * flip, breath)
   const pivot = !ghost ? u * 0.23 * fall : 0
   ctx.translate(0, -pivot)
   ctx.rotate(lean)
   ctx.translate(0, pivot)
   const mode = m.hurt > now ? (m.hurt - now > 0.04 ? 2 : 1) : m.freeze > now || m.slow > now ? 3 : 0
-  if (mode) ctx.drawImage(contactFrame(pack, cell, frame, action, mode), -u * 0.5, -u * (1 - sy), u, u)
-  else
-    ctx.drawImage(beastFrame(frame, action, G.zone).tile, -u * 0.5, -u * (1 - sy), u, u)
+  const tile = mode ? contactFrame(still.tile, pose ? 'w' + pose.key : 's' + ((frame * 2 + Number(action)) * 16 + G.zone), mode) : still.tile
+  ctx.drawImage(tile, -u * 0.5 - g, -u * (1 - sy) - g, u + 2 * g, u + 2 * g)
   ctx.restore()
   if (!m.dead && rate < 0.55 && m.len && gait === 'blade') {
     ctx.save()

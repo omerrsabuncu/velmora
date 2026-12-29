@@ -10,7 +10,7 @@ const put = (mark, text) => {
   if (at < 0) throw Error('Yer bulunamadı: ' + mark)
   html = html.slice(0, at) + text + '\n;' + html.slice(at)
 }
-put('\ninit().catch(', '\n' + fs.readFileSync('ortak/son.js', 'utf8') + '\n;' + fs.readFileSync('ortak/avlar.js', 'utf8') + '\n;' + fs.readFileSync('ortak/parti.js', 'utf8'))
+put('\ninit().catch(', '\n' + fs.readFileSync('ortak/son.js', 'utf8') + '\n;' + fs.readFileSync('ortak/avlar.js', 'utf8') + '\n;' + fs.readFileSync('ortak/parti.js', 'utf8') + '\n;' + fs.readFileSync('ortak/duello.js', 'utf8'))
 put(fs.readFileSync('world.js', 'utf8'), fs.readFileSync('ortak/on.js', 'utf8') + '\n')
 fs.writeFileSync(path.join(out, 'oyun.gz'), zlib.gzipSync(html, { level: 9 }))
 const url = (f, type) => `url(data:${type};base64,${fs.readFileSync(f).toString('base64')})`, kara = (n) => url('art/kara/' + n + '.webp', 'image/webp')

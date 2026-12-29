@@ -185,7 +185,7 @@ button:disabled {
   letter-spacing: 0.04em;
 }
 #hp,
-#enemy span {
+#enemy .meter span {
   background: linear-gradient(#981921, #d94236 31%, #a0181e 66%, #64141a);
 }
 #mp {
