@@ -2,7 +2,7 @@
 const schools=['Temel','Flame','Glacier','Lightning']
 const colors=['#eed49e','#ff8544','#78d9ff','#cf96ff','#78ffdd']
 const spells=Array(40).fill(null)
-const chapters=[[0,1,2,3,4,40],[7,8,28,30,29,10,11,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
+const chapters=[[0,1,2,3,4,40],[7,8,28,30,29,11,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
 function define(i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info){
   spells[i]={i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info,c:colors[el],
     passive:mode==='passive',sprite:i>=28?i-28:null}
@@ -18,8 +18,7 @@ define(8,1,1,'Alev Mızrağı',5,3.7,21,0.42,3,635,'line',0,1,'Seçtiğin yöne 
 define(28,1,1,'Tutuşturma',7,3.1,20,0.2,3,560,'unit',0,1,'Seçili düşmanı olduğu yerde tutuşturur. Küçük bir ilk vuruştan sonra düşman 5 saniye yanar. Yeniden atarsan süre baştan başlar. Yazan hasar yanmanın tamamıdır.')
 define(29,1,1,'Alev Duvarı',14,6,32,0.45,10,565,'wall',0,12,'Seçtiğin yere 6 saniye hiç sönmeden yanan bir alev duvarı çeker. Duvarın içindeki düşmanlar sürekli hasar alır. Yazan hasar 6 saniyenin toplamıdır.')
 define(30,1,1,'Ejder Nefesi',10,9,9,0.18,5.5,410,'breath',0,10,'Tuşu basılı tuttukça asandan imlece doğru alev saçar, en çok 4 saniye. Bu sırada yavaşça yürüyebilirsin. Saniyede 9 mana harcar. Yakındaki düşman tam hasar alır, uzaktaki en çok %33 daha az. Erken bırakırsan beklemesi kısalır. Yazan hasar 4 saniyenin toplamıdır.')
-define(10,1,1,'Lav Kırığı',19,5,38,0.5,7,560,'line',0,1,'Asanı yere vurursun, zemin seçtiğin yöne doğru yarılır. Yarığın üstündeki bütün düşmanlara alev fışkırır ve bir kez sert vurur.')
-define(11,1,1,'Alev Sütunu',26,6.2,54,0.7,10,600,'unit',0,1,'Seçili düşmanı yerden fışkıran bir alev sütunuyla sarar. Yarısı ilk patlamada, kalanı 1 saniye içinde vurur. Düşmanı önce Tutuşturma ile yaktıysan sütun büyür ve %35 daha fazla vurur.')
+define(11,1,1,'Alev Sütunu',22,6.2,54,0.7,10,600,'unit',0,1,'Seçili düşmanı yerden fışkıran bir alev sütunuyla sarar. Yarısı ilk patlamada, kalanı 1 saniye içinde vurur.')
 define(13,1,1,'Göktaşı',35,6.15,85,1.15,22,690,'ground',245,1,'Seçtiğin yere göktaşı düşürür. 0,58 saniye sonra çarpar ve 245 birimlik alandaki bütün düşmanlara hasar verir.')
 define(14,2,2,'Kırağı',5,0,0,0,0,0,'passive',0,1,'Hareket hızın ve savunman sürekli %10 artar. Buz büyülerin vurduğu düşmanı 2 saniye %20 yavaşlatır. Buz İğnesi yavaşlatmaz.')
 define(15,2,2,'Buz Mızrakları',5,3.18,18,0.35,3.2,615,'line',0,3,'Seçtiğin yöne art arda üç buz mızrağı atar. Hattaki bütün düşmanlara vurur. Yazan hasar üç mızrağın toplamıdır.')
@@ -57,6 +56,18 @@ function dash(){
   if(aimMode(id)!=='blink')return arm(id)
   aiming=null
   skill(id,castPoint(id,cursorGround()||stepAt(G,G.d*PI/4,spellRange(id))))
+}
+// Birbirini güçlendiren büyüler. Açıklamada ayrı satırda görünür; kuralı değişirse yazısı da değişmeli.
+const combos={
+  7:'Yanan düşmana doğrudan ateş hasarın %7 artar.',
+  8:'Alev Duvarı’nın içinden geçerse büyür ve %40 daha fazla vurur. Parti arkadaşının duvarı da sayılır.',
+  29:'İçinden attığın Alev Mızrağı büyür ve %40 daha fazla vurur.',
+  28:'Yanan düşmana Alev Sütunu %35 daha fazla vurur.',
+  11:'Önce Tutuşturma ile yakarsan sütun büyür ve %35 daha fazla vurur.',
+  23:'Bağladığı düşmanlara Voltaj ve Deşarj birlikte vurur.',
+  36:'Zincir Yıldırım ile bağlı düşmanlarda yük biriktirir. Deşarj bu yükü patlatır.',
+  38:'Voltaj’ın biriktirdiği her yük hasarını %18 artırır, en çok 3 yük.',
+  25:'Zincir Yıldırım ile bağlı düşmanlara bir yük ekler, Deşarj onu patlatır.',
 }
 function eligible(i, state = G) {
   const s=spells[i]

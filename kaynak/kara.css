@@ -490,3 +490,6 @@
 .kkapi .kust{color:#9fc7cf}
 .kkapi .kall{margin-top:16px;justify-content:center}
 .kkapi .btn:disabled{opacity:.55;cursor:default}
+
+#hud .kkombo{margin:8px 0;padding:6px 9px;border-left:3px solid #e0a24a;background:#241708;color:#f3d9a4}
+#hud .kkombo b{color:#ffc562;font-weight:600;margin-right:4px}

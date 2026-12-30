@@ -88,7 +88,6 @@ const voices = {
   4: ['rise', 2.11, 'hiss', 1.38, 0.08],
   5: ['staff', 1.22, 'staff', 0.92, 0.23],
   8: ['blaze', 1.78, 'staff', 0.87, 0.2],
-  10: ['staff', 0.65, 'blaze', 0.72, 0.15],
   11: ['rise', 0.7, 'blaze', 0.62, 0.1],
   13: ['blaze', 0.69, 'staff', 0.58, 0.25],
   15: ['ice', 1.81, 'ice', 1.51, 0.17],
@@ -121,7 +120,7 @@ function spellSound(i, hit = false, delay = 0) {
       cut,
       i === 5 ? 0.39 : spells[i].count > 1 ? 0.52 : 1.25,
     )
-    if ([2, 10, 11, 13, 16, 24, 27].includes(i))
+    if ([2, 11, 13, 16, 24, 27].includes(i))
       playFX(i === 13 ? 'blaze' : 'staff', i === 27 ? 0.46 : 0.8, 0.28, 0.016, 0.27, 0.63)
     if (i === 20 || i === 27)
       for (let j = 1; j <= 3; j++)

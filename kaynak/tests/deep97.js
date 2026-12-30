@@ -137,8 +137,8 @@ assert.equal(G.worn[0],null)
 assert(count('branch~10')===1&&valid(G))
 console.log('Potions, stacking, shared cooldown, +1…10, failure, disk error, double click, bank, stat overflow OK')
 const spellIds=chapters.flat()
-assert.equal(new Set(spellIds).size,36)
-assert.equal(new Set(spellIds.map(i=>rune(i))).size,36)
+assert.equal(new Set(spellIds).size,35)
+assert.equal(new Set(spellIds.map(i=>rune(i))).size,35)
 const stub=spawn.find(m=>m.species==='ram')
 function trial(branch=1){
   resetState(fresh())
@@ -175,7 +175,7 @@ for(const i of spellIds){
  if(i===36)assert(!voltage)
  assert(Number.isFinite(G.mp+G.hp+q.hp),s.n)
 }
-console.log('36 unique skills and icons, all active casts, target checks, effects, stats OK')
+console.log('35 unique skills and icons, all active casts, target checks, effects, stats OK')
 const q=trial(3)
 const ally=monster({...stub,level:35,x:q.x+100,y:q.y},1)
 monsters.push(ally);ally.hp=ally.maxhp=30000

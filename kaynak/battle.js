@@ -174,7 +174,7 @@ function walk(dt) {
     ay = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'))
   let a,
     amount =
-      dt * 300 * movementRate() * (breath ? FLAME.breath.move : cast?.i === 10 ? 0 : cast && cast.i !== 5 && cast.i!==32 ? 0.42 : 1),
+      dt * 300 * movementRate() * (breath ? FLAME.breath.move : cast && cast.i !== 5 && cast.i!==32 ? 0.42 : 1),
     speed = amount
   if (ax || ay) {
     stopPath()

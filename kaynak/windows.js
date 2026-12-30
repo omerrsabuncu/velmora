@@ -213,10 +213,11 @@ function rankText(id) {
   if(id===40)return 'Parti arkadaşına'
   return s.f?damageBase(id)+' toplam hasar':aimTitle(id)
 }
+const comboLine=i=>combos[i]?'<p class="kkombo"><b>Kombo</b> '+combos[i]+'</p>':''
 function runeTip(i){
   const s=spells[i]
-  if(!eligible(i))return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><p>'+s.info+'</p><small class="'+(passiveLock(i)?'worse':'')+'">'+(passiveLock(i)?passiveLock(i):(s.page?schools[s.page]+' · ':'')+'Seviye '+s.lvl)+'</small></div>'
-  return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><br><small>'+(s.passive?'Pasif':aimTitle(i))+'</small><p>'+s.info+'</p>'+(fading(i)?'<small class="worse">Temel büyü: 10. seviyeden sonra güçlenmez.</small>':'')+(s.passive?'':'<div>'+rankText(i)+'</div><small>'+s.mp+' mana　·　'+(+castTime(i).toFixed(2))+' sn hazırlık<br>'+cooldown(i)+' sn bekleme　·　'+(spellRange(i)?spellRange(i)+' menzil':'Kendi çevrende')+'</small>')+'</div>'
+  if(!eligible(i))return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><p>'+s.info+'</p>'+comboLine(i)+'<small class="'+(passiveLock(i)?'worse':'')+'">'+(passiveLock(i)?passiveLock(i):(s.page?schools[s.page]+' · ':'')+'Seviye '+s.lvl)+'</small></div>'
+  return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><br><small>'+(s.passive?'Pasif':aimTitle(i))+'</small><p>'+s.info+'</p>'+comboLine(i)+(fading(i)?'<small class="worse">Temel büyü: 10. seviyeden sonra güçlenmez.</small>':'')+(s.passive?'':'<div>'+rankText(i)+'</div><small>'+s.mp+' mana　·　'+(+castTime(i).toFixed(2))+' sn hazırlık<br>'+cooldown(i)+' sn bekleme　·　'+(spellRange(i)?spellRange(i)+' menzil':'Kendi çevrende')+'</small>')+'</div>'
 }
 function lookButtons() {
   const group = ['Bordo', 'Bakır', 'Gece', 'Kül']

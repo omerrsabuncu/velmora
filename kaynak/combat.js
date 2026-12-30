@@ -93,8 +93,10 @@ function aimingGuide() {
     ellipse(p.x, p.y, s.rad, s.rad * ratio, c + 'ce', false, 2.5)
     ellipse(p.x, p.y, 9, 6, c, true)
   } else {
-    line(G.x, G.y, p.x, p.y, c + '48', i === 10 ? 118 : 30)
-    line(G.x, G.y, p.x, p.y, c, 2)
+    line(G.x, G.y, p.x, p.y, c + '48', 30)
+    // Yanan duvardan geçecekse nişan çizgisi parlar.
+    const hot = i === 8 && wallOnPath(G, p) !== null
+    line(G.x, G.y, p.x, p.y, hot ? '#fff0a8' : c, hot ? 5 : 2)
     ellipse(p.x, p.y, 12, 8, c, false, 2)
   }
   ctx.restore()

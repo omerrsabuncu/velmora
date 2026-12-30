@@ -178,7 +178,7 @@ if (window.VELMORA_DENEME) (() => {
       const g = node('buyu')
       for (const s of list.filter((s) => s.page === pg).sort((a, b) => a.lvl - b.lvl)) {
         const b = node((s.passive ? 'pasif' : '') + cls(s.i), null, 'button')
-        b.type = 'button'; b.innerHTML = s.i === 5 ? relic('oak') : rune(s.i); b.dataset.hint = s.n + ' · Sv. ' + s.lvl + (s.passive ? ' · Pasif' : '') + '|' + s.info
+        b.type = 'button'; b.innerHTML = s.i === 5 ? relic('oak') : rune(s.i); b.dataset.hint = s.n + ' · Sv. ' + s.lvl + (s.passive ? ' · Pasif' : '') + '|' + s.info + (combos[s.i] ? ' Kombo: ' + combos[s.i] : '')
         b.dataset.buyu = s.i
         b.onclick = () => { b.blur(); use(s.i) }
         b.oncontextmenu = (e) => { e.preventDefault(); mark(s.i, marks[s.i] === KEEP ? DROP : marks[s.i] === DROP ? DROP : KEEP) }

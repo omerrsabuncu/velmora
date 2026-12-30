@@ -1,10 +1,9 @@
-// Flame dalının özel büyüleri: Tutuşturma (28), Ejder Nefesi (30), Alev Duvarı (29), Lav Kırığı (10), Alev Sütunu (11).
+// Flame dalının özel büyüleri: Tutuşturma (28), Ejder Nefesi (30), Alev Duvarı (29), Alev Sütunu (11).
 // Kurallar üstte, çizim altta. Hasar yalnız burada ve magic.js launch içinde verilir; çizim hasar üretmez.
 const FLAME = {
   ignite: { first: 0.4, ticks: 5 }, // ilk vuruşun payı, sonra saniyede bir yanma
-  breath: { max: 4, tick: 0.4, turn: 7, half: 0.42, mana: 9, rest: 5.5, move: 0.7 },
-  wall: { life: 6, tick: 0.5, half: 195 },
-  rift: { speed: 1100, wide: 80, life: 2.1 },
+  breath: { max: 4, tick: 0.4, turn: 7, half: 0.55, mana: 9, rest: 5.5, move: 0.7 },
+  wall: { life: 6, tick: 0.5, half: 195, bonus: 1.4 }, // içinden geçen Alev Mızrağı 1,4 kat vurur
   pillar: { burst: 0.5, bonus: 1.35 }, // yanan mobda sütun büyür ve 1,35 kat vurur
 }
 // Temel atışlar Flame'de 10. seviyenin gücünde kalır; sonrasında yerlerini dal büyüleri alır.
@@ -16,8 +15,23 @@ const along = (o, a, q) => {
   return { far: dx * cos(a) + dy * sin(a), side: abs(dy * cos(a) - dx * sin(a)) }
 }
 let hitBy = null // küçük yanma vuruşunun büyüsü; yalnız Deneme alanındaki hasar ölçümü okur
+// Duvar ve nefes 4 moba kadar herkese tam vurur; sonrası paylaşılır.
+const crowdShare = (n) => (n > 4 ? sqrt(4 / n) : 1)
 const later = (delay, run) => due.push({ at: now + delay, run })
 
+// Mızrağın yolu yanan bir duvarı kesiyor mu: 0–1 arası geçiş yeri, yoksa null. Duvarlar effects listesindedir, arkadaşınki de sayılır.
+function wallOnPath(o, to) {
+  let best = null
+  for (const z of effects) {
+    if (z.type !== 'alan' || z.i !== 29 || now - z.t > FLAME.wall.life) continue
+    const p = along(z, z.a, o), q = along(z, z.a, to), n = (v) => (v.y - z.y) / ratio * cos(z.a) - (v.x - z.x) * sin(z.a), a = n(o), b = n(to)
+    // Hedef duvarın içindeyse de alevden geçmiş olur.
+    const u = a * b < 0 ? a / (a - b) : abs(b) < 40 ? 0.9 : null
+    if (u === null || abs(p.far + (q.far - p.far) * u) > z.r + 16) continue
+    best = best === null ? u : min(best, u)
+  }
+  return best
+}
 // launch içinden çağrılır. strike(q, pay) hasarı ve Kor Yüreği yanmasını uygular.
 function flameCast(i, m, from, a, strike) {
   const s = spells[i], origin = pos(G.x, G.y)
@@ -26,11 +40,14 @@ function flameCast(i, m, from, a, strike) {
     const hit = foes().filter((q) => !q.dead).map((q) => ({ q, ...along(origin, a, q) }))
       .filter((v) => v.far >= -10 && v.far <= s.range + 18 && v.side <= 34 + v.q.size * 27).sort((u, v) => u.far - v.far)[0]
     const far = hit ? max(20, hit.far) : s.range, q = hit?.q, to = q ? { x: q.x, y: q.y, size: q.size } : { ...stepAt(origin, a, far), size: 0 }, time = clamp(far / 1250, 0.05, 0.55)
-    effect('missile', from, s.c, time, 19, { to, kind: i })
+    const pass = wallOnPath(origin, to), hot = pass !== null
+    effect('missile', from, s.c, time, 19, { to, kind: i, ...(hot ? { lvl: 1, a: clamp(pass, 0, 0.9) } : {}) })
+    if (hot) later(time * clamp(pass, 0, 0.9), () => { const w = pos(origin.x + (to.x - origin.x) * pass, origin.y + (to.y - origin.y) * pass); burst(w, '#ffd27a', 26, 190, 44); spellSound(29, true) })
     if (q) later(time, () => {
       if (q.dead) return
-      strike(q, 1)
-      effect('impact', q, s.c, 0.62, 88 * q.size, { i, a, own: true }); burst(q, s.c, 16, 130, 30); spellSound(i, true)
+      strike(q, hot ? FLAME.wall.bonus : 1)
+      if (hot) floating(q, 'Alevlendi', '#fff0b0', creatureHeight(q) + 62)
+      effect('impact', q, s.c, 0.62, 88 * q.size * (hot ? 1.3 : 1), { i, a, own: true }); burst(q, s.c, 16, 130, 30); spellSound(i, true)
     })
     return true
   }
@@ -51,19 +68,9 @@ function flameCast(i, m, from, a, strike) {
     spellSound(i, true)
     for (let k = 0; k < n; k++) later(0.2 + k * tick, () => {
       const hits = foes().filter((q) => { if (q.dead) return false; const v = along(mid, way, q); return abs(v.far) <= half + 14 && v.side <= 34 + q.size * 24 })
-      for (const q of hits) strike(q, spread(1, hits.length) / n, true)
+      for (const q of hits) strike(q, crowdShare(hits.length) / n, true)
       if (k % 3 === 2) spellSound(i, true)
     })
-    return true
-  }
-  if (i === 10) {
-    const { speed, wide, life } = FLAME.rift
-    effect('alan', origin, s.c, life, s.range, { i, a })
-    effect('quake', stepAt(origin, a, 34), '#ff8b3a', 0.36, 74)
-    spellSound(i, true)
-    const hits = foes().filter((q) => { if (q.dead) return false; const v = along(origin, a, q); return v.far >= -24 && v.far <= s.range + 20 && v.side <= wide + q.size * 22 })
-    const share = spread(1, hits.length)
-    for (const q of hits) later(clamp(along(origin, a, q).far, 0, s.range) / speed + 0.06, () => { if (!q.dead) { strike(q, share); burst(q, s.c, 14, 150, 24) } })
     return true
   }
   if (i === 11) {
@@ -122,7 +129,7 @@ function breathStep(dt) {
     const v = along(G, breath.a, q)
     return v.far >= -10 && v.far <= s.range + 16 && v.side <= 26 + v.far * Math.tan(half) + q.size * 20
   })
-  for (const q of hits) breath.strike(q, (spread(1, hits.length) * (1 - (0.33 * clamp(along(G, breath.a, q).far, 0, s.range)) / s.range)) / round(most / tick), true)
+  for (const q of hits) breath.strike(q, (crowdShare(hits.length) * (1 - (0.33 * clamp(along(G, breath.a, q).far, 0, s.range)) / s.range)) / round(most / tick), true)
 }
 
 // ---- Çizim. Yerden yükselen her alev kendi derinliğinde çizilir; mobların arkasında ve önünde doğru durur.
@@ -143,18 +150,6 @@ function flameUnits() {
         const o = stepAt(z, z.a, (u * 2 - 1) * z.r + jag(k) * 7), steep = abs(sin(z.a)), y = o.y + jag(k + 40) * 11, h = (104 + 34 * jag(k + 9) + 13 * sin(now * 6 + k * 2.1)) * grow
         // Dikine duran duvar da kalın görünsün: alevler iki yana dağılır.
         add(o.x + (k % 2 ? 1 : -1) * 21 * steep, y, () => { flameTongue(0, 6, h, 17, k + 0.37 * k, 0.96); if (rich) flameTongue(jag(k + 3) * (12 + 26 * steep), 9, h * 0.6, 13, k * 3 + 1, 0.9) })
-      }
-    } else if (z.i === 10) {
-      const n = rich ? 13 : 9
-      for (let k = 0; k <= n; k++) {
-        const d = 46 + (k / n) * (z.r - 46), age = t - d / FLAME.rift.speed
-        if (age < 0 || age > 0.8) continue
-        const o = stepAt(z, z.a, d), side = jag(k + 5) * 34, x = o.x - sin(z.a) * side, y = o.y + cos(z.a) * side * ratio, q = age / 0.8, up = sin(PI * min(1, q * 1.15)) ** 0.7
-        add(x, y, () => {
-          if (k % 2 === 0) blast(0, -22, 50, q * 1.1, k, 0.95)
-          flameTongue(-14, 4, 150 * up, 18, k, 1); flameTongue(17, 8, 108 * up, 14, k * 2 + 1, 0.95)
-          for (let j = 0; j < 3; j++) boulder(jag(k * 3 + j) * 70 * q, -(110 + 60 * jag(j + k)) * 4 * q * (1 - q), 5 + 3 * abs(jag(j + 2 * k)), q * 8 + j, clamp((1 - q) * 3, 0, 1))
-        })
       }
     } else if (z.i === 11) {
       if (z.on && !z.on.dead) { z.x = z.on.x; z.y = z.on.y }
@@ -188,7 +183,7 @@ function puffs(add, o, turn, from, to, alpha, range) {
   for (let k = 0; k < n; k++) {
     const u = (now / life + k / n + jag(k) * 0.02) % 1, born = now - u * life
     if (born < from || (to && born > to)) continue
-    const a = turn(born) + jag(k + floor(now / life + k / n) * 7) * 0.34, d = 34 + (range - 24) * u ** 0.86, g = stepAt(o, a, d), mix = clamp(u * 1.7, 0, 1)
+    const a = turn(born) + jag(k + floor(now / life + k / n) * 7) * 0.42, d = 34 + (range - 24) * u ** 0.86, g = stepAt(o, a, d), mix = clamp(u * 1.7, 0, 1)
     const x = o.x + dx + (g.x - o.x - dx) * mix, h = up * (1 - mix) + 26 * mix, r = 15 + 66 * u, y = o.y + (g.y - o.y) * clamp(u * 1.3, 0, 1)
     add(x, y + (sin(a) > 0.25 ? 6 : 0), () => {
       if (u > 0.55 && k % 3 === 0) mist(0, -h - 26, r * 0.8, u * 0.8, '#4c3a34', k, 0.4 * alpha)
@@ -197,7 +192,7 @@ function puffs(add, o, turn, from, to, alpha, range) {
     })
   }
 }
-// Yerdeki yanık, kor ve yarıklar: mobların altında kalır.
+// Yerdeki yanık ve kor: mobların altında kalır.
 function flameGround() {
   spearGround()
   for (const z of effects) {
@@ -211,15 +206,6 @@ function flameGround() {
         ctx.globalAlpha = 0.7 * show; ellipse(o.x, o.y, 48, 25, '#120805', true)
         ctx.globalAlpha = 1; solid(() => glow(o.x, o.y, 64, '#ff5a14', 0.5 * show), 1, 'lighter')
       }
-    } else if (z.i === 10) {
-      const front = min(z.r, t * FLAME.rift.speed), shut = clamp(left / 0.8, 0, 1), n = 15, hot = clamp(1.5 - t, 0, 1)
-      const node = (k) => { const o = stepAt(z, z.a, min(front, (k / n) * z.r)), s = k ? jag(k) * 17 : 0; return [o.x - sin(z.a) * s, o.y + cos(z.a) * s * ratio] }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-      const last = ceil((front / z.r) * n)
-      for (const [w, c, al, mode] of [[58, '#0d0604', 0.55, 'source-over'], [34, '#1b0a05', 0.95, 'source-over'], [21, '#e23c08', 0.35 + 0.65 * hot, 'lighter'], [10, '#ffb13a', hot, 'lighter'], [4, '#fff3c0', hot, 'lighter']]) solid(() => {
-        for (let k = 0; k < last; k++) { const [x, y] = node(k), [u, v] = node(k + 1), taper = (0.55 + 0.45 * sin((k / n) * PI)) * shut; line(x, y, u, v, c, max(0.5, w * taper)) }
-        for (let k = 1; k < last; k += 2) for (const s of [-1, 1]) { const [x, y] = node(k), a = z.a + s * (0.8 + 0.3 * jag(k)), e = stepAt(pos(x, y), a, 46 + 26 * jag(k + s)); line(x, y, e.x, e.y, c, max(0.4, w * 0.36 * shut)) }
-      }, al * min(1, shut * 1.6), mode)
     } else if (z.i === 11) {
       const show = clamp(t * 7, 0, 1) * clamp(left / 0.5, 0, 1), R = z.r * 1.25
       ctx.globalAlpha = 0.65 * show; ellipse(z.x, z.y, R, R * ratio, '#140805', true); ctx.globalAlpha = 1
@@ -237,7 +223,6 @@ function flameLights() {
     if (spearShot(z)) { const s = spearAt(z, clamp((now - z.t) / z.life, 0, 1)); out.push([s.x, s.y, 240]) }
     if (z.type !== 'alan') continue
     if (z.i === 29) for (const k of [-0.66, 0, 0.66]) { const p = stepAt(z, z.a, k * z.r); out.push([p.x, p.y - 30, 250]) }
-    else if (z.i === 10) { const p = stepAt(z, z.a, min(z.r, (now - z.t) * FLAME.rift.speed) * 0.6); out.push([p.x, p.y, 330]) }
     else out.push([z.x, z.y - 90, z.lvl ? 480 : 360])
   }
   if (breath) for (const d of [110, 290]) { const p = stepAt(G, breath.a, d); out.push([p.x, p.y - 20, 260]) }
@@ -295,7 +280,7 @@ function spearUnits(add) {
     if (spearShot(z)) {
       const q = clamp((now - z.t) / z.life, 0, 0.999), s = spearAt(z, q), e = clamp(q / 0.265, 0, 1), grow = 0.33 + 0.67 * e * e * (3 - 2 * e)
       // Yakın hedefte mızrağın kuyruğu büyücünün arkasına taşmaz.
-      const scale = min(grow, max(0.3, (s.run + 70) / 375)), lift = (s.y - s.foot) * camera.pitch
+      const boost = z.lvl ? clamp((q - z.a) * 9, 0, 1) : 0, scale = min(grow, max(0.3, (s.run + 70) / 375)) * (1 + 0.4 * boost), lift = (s.y - s.foot) * camera.pitch
       add(s.x, s.foot, () => {
         const n = G.opts.quality > 0 ? 16 : 8
         for (let k = 0; k < n; k++) {
@@ -307,6 +292,7 @@ function spearUnits(add) {
         }
         ctx.translate(0, lift)
         spearArt('flight', ((now - z.t) / 0.49) % 1, scale, s.a)
+        if (boost) { flash(0, 0, 46 * boost, '#fff0b8', 0.9, now * 7); blast(-cos(s.a) * 60, -sin(s.a) * 60, 40, 0.18 + 0.4 * ((now * 3) % 1), 1, 0.7 * boost) }
       })
     } else if (spearHit(z)) {
       if (!z.seen) {
@@ -318,7 +304,7 @@ function spearUnits(add) {
           if (m) { m.recoil = { t: now, dx: cos(z.a || 0) * 14, dy: sin(z.a || 0) * 9 }; m.hurt = now + 0.085 }
         }
       }
-      const q = (now - z.t) / z.life, size = clamp(z.r / 88, 0.8, 1.7), y = -42 * size, scale = SPEARHIT * (0.72 + 0.28 * size), a = z.a || 0, left = cos(a) < 0
+      const q = (now - z.t) / z.life, size = clamp(z.r / 88, 0.8, 2.1), y = -42 * size, scale = SPEARHIT * (0.72 + 0.28 * size), a = z.a || 0, left = cos(a) < 0
       add(z.x, z.y - 3, () => { ctx.translate(0, y + 3); spearArt('back', q, 1.12 * scale, 0, left ? -1 : 1) })
       add(z.x, z.y + 3, () => {
         ctx.save(); ctx.translate(0, y - 3); spearArt('front', q, 1.04 * scale, atan2(sin(a) * ratio, cos(a))); ctx.restore()
