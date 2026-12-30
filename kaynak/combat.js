@@ -47,8 +47,8 @@ function rebirthDelay(m) {
 }
 // Direct shots, free-aim projectiles, placed effects, or centered abilities.
 const aimMode=i=>spells[i].mode
-const manualAim=i=>['line','ground','cone','wall','blink'].includes(aimMode(i))
-const aimTitle=i=>({line:'Çizgi',ground:'Zemin',blink:'Nokta',unit:'Hedef',self:'Kendin',cone:'Koni',wall:'Duvar'})[aimMode(i)]
+const manualAim=i=>['line','ground','wall','blink'].includes(aimMode(i))
+const aimTitle=i=>({line:'Çizgi',ground:'Zemin',blink:'Nokta',unit:'Hedef',self:'Kendin',breath:'Basılı tut',wall:'Duvar'})[aimMode(i)]
 let aiming = null,
   webUntil = 0,
   venom = null,
@@ -62,7 +62,7 @@ function castPoint(i, p) {
     mode = aimMode(i),
     r = spellRange(i)
   const a = d > 2 ? ang(G, p) : (G.d * PI) / 4
-  const dest = stepAt(G, a, mode === 'line'||mode==='cone' ? r : min(d, r))
+  const dest = stepAt(G, a, mode === 'line' ? r : min(d, r))
   return { ...dest, size: 0, angle: a }
 }
 function arm(i) {
@@ -85,11 +85,7 @@ function aimingGuide() {
     c = ground && aiming !== null && dst(G, p) > spellRange(i) ? '#ff4d3d' : s.c
   ctx.save()
   if (aiming !== null) ellipse(G.x, G.y, s.range, s.range * ratio, c + '77', false, 1.6)
-  if(s.mode==='cone'){
-    const a=ang(G,p)
-    ctx.beginPath();ctx.moveTo(G.x,G.y);ctx.ellipse(G.x,G.y,s.range,s.range*ratio,0,a-.51,a+.51)
-    ctx.closePath();ctx.fillStyle=c+'34';ctx.fill();ctx.strokeStyle=c;ctx.stroke()
-  }else if(s.mode==='wall'){
+  if(s.mode==='wall'){
     const a=ang(G,p),q=stepAt(p,a-PI/2,195),r=stepAt(p,a+PI/2,195)
     line(q.x,q.y,r.x,r.y,c+'66',48);line(q.x,q.y,r.x,r.y,c,3)
   }else if (s.rad) {
@@ -97,7 +93,7 @@ function aimingGuide() {
     ellipse(p.x, p.y, s.rad, s.rad * ratio, c + 'ce', false, 2.5)
     ellipse(p.x, p.y, 9, 6, c, true)
   } else {
-    line(G.x, G.y, p.x, p.y, c + '48', 30)
+    line(G.x, G.y, p.x, p.y, c + '48', i === 10 ? 118 : 30)
     line(G.x, G.y, p.x, p.y, c, 2)
     ellipse(p.x, p.y, 12, 8, c, false, 2)
   }

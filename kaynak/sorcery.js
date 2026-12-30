@@ -110,7 +110,7 @@ function channel() {
   let r = 56 + t * 34 + (s.lvl===35 ? 42 : 0)
   glow(G.x, G.y, r * 1.3, s.c, 0.16 + t * 0.2)
   glyph(G.x, G.y, r, s.c, 0.45 + t * 0.45, -now * 1.6)
-  spellCharge(s, t, r)
+  if (cast.i !== 8) spellCharge(s, t, r)
   if (s.rad) {
     const p = s.range ? cast.to : G
     if (p) glyph(p.x, p.y, s.rad * (0.83 + 0.17 * t), s.c, 0.14 + t * 0.3, now * 0.8)
@@ -162,7 +162,7 @@ function streak(z, q) {
     el = spells[kind].el
   let vx = z.to.x - x,
     vy = z.to.y - z.to.size * 42 - y
-  let lift = kind === 0 ? 57 : kind === 12 ? 102 : 0
+  let lift = kind === 0 ? 57 : 0
   const at = (t) => pos(x + vx * t, y + vy * t - lift * sin(PI * t)),
     { x: u, y: v } = at(q),
     angle = atan2(vy - lift * PI * cos(q * PI), vx)
@@ -187,7 +187,6 @@ function streak(z, q) {
     flash(0, -h * 0.5, r * 1.6, c, 0.8, now * 5)
   } else if (el === 1) {
     const n = floor(now * 20) % 12, L = r * (kind === 13 ? 7.6 : kind === 8 ? 9 : 7.4), W2 = L * (kind === 8 ? 0.34 : 0.5)
-    if (kind === 12) for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { ctx.save(); ctx.rotate(s * (0.95 + j * 0.2 + 0.16 * sin(now * 16))); solid(() => ctx.drawImage(images.fxfire, ((n + j * 3) % 16) * 96, 144, 96, 144, -16, -92 + j * 12, 32, 92 - j * 12), 0.9); ctx.restore() }
     solid(() => ctx.drawImage(images.fxfire, (n % 8) * 176, 968 + floor(n / 8) * 88, 176, 88, -L * 0.82, -W2 / 2, L, W2))
     if (kind === 13) boulder(0, 0, r * 0.92, now * 4)
   } else {
@@ -297,56 +296,6 @@ function detonate(z, q) {
       }
       embers(12, r * 1.2, 40, q, '#ffb552', seed)
       break
-    case 9: // Ateş çemberi
-      wave(R * 1.05, '#ff6a1e', rest)
-      spin(big ? 18 : 12, (x, y, j) => flameTongue(x * R, y * R, (62 + 26 * sin(17 * j)) * min(1, p * 1.5), 13, j, rest))
-      embers(14, r, 80, q, '#ffb347', seed)
-      break
-    case 10: // Lav kırığı
-      if (fxPass !== 2) {
-        ctx.globalAlpha = rest
-        for (let j = 0; j < 9; j++) {
-          let x = 0, y = 0
-          for (let k = 1; k < 8; k++) {
-            const a = (j * T) / 9 + sin(82 * j + 19 * k) * 0.24, u = (cos(a) * R * k) / 7, v = ((sin(a) * R * k) / 7) * ratio
-            solid(() => line(x, y, u, v, '#1a0c08', 21 - 2 * k), 0.8)
-            ctx.globalCompositeOperation = 'lighter'
-            line(x, y, u, v, '#ff4a12', 12 - k * 1.2); line(x, y, u, v, '#ffc04a', 5 - k * 0.55)
-            x = u; y = v
-          }
-        }
-        ctx.globalAlpha = 1
-      }
-      for (let j = 0; j < 9; j++) for (const k of [0.42, 0.86]) { const a = (j * T) / 9 + k * 0.3; flameTongue(cos(a) * R * k, sin(a) * R * k * ratio, (78 - 34 * k) * p, 10, j, rest) }
-      if (front) blast(0, -18, r * 0.5, q * 1.3, seed)
-      embers(18, r, 120, q, '#ffa040', seed)
-      break
-    case 11: { // Alev hortumu
-      wave(R * 0.8, '#ff6a1e', 0.7 * rest)
-      const n = big ? 34 : 20
-      for (let j = 0; j < n; j++) {
-        const l = j / n, a = now * 9 + l * 15, d = (0.12 + l * 0.27) * r, s = sin(a), h = l * 280 * (0.45 + 0.55 * min(1, p * 1.6))
-        if ((fxPass === 1 && s > 0) || (fxPass === 2 && s <= 0)) continue
-        ctx.save(); ctx.translate(cos(a) * d + sin(now * 3 + l * 4) * 14 * l, s * d * 0.4 - h); ctx.rotate(-cos(a) * 0.95)
-        solid(() => ctx.drawImage(images.fxfire, ((floor(now * 21) + j * 3) % 16) * 96, 144 * (j % 2), 96, 144, -30 - 20 * l, -62 - 34 * l, 60 + 40 * l, 92 + 40 * l), rest * 0.95); ctx.restore()
-      }
-      embers(20, r, 260, q, '#ffb347', seed)
-      break
-    }
-    case 12: // Anka: alevden kanatlar
-      wave(R, '#ff8a32', 0.8 * rest)
-      if (front) {
-        blast(0, -40, r * 0.55, q * 1.2, seed)
-        ctx.save(); ctx.translate(0, -50 - 70 * p)
-        for (const s of [-1, 1]) for (let j = 0; j < 8; j++) {
-          ctx.save(); ctx.rotate(s * (0.5 + j * 0.2 + 0.22 * sin(q * 13))); const L = max(R, 135 * f) * (1.2 - j * 0.085)
-          solid(() => ctx.drawImage(images.fxfire, ((floor(now * 20) + j * 4) % 16) * 96, 144 * (j % 2), 96, 144, -L * 0.2, -L, L * 0.4, L), rest); ctx.restore()
-        }
-        ctx.restore()
-        flameTongue(0, 10, 150 * p, 26, 4, rest); flash(0, -120 - 60 * p, 60 * p, '#ffd98a', rest)
-      }
-      embers(24, r * 1.2, 160, q, '#ffcf6a', seed)
-      break
     case 13: // Göktaşı
       wave(R * 1.15, '#ff7a30', rest); wave(R * 0.75, '#ffc070', 0.7 * rest)
       spin(big ? 12 : 8, (x, y, j) => flameTongue(x * r * 0.7, y * r * 0.7, (90 + 40 * sin(j * 9)) * min(1, p * 1.4), 15, j, rest), 0.2)
@@ -432,20 +381,11 @@ function detonate(z, q) {
       if (front) flash(0, -30, r * 1.2 * (1 - q), '#e8d6ff', 1 - q * 2)
       embers(22, r * 1.1, 120, q, '#e6d2ff', seed)
       break
-    case 28: case 30: // Kor saçması, ejder nefesi
-      mist(0, -10, r * 0.7, q, '#4c3a34', seed, 0.5)
-      if (front) blast(0, -18, r * (i === 30 ? 0.95 : 0.7), q * 1.1, seed)
-      spin(5, (x, y, j) => flameTongue(x * r * 0.5, y * r * 0.5, (i === 30 ? 74 : 42) * p, 9, j, rest), seed)
-      embers(12, r * 1.2, 60, q, '#ffb552', seed)
-      break
-    case 29: // Alev duvarı
-      for (let j = -2; j <= 2; j++) flameTongue(j * 24, (j % 2) * 9 + 1, (112 - abs(j) * 10) * min(1, p * 1.5), 15, j + 3 + seed, rest)
-      embers(9, r, 110, q, '#ffb552', seed)
-      break
-    case 31: // Kül örtüsü
-      wave(R, '#ff9a48', 0.8 * rest)
-      spin(10, (x, y, j) => { mist(x * R * 0.7, y * R * 0.7, r * 0.34, q, '#574840', j, 0.6); flameTongue(x * R * 0.8, y * R * 0.8, 52 * p, 9, j, rest) }, q)
-      embers(18, r, 130, q, '#ffc06a', seed)
+    case 28: // Tutuşturma: alev içeriden dışarı çıkar; küçük olanlar yanma vuruşlarıdır
+      if (z.lvl) { flameTongue(0, 4, 88 * p, 15, seed, rest); embers(6, r, 90, q, '#ffb552', seed); break }
+      if (front) { flash(0, -44, 84 * (1 - q), '#ffcf7a', 1 - q * 2.4); blast(0, -36, r * 0.62, q * 1.2, seed) }
+      spin(7, (x, y, j) => flameTongue(x * 30, y * 30, (112 + 30 * sin(j * 5)) * min(1, q * 5) * rest, 15, j, rest), seed)
+      embers(18, r * 1.3, 130, q, '#ffb552', seed)
       break
     case 32: case 34: // Buz iğnesi, buz akışı
       if (i === 34) { wave(R, '#a5e6ff', 0.8 * rest); spin(8, (x, y, j) => mist(x * R * 0.6, y * R * 0.6, r * 0.36, q, '#d2f2ff', j, 0.6), q) }

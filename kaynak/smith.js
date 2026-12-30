@@ -34,7 +34,7 @@ function assignPotion(id){
 }
 function resetStats96(accept){
   if(!atMaster()||gameOver)return
-  if(now<combatUntil||cast||voltage)return panelNote('Çatışma bittikten sonra sıfırlayabilirsin.')
+  if(now<combatUntil||cast||voltage||breath)return panelNote('Çatışma bittikten sonra sıfırlayabilirsin.')
   const refund=statBudget(G.level)-G.points
   if(!refund)return panelNote('Dağıtılmış stat puanın yok.')
   const off=[]

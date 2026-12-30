@@ -296,6 +296,7 @@ document.addEventListener('keydown', (e) => {
       else if (id != null) {
         arm(id)
         if(id===36&&(voltage||intention?.i===36||queueSpell===36))heldVolt=k
+        if(id===30&&(breath||cast?.i===30||intention?.i===30))heldBreath=k
       } else toast(hotName(hot) + ' boş. K ile bir büyü ata.')
     }
     return
@@ -331,6 +332,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'amount' && k !== 'Escape') return
   if (k === 'Escape') {
     if(voltage){voltage=heldVolt=null;return}
+    if(breath)return stopBreath()
     if (aiming !== null) {
       aiming = null
       return
@@ -368,18 +370,20 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup',e=>{
   keys.delete(e.code)
   if(heldVolt===e.code)stopVoltage()
+  if(heldBreath===e.code)heldBreath=null
 })
 document.addEventListener('pointerdown',e=>{
   if(e.button===0&&e.target.closest('[data-act="skill:36"]')&&!dragging?.ghost&&!paused){
     heldVolt='pointer';arm(36)
   }
+  if(e.button===0&&e.target.closest('[data-act="skill:30"]')&&!dragging?.ghost&&!paused){arm(30);if(cast?.i===30||intention?.i===30)heldBreath='pointer'}
 })
 function stopVoltage(){
   heldVolt=voltage=null
   if(queueSpell===36)stopPath()
   if(intention?.i===36)intention=null
 }
-for(const eventName of ['pointerup','pointercancel'])document.addEventListener(eventName,()=>{if(poke)poke.held=false;if(heldVolt==='pointer')stopVoltage()})
+for(const eventName of ['pointerup','pointercancel'])document.addEventListener(eventName,()=>{if(poke)poke.held=false;if(heldVolt==='pointer')stopVoltage();if(heldBreath==='pointer')heldBreath=null})
 
 $('hud').addEventListener('click', (e) => {
   let a = e.target.closest('[data-act]')
@@ -392,7 +396,7 @@ $('hud').addEventListener('click', (e) => {
   a.blur()
   $('tip').hidden = true
   if (/^stat:/.test(a.dataset.act)) ctrlHeld = e.ctrlKey
-  if(a.dataset.act!=='skill:36'||e.detail===0)actionDo(a.dataset.act)
+  if(!['skill:36','skill:30'].includes(a.dataset.act)||e.detail===0)actionDo(a.dataset.act)
   updateHud(true)
 })
 document.addEventListener('pointermove', tipAt)
@@ -409,6 +413,7 @@ $('loadfile').onchange = async (e) => {
   e.target.value = ''
 }
 window.addEventListener('blur', () => {
+  heldBreath=null
   keys.clear()
   stopVoltage()
   abortDrag()
@@ -513,7 +518,7 @@ async function init() {
       images[n] = window.createImageBitmap ? await createImageBitmap(im).catch(() => im) : im
     }),
   )
-  for (let name of ['arcana','seals','forge','stalls', 'mageart', 'sigils', 'lootart', 'raven', 'grimoire', 'matter', 'armor', 'regalia','weave','jewels','pack0','pack1'])
+  for (let name of ['arcana','alevsimge','seals','forge','stalls', 'mageart', 'sigils', 'lootart', 'raven', 'grimoire', 'matter', 'armor', 'regalia','weave','jewels','pack0','pack1'])
     document.body.style.setProperty('--' + name, 'url("' + DATA[name] + '")')
   await Promise.all([document.fonts.load('15px Plex'), document.fonts.load('bold 15px Plex'), document.fonts.load('15px Plex', 'ğşİ'), document.fonts.load('bold 15px Plex', 'ğşİ'), document.fonts.load('15px Caps', 'aŞ')])
   makeGrids()

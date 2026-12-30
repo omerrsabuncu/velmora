@@ -7,8 +7,10 @@ function atlasIcon(n, spell = false, cls = '') {
 function arcana(n){
   return '<span class="ico arcana" style="background-image:var(--arcana);background-size:400% 600%;background-position:'+n%4*100/3+'% '+floor(n/4)*20+'%"></span>'
 }
+// Tutuşturma ve Alev Sütunu simgeleri (terrain/flameicon.py)
+const flameArt=i=>'<span class="ico" style="background-image:var(--alevsimge);background-size:200% 100%;background-position:'+(i===11?100:0)+'% 0"></span>'
 const friendArt='<span class="ico"><svg viewBox="0 0 64 64"><defs><radialGradient id="dg" cy=".6"><stop offset="0" stop-color="#bff6ff"/><stop offset=".45" stop-color="#2d9fd0"/><stop offset="1" stop-color="#06131f"/></radialGradient></defs><path fill="#05080d" d="M0 0h64v64H0z"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="url(#dg)"/><ellipse cx="32" cy="34" rx="25" ry="28" fill="none" stroke="#a8efff" stroke-width="2" stroke-dasharray="9 4 3 5"/><path d="M32 13c6 0 9 5 9 11 0 4 6 10 7 28H16c1-18 7-24 7-28 0-6 3-11 9-11z" fill="#0b1c2b"/><path d="M32 18c3 0 5 3 5 7s-2 6-5 6-5-2-5-6 2-7 5-7z" fill="#dffaff" opacity=".85"/><path d="M11 58c8-5 34-5 42 0" stroke="#8fe9ff" stroke-width="2.500" fill="none"/></svg></span>'
-const rune=i=>spells[i]?.sprite==='dost'?friendArt:spells[i]?.sprite!=null?arcana(spells[i].sprite):atlasIcon(i,true)
+const rune=i=>spells[i]?.sprite==='dost'?friendArt:[11,28].includes(i)?flameArt(i):spells[i]?.sprite!=null?arcana(spells[i].sprite):atlasIcon(i,true)
 // Anahtarın çizimi: eski demir, başında mavi taş.
 const keyArt='<span class="ico"><svg viewBox="0 0 64 64"><defs><linearGradient id="ka" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6efe9"/><stop offset=".45" stop-color="#8aa09c"/><stop offset="1" stop-color="#33464a"/></linearGradient><radialGradient id="kb"><stop offset="0" stop-color="#e4ffff"/><stop offset=".4" stop-color="#3fd0ff"/><stop offset="1" stop-color="#063a58"/></radialGradient><radialGradient id="kc"><stop offset="0" stop-color="#1d5d74"/><stop offset="1" stop-color="#05090d"/></radialGradient></defs><path fill="url(#kc)" d="M0 0h64v64H0z"/><g transform="rotate(45 32 32)" stroke="#0a1214" stroke-width="1.600" stroke-linejoin="round"><path fill="url(#ka)" fill-rule="evenodd" d="M32-3c8 0 13 6 13 13 0 6-4 10-9 12v26h9v5h-4v4h4v6h-13V22c-7-1-13-6-13-12 0-7 5-13 13-13zm0 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path fill="url(#ka)" d="M27 22h11v4H27z"/><circle cx="32" cy="10" r="5.500" fill="url(#kb)"/></g></svg></span>'
 function relic(id) {
@@ -214,7 +216,7 @@ function rankText(id) {
 function runeTip(i){
   const s=spells[i]
   if(!eligible(i))return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><p>'+s.info+'</p><small class="'+(passiveLock(i)?'worse':'')+'">'+(passiveLock(i)?passiveLock(i):(s.page?schools[s.page]+' · ':'')+'Seviye '+s.lvl)+'</small></div>'
-  return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><br><small>'+(s.passive?'Pasif':aimTitle(i))+'</small><p>'+s.info+'</p>'+(s.passive?'':'<div>'+rankText(i)+'</div><small>'+s.mp+' mana　·　'+(+castTime(i).toFixed(2))+' sn hazırlık<br>'+cooldown(i)+' sn bekleme　·　'+(spellRange(i)?spellRange(i)+' menzil':'Kendi çevrende')+'</small>')+'</div>'
+  return '<div class="runeHint">'+rune(i)+'<strong>'+s.n+'</strong><br><small>'+(s.passive?'Pasif':aimTitle(i))+'</small><p>'+s.info+'</p>'+(fading(i)?'<small class="worse">Temel büyü: 10. seviyeden sonra güçlenmez.</small>':'')+(s.passive?'':'<div>'+rankText(i)+'</div><small>'+s.mp+' mana　·　'+(+castTime(i).toFixed(2))+' sn hazırlık<br>'+cooldown(i)+' sn bekleme　·　'+(spellRange(i)?spellRange(i)+' menzil':'Kendi çevrende')+'</small>')+'</div>'
 }
 function lookButtons() {
   const group = ['Bordo', 'Bakır', 'Gece', 'Kül']
@@ -262,7 +264,7 @@ function masterAction(key,i){
   const pg=confirmPage
   if(!pg||(G.main&&!nearMaster()))return true
   if(G.main&&G.gold<fee()){confirmPage=null;branchWindow();panelNote('Yeterli coinin yok.');return true}
-  if(now<combatUntil||cast||voltage){panelNote('Çatışma bitince değiştirebilirsin.');return true}
+  if(now<combatUntil||cast||voltage||breath){panelNote('Çatışma bitince değiştirebilirsin.');return true}
   chooseBranch(pg)
   levelSound()
   confirmPage=null

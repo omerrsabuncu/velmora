@@ -74,8 +74,8 @@ function playFX(name, rate = 1, vol = 0.38, delay = 0, start = 0, len = 2.4) {
 }
 // Release and contact are separate. Delayed echoes accent double and chained casts.
 const voices = {
-  28:['blaze',1.62,'staff',1.4,.08],29:['hiss',.84,'blaze',.91,.14],
-  30:['blaze',.88,'blaze',1.18,.08],31:['rise',.74,'staff',.77,.2],
+  28:['blaze',1.75,'blaze',1.32,.1],29:['hiss',.84,'blaze',.91,.14],
+  30:['blaze',.8,'blaze',.74,.16],
   32:['ice',2.1,'crack',1.9,.08],33:['hiss',.96,'ice',.71,.17],
   34:['bell',1.56,'hiss',.78,.02],35:['ice',.96,'crack',.89,.24],
   36:['arc',1.7,'arc',1.35,.02],37:['rise',1.8,'arc',1.64,.11],
@@ -88,10 +88,8 @@ const voices = {
   4: ['rise', 2.11, 'hiss', 1.38, 0.08],
   5: ['staff', 1.22, 'staff', 0.92, 0.23],
   8: ['blaze', 1.78, 'staff', 0.87, 0.2],
-  9: ['blaze', 1.11, 'blaze', 0.88, 0.39],
   10: ['staff', 0.65, 'blaze', 0.72, 0.15],
-  11: ['hiss', 0.74, 'blaze', 1.36, 0.28],
-  12: ['rise', 1.52, 'blaze', 0.94, 0.01],
+  11: ['rise', 0.7, 'blaze', 0.62, 0.1],
   13: ['blaze', 0.69, 'staff', 0.58, 0.25],
   15: ['ice', 1.81, 'ice', 1.51, 0.17],
   16: ['hiss', 1.44, 'crack', 0.97, 0.13],
@@ -107,13 +105,13 @@ const voices = {
   27: ['arc', 0.57, 'staff', 0.52, 0.24],
 }
 function spellSound(i, hit = false, delay = 0) {
+  if (i === 8 && spearSound(hit ? 'hit' : 'flight', hit ? 0.55 : 0.46, delay)) return
   const [start, rate, impact, low, cut] = voices[i]
   if (!hit) {
     if (!playFX(start, rate, i === 5 ? 0.29 : 0.36, 0, 0, i === 5 ? 0.29 : spells[i].lvl===35 ? 1.35 : 0.75))
       tone(['staff', 'fire', 'ice', 'bolt', 'blink'][spells[i].el])
     if (i === 3 || i === 4) spellSound(i, true, 0.09)
     if (i === 15 || i === 22) playFX(start, rate * 1.18, 0.2, 0.135, 0.1, 0.33)
-    if (i === 12) playFX('blaze', 1.3, 0.23, 0.04)
   } else {
     playFX(
       impact,
@@ -123,7 +121,7 @@ function spellSound(i, hit = false, delay = 0) {
       cut,
       i === 5 ? 0.39 : spells[i].count > 1 ? 0.52 : 1.25,
     )
-    if ([2, 9, 13, 16, 24, 27].includes(i))
+    if ([2, 10, 11, 13, 16, 24, 27].includes(i))
       playFX(i === 13 ? 'blaze' : 'staff', i === 27 ? 0.46 : 0.8, 0.28, 0.016, 0.27, 0.63)
     if (i === 20 || i === 27)
       for (let j = 1; j <= 3; j++)

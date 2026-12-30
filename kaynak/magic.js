@@ -2,7 +2,7 @@
 const schools=['Temel','Flame','Glacier','Lightning']
 const colors=['#eed49e','#ff8544','#78d9ff','#cf96ff','#78ffdd']
 const spells=Array(40).fill(null)
-const chapters=[[0,1,2,3,4,40],[7,8,9,28,29,30,10,31,11,12,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
+const chapters=[[0,1,2,3,4,40],[7,8,28,30,29,10,11,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
 function define(i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info){
   spells[i]={i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info,c:colors[el],
     passive:mode==='passive',sprite:i>=28?i-28:null}
@@ -14,15 +14,12 @@ define(2,0,3,'Yıldırım',3,2.13,16,0.21,3.5,520,'unit',0,1,'Seçili düşmana 
 define(3,0,2,'Mana Kalkanı',4,0,21,0.25,15,0,'self',0,1,'Seni 8 saniye koruyan bir kalkan açar. Kalkan, azami canının %13’ü ile büyü gücünün %60’ının toplamı kadar hasarı senin yerine karşılar.')
 define(4,0,4,'Sıçrama',5,0,13,0.1,5,290,'blink',0,1,'Seçtiğin noktaya anında sıçrarsın. Arada engel varsa engelin önünde durursun.')
 define(7,1,1,'Kor Yüreği',5,0,0,0,0,0,'passive',0,1,'Ateş büyülerin isabet ettiği düşmanı 3 saniye yakar. Yanma her saniye büyü gücünün %16’sı kadar hasar verir. Yeni isabet süreyi baştan başlatır. Yanan düşmana doğrudan ateş hasarın %7 artar.')
-define(8,1,1,'Alev Mızrağı',5,2.65,19,0.46,3.4,635,'line',0,1,'Seçtiğin yöne alev mızrağı fırlatır. Hat üzerindeki bütün düşmanların içinden geçerek hasar verir.')
-define(9,1,1,'Ateş Çemberi',7,2.14,21,0.28,6,0,'self',225,1,'Çevrende 225 birimlik bir ateş halkası patlatır. İçindeki bütün düşmanlar aynı anda hasar alır.')
-define(28,1,1,'Kor Saçması',9,2.42,21,0.25,5,400,'cone',0,3,'Önündeki koni şeklindeki alana üç kez kor saçar. Yazan hasar üç isabetin toplamıdır.')
-define(29,1,1,'Alev Duvarı',11,2.88,29,0.5,10,565,'wall',0,4,'Seçtiğin yere alevden bir duvar çeker. Duvar 4 saniye boyunca üstündeki düşmanlara saniyede bir hasar verir. Yazan hasar dört isabetin toplamıdır.')
-define(30,1,1,'Ejder Nefesi',13,3.21,35,0.42,8,440,'cone',0,3,'Önündeki koni şeklindeki alana üç dalga alev püskürtür. Yakındaki düşman tam hasar alır, uzaklaştıkça hasar en çok %33 azalır.')
-define(10,1,1,'Lav Kırığı',15,3.35,32,0.5,7,640,'ground',180,1,'Seçtiğin yerde zemini çatlatır. 0,54 saniye sonra 180 birimlik alanda lav patlar ve her düşmana bir kez vurur.')
-define(31,1,1,'Kül Zırhı',20,0,40,0.2,24,0,'self',0,1,'6 saniye boyunca %25 daha az hasar alırsın. Bu sürede sana yakından vuran düşman, büyü gücünün %35’i kadar ateş hasarı yer. Aynı düşmanda saniyede en çok bir kez çalışır.')
-define(11,1,1,'Alev Hortumu',25,4.36,51,0.64,13,570,'ground',215,4,'Seçtiğin yerde 4 saniye dönen bir alev hortumu çıkarır. 215 birimlik alandaki düşmanlara saniyede bir vurur. Yazan hasar dört isabetin toplamıdır.')
-define(12,1,1,'Anka Kanadı',30,4.66,62,0.51,16,700,'line',0,1,'Seçtiğin yöne alevden kanat gönderir. Hattaki bütün düşmanlara vurur. Vurduğu her düşman için azami canının %3’ünü iyileştirir, tek kullanımda en çok %9.')
+define(8,1,1,'Alev Mızrağı',5,3.7,21,0.42,3,635,'line',0,1,'Seçtiğin yöne alev mızrağı fırlatır. Yoluna çıkan ilk düşmana saplanır, delip geçmez.')
+define(28,1,1,'Tutuşturma',7,3.1,20,0.2,3,560,'unit',0,1,'Seçili düşmanı olduğu yerde tutuşturur. Küçük bir ilk vuruştan sonra düşman 5 saniye yanar. Yeniden atarsan süre baştan başlar. Yazan hasar yanmanın tamamıdır.')
+define(29,1,1,'Alev Duvarı',14,6,32,0.45,10,565,'wall',0,12,'Seçtiğin yere 6 saniye hiç sönmeden yanan bir alev duvarı çeker. Duvarın içindeki düşmanlar sürekli hasar alır. Yazan hasar 6 saniyenin toplamıdır.')
+define(30,1,1,'Ejder Nefesi',10,9,9,0.18,5.5,410,'breath',0,10,'Tuşu basılı tuttukça asandan imlece doğru alev saçar, en çok 4 saniye. Bu sırada yavaşça yürüyebilirsin. Saniyede 9 mana harcar. Yakındaki düşman tam hasar alır, uzaktaki en çok %33 daha az. Erken bırakırsan beklemesi kısalır. Yazan hasar 4 saniyenin toplamıdır.')
+define(10,1,1,'Lav Kırığı',19,5,38,0.5,7,560,'line',0,1,'Asanı yere vurursun, zemin seçtiğin yöne doğru yarılır. Yarığın üstündeki bütün düşmanlara alev fışkırır ve bir kez sert vurur.')
+define(11,1,1,'Alev Sütunu',26,6.2,54,0.7,10,600,'unit',0,1,'Seçili düşmanı yerden fışkıran bir alev sütunuyla sarar. Yarısı ilk patlamada, kalanı 1 saniye içinde vurur. Düşmanı önce Tutuşturma ile yaktıysan sütun büyür ve %35 daha fazla vurur.')
 define(13,1,1,'Göktaşı',35,6.15,85,1.15,22,690,'ground',245,1,'Seçtiğin yere göktaşı düşürür. 0,58 saniye sonra çarpar ve 245 birimlik alandaki bütün düşmanlara hasar verir.')
 define(14,2,2,'Kırağı',5,0,0,0,0,0,'passive',0,1,'Hareket hızın ve savunman sürekli %10 artar. Buz büyülerin vurduğu düşmanı 2 saniye %20 yavaşlatır. Buz İğnesi yavaşlatmaz.')
 define(15,2,2,'Buz Mızrakları',5,3.18,18,0.35,3.2,615,'line',0,3,'Seçtiğin yöne art arda üç buz mızrağı atar. Hattaki bütün düşmanlara vurur. Yazan hasar üç mızrağın toplamıdır.')
@@ -91,7 +88,7 @@ const castTime=i=>spells[i].cast*(learnable(21)&&spells[i].el===3?.8:1)*(buffs96
 const cooldown=i=>spells[i].cd
 const spellRange=i=>spells[i].range
 const powerFor=el=>st.atk+([0,st.flame,st.ice,st.electric][el]||0)*.48
-const baseHit=i=>powerFor(spells[i].el)*spells[i].f
+const baseHit=i=>powerFor(spells[i].el)*spells[i].f*fadeOf(i)
 const damageBase=i=>round(baseHit(i))
 const shieldSize=()=>round(st.hp*.13+powerFor(2)*.6)
 const fee=()=>12*G.level+round(max(0,G.level-5)**2*1.6)
@@ -99,6 +96,7 @@ let shield=0,guardEnd=0,charge=0,buffs96={},network=null,voltage=null,heldVolt=n
 function clearMagic(){
   buffs96={}
   network=voltage=heldVolt=null
+  breath=lastBreath=heldBreath=null
   charge=0
 }
 function movementRate(){
@@ -132,10 +130,10 @@ function addLoad(q){
 }
 function launch(i,m,from){
   const s=spells[i],{el,c,mode,rad}=s, origin=pos(G.x,G.y), a=m?.angle??G.d*PI/4
-  const power=powerFor(el), base=power*s.f
-  let amp=0,healed=0
+  const power=powerFor(el), base=power*s.f*fadeOf(i)
+  let amp=0
   const later=(delay,run)=>delay?due.push({at:now+delay,run}):run()
-  function strike(q,factor=1){
+  function strike(q,factor=1,quiet=false){
     if(!q||q.dead||gameOver)return
     if(!amp){
       amp=1
@@ -146,7 +144,7 @@ function launch(i,m,from){
     }
     let amount=base*amp*factor
     if(el===1&&learnable(7)){
-      if(q.fire>now){if(![11,29].includes(i))amount*=1.07}
+      if(q.fire>now){if(!quiet)amount*=1.07}
       else q.tick=now+1
       q.fire=now+3.001;q.burn=power*.16
     }
@@ -155,8 +153,10 @@ function launch(i,m,from){
     if(i===33)slowEnemy(q,.35,1.4)
     if([16,17,20].includes(i))incapacitate(q,i===17?'root':'freeze',i===16?1:i===17?1.8:1.6)
     if(i===2||i===24)incapacitate(q,'stun',i===2?.42:1.2)
-    if(i===12&&healed<3){healed++;const h=min(st.hp-G.hp,st.hp*.03);G.hp+=h;if(h>0)floating(G,'+'+ceil(h),'#aeffa7',122)}
-    hurt(q,amount,c,i)
+    // Sürekli yanmanın küçük vuruşları mobu sarsmaz.
+    hitBy=quiet?i:null
+    hurt(q,amount,c,quiet?-1:i)
+    hitBy=null
   }
   const impact=(p,r=rad||85)=>{effect('impact',p,c,s.lvl===35?1.12:.62,r,{i,a});burst(p,c,14,110,24)}
   function arc(p,q){
@@ -165,8 +165,10 @@ function launch(i,m,from){
   function projectile(p,q,delay,r){
     effect('missile',p,c,delay,r,{to:q,kind:i})
   }
-  if([19,26,31,34].includes(i)){
-    const [tag,seconds]=({19:['crown',7],26:['eye',7],31:['ash',6],34:['ice',10]})[i]
+  if(i===30)return startBreath(m,strike)
+  if(el===1&&flameCast(i,m,from,a,strike))return
+  if([19,26,34].includes(i)){
+    const [tag,seconds]=({19:['crown',7],26:['eye',7],34:['ice',10]})[i]
     buffs96[tag]=now+seconds
     impact(G,118);spellSound(i,true);return
   }
@@ -208,33 +210,24 @@ function launch(i,m,from){
     }
     spellSound(i,true);return
   }
-  if(mode==='line'||mode==='wall'||mode==='cone'||i===37){
-    const wall=mode==='wall',cone=mode==='cone'
-    const angle=wall?a+PI/2:a
-    const start=wall?stepAt(m,angle+PI,195):origin
-    const range=wall?390:i===37?dst(origin,m):s.range
+  if(mode==='line'||i===37){
+    const angle=a, start=origin
+    const range=i===37?dst(origin,m):s.range
     const end=stepAt(start,angle,range)
     const frame=q=>{
       const dx=q.x-start.x,dy=(q.y-start.y)/ratio
       const along=dx*cos(angle)+dy*sin(angle),side=abs(dy*cos(angle)-dx*sin(angle))
-      return {along,hit:along>=-20&&along<=range+18&&side<=(cone?30+along*.56:43+q.size*27)}
+      return {along,hit:along>=-20&&along<=range+18&&side<=43+q.size*27}
     }
     if(i===37){webUntil=0;stopPath();arc(origin,end);Object.assign(G,end)}
-    for(let j=0;j<s.count;j++)later(j*(wall?1:.15),()=>{
-      if(wall||cone){
-        const fan=i===28?1:2
-        for(let k=-fan;k<=fan;k++){
-          const p=wall?stepAt(m,angle,k*85):stepAt(origin,a+k*.46/fan,range*.8)
-          if(!wall&&(i!==28||!j))projectile(from,{...p,size:0},.23,10)
-          else impact(p,62)
-        }
-      }else if(el===3)arc(start,end)
-      else projectile(from,{...end,size:0},range/1250,i===8?18:14)
+    for(let j=0;j<s.count;j++)later(j*.15,()=>{
+      if(el===3)arc(start,end)
+      else projectile(from,{...end,size:0},range/1250,14)
       const hits=foes().filter(q=>!q.dead&&(i!==37||q.active)&&frame(q).hit).sort((u,v)=>frame(u).along-frame(v).along)
       hits.forEach((q,k)=>{
         const d=max(0,frame(q).along)
-        const f=spread(el,hits.length)/s.count*(i===39&&k?.65:i===30?1-.33*d/range:1)
-        later(wall||el===3?0:d/1250,()=>{
+        const f=spread(el,hits.length)/s.count*(i===39&&k?.65:1)
+        later(el===3?0:d/1250,()=>{
           if(q.dead)return
           strike(q,f);impact(q)
           if(!k)spellSound(i,true)
@@ -245,7 +238,7 @@ function launch(i,m,from){
   }
   const center=mode==='self'?origin:mode==='ground'?pos(m.x,m.y):m
   const storm=new Map()
-  let delay=i===10?.54:0
+  let delay=0
   if([0,1,5,13,32].includes(i)){
     delay=i===13?.58:clamp(dst(origin,m)/(i===32?1850:1085),.12,.52)
     const p=i===13?pos(center.x-176,center.y-584):from

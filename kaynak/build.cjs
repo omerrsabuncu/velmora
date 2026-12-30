@@ -33,7 +33,7 @@ fs.writeFileSync(
         Object.fromEntries(
           fs
             .readdirSync('sfx')
-            .filter((x) => x.endsWith('.wav') || x.endsWith('.mp3'))
+            .filter((x) => x.endsWith('.wav') || x.endsWith('.mp3') || x.endsWith('.ogg'))
             .map((x) => [x.slice(0, -4), fs.readFileSync('sfx/' + x).toString('base64')]),
         ),
       ),
@@ -47,6 +47,7 @@ fs.writeFileSync(
         'camps',
         'areas',
         'magic',
+        'flame',
         'catalog',
         'bestiary',
         'economy',

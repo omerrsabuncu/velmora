@@ -67,7 +67,7 @@ function snapshot(m) {
   }
 }
 const hue = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '#ffe496')
-const kinds = ['impact', 'missile', 'bolt', 'ring', 'nova', 'quake', 'level', 'strikeFlash']
+const kinds = ['impact', 'missile', 'bolt', 'ring', 'nova', 'quake', 'level', 'strikeFlash', 'alan', 'nefes']
 function peerEvents(m) {
   const p = peers.get(m.id)
   if (!p || paused || document.hidden || !Array.isArray(m.e)) return
@@ -78,6 +78,7 @@ function peerEvents(m) {
       const prep = clamp(e[4], 0, 4)
       Object.assign(p.player, { hit: now, casting: e[1], prep, len: prep + 0.19 })
       p.cast = { i: e[1], to: pos(e[2], e[3]), t: now, end: now + max(0.01, prep) }
+      if (e[1] === 8 && near && dst(G, p.look) < 1500) { quiet = 0.5 * (1 - dst(G, p.look) / 1700); try { spearSound('charge', 0.4, 0, prep + 0.12) } finally { quiet = 1 } }
     } else if (!near) continue
     else if (e[0] === 'e' && kinds.includes(e[1]) && finite(e[2], e[3], e[5], e[6])) {
       const x = e[7] || {}, extra = {}
@@ -85,8 +86,8 @@ function peerEvents(m) {
       for (const k of ['a', 'lvl']) if (finite(x[k])) extra[k] = x[k]
       if (x.fade) extra.fade = true
       for (const k of ['to', 'end']) if (x[k] && finite(x[k].x, x[k].y)) extra[k] = { x: x[k].x, y: x[k].y, size: finite(x[k].size) ? clamp(x[k].size, 0, 4) : 0 }
-      if ((e[1] === 'missile' && (!extra.to || extra.kind == null)) || (e[1] === 'bolt' && !extra.end) || (e[1] === 'impact' && extra.i == null)) continue
-      if (effects.length < 160) _effect(e[1], pos(e[2], e[3]), hue(e[4]), clamp(e[5], 0.05, 4), clamp(e[6], 0, 600), extra)
+      if ((e[1] === 'missile' && (!extra.to || extra.kind == null)) || (e[1] === 'bolt' && !extra.end) || (['impact', 'alan', 'nefes'].includes(e[1]) && extra.i == null)) continue
+      if (effects.length < 160) _effect(e[1], pos(e[2], e[3]), hue(e[4]), clamp(e[5], 0.05, 8), clamp(e[6], 0, 600), extra)
     } else if (e[0] === 'b' && finite(e[1], e[2], e[4], e[5], e[6]) && sparks.length < 500) _burst(pos(e[1], e[2]), hue(e[3]), clamp(e[4], 0, 40), clamp(e[5], 0, 400), clamp(e[6], 0, 400))
     else if (e[0] === 's' && spells[e[1]] && voices[e[1]] && dst(G, p.look) < 1500) {
       quiet = 0.5 * (1 - dst(G, p.look) / 1700)
@@ -124,6 +125,7 @@ spellSound = (i, hit = false, delay = 0) => {
 }
 playFX = (n, rate, vol = 0.38, ...rest) => _playFX(n, rate, vol * quiet, ...rest)
 release = asMine(release)
+breathStep = asMine(breathStep)
 xp = asMine(xp)
 const _skill = skill
 skill = (i, at) => {

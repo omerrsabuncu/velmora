@@ -207,6 +207,7 @@ function drawWorld() {
     const p=orbAt(G.d,18)
     lightningPath(p.x,p.y,voltage.m.x,voltage.m.y-44,floor(now*20),.65)
   }
+  flameGround()
   groundHits()
   channel()
   // Patlamanın arkada kalan yarısı yaratıklardan önce çizilir; yaratık büyünün içinde görünür kalır.
@@ -228,6 +229,8 @@ function drawWorld() {
   }
   sorted.sort((a, b) => a.y - b.y)
   castShadows(sorted)
+  const fires = flameUnits()
+  if (fires.length) { sorted.push(...fires); sorted.sort((a, b) => a.y - b.y) }
   for (let o of sorted) {
     // Draw standing artwork at its original aspect, anchored to each ground contact.
     if(camera.pitch!==1){
@@ -237,6 +240,7 @@ function drawWorld() {
       ctx.translate(0,-o.y)
     }
     if (o.kind === 'land' || o.kind === 'person') sceneryObject(o)
+    else if (o.kind === 'alev') { ctx.save(); ctx.translate(o.x, o.y); o.draw(); ctx.restore() }
     else if (o.kind === 'box') drawBox(o)
     else drawUnit(o)
     if(camera.pitch!==1)ctx.restore()
@@ -301,6 +305,7 @@ function drawUnit(o) {
           : 27 + min(2, floor((elapsed - prep) * 16))
     else phase = elapsed < prep ? 9 + min(2, floor((3 * elapsed) / prep)) : elapsed - prep < 0.072 ? 12 : 13
   }
+  if (hero && breath) phase = 27
   if (hero && rest) phase = 14
   if (dead) phase = 16 + min(3, floor((now - unit.died) * 10))
   let d = o.d,
@@ -353,9 +358,10 @@ function drawUnit(o) {
       c = cast
         ? spells[cast.i].c
         : qualities[items[G.worn[0]].grade]
-    if (cast && cast.i !== 5) mysticAura(x, y, tip, c)
+    if (cast?.i === 8) spearCharge(x, y, tip, sprite, idx)
+    else if (cast && cast.i !== 5) mysticAura(x, y, tip, c)
     ctx.globalCompositeOperation = 'lighter'
-    glow(tip.x, tip.y, cast ? 37 : items[G.worn[0]].baseId === 'oak' ? 9 : 19, c, cast ? 0.95 : 0.51)
+    glow(tip.x, tip.y, cast ? (cast.i === 8 ? 12 : 37) : items[G.worn[0]].baseId === 'oak' ? 9 : 19, c, cast ? 0.95 : 0.51)
     glow(tip.x, tip.y, 5, '#ccffff', 0.9)
   }
   if (!dead && (hero || o.fire > now || o.stun > now)) statusLight(o, x, y, sz)
@@ -422,6 +428,7 @@ function drawBox(o) {
   }
 }
 function drawSpell(z) {
+  if (z.type === 'alan' || z.type === 'nefes' || spearShot(z) || spearHit(z)) return // flame.js çizer
   let q = clamp((now - z.t) / z.life, 0, 1),
     x = z.x,
     y = z.y,

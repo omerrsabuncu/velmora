@@ -330,6 +330,7 @@ function lightWorld() {
       pierce(m ? e.x + (e.to.x - e.x) * q : e.x, m ? e.y + (e.to.y - e.y) * q : e.y, m ? 260 : max(230, (e.r || 90) * 2.1), night * (m ? 0.75 : 0.95 * (1 - q)))
     }
   }
+  if (night > 0.02) for (const [a, b, r] of flameLights()) pierce(a, b, r, 0.9 * night)
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.drawImage(gloomLayer, 0, 0, cv.width, cv.height)
@@ -386,6 +387,7 @@ function lightWorld() {
   }
   glow(G.x, G.y - 40, 192, '#ffcb80', 0.055 + night * 0.16)
   if (cast) glow(G.x, G.y - 45, 214, spells[cast.i].c, 0.32)
+  for (const [a, b, r] of flameLights()) glow(a, b, r * (0.95 + 0.05 * sin(t * 17 + a)), '#ff7a24', 0.2 + 0.16 * night)
   for (let z of effects) {
     let q = clamp((t - z.t) / z.life, 0, 1)
     if (z.type === 'missile') glow(z.x + (z.to.x - z.x) * q, z.y + (z.to.y - z.y - 32) * q, 112, z.c, 0.18)

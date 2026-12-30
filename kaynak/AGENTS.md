@@ -101,3 +101,12 @@
 - Anahtar `cryptKey` gerçek bir çanta eşyasıdır (yığılır, depoya konur; satılmaz, silinmez). `rewardKill` içinde `keyRoll` her hak sahibinde ayrı çalışır (`G.keyLuck`: %3, en geç 80. bekçide kesin) ve anahtar kişinin kendi kutusundan çıkar; partide de kutu düşer. Anahtarlı kutu 180 sn durur. Kullanıcı kutudan toplama hissini istiyor. Takas eklenirse anahtar dışarıda kalmalı.
 - Kapı `gate` (`areas.js`), penceresi `gateWindow` (`windows.js`). Zindanın içi henüz yok; kullanıcı onayı beklenir (1–4 kişi, 3 oda, ara boss, son boss önerildi).
 - Mezarlık ganimeti Kara Surlar ile ortaktır (`lootZone`). `pr: 4`.
+
+## Flame yenilemesi (Sürüm 12) ve Alev Mızrağı efekti
+- Flame 7 etkin büyüdür: Alev Mızrağı 8 (ilk mobda durur), Tutuşturma 28, Ejder Nefesi 30, Alev Duvarı 29, Lav Kırığı 10, Alev Sütunu 11, Göktaşı 13. 9, 12, 31 numaraları boştur (`spells[i]` null). Kuralları ve çizimi `flame.js` içindedir (`flameCast`, `breathStep`, `flameUnits`, `flameGround`, `flameLights`).
+- Kullanıcı kararları: Lav Kırığı mobları savurmaz ve yerde ateş bırakmaz; Tutuşturulmuş moba yalnız Alev Sütunu ekstra verir (sütun büyür, ×1,35); Göktaşı değişmez; nefes imlece bakar; temel atışlar Flame'de 10. seviyenin gücünde kalır (`fadeOf`). Mana Kalkanı Flame'de vuranı yakar.
+- Yerden yükselen alevler `sorted` listesine `kind: 'alev'` olarak girer, derinliği doğrudur. Süren alanlar `alan`, uzaktaki oyuncunun nefesi `nefes` efekt türüdür (son.js `kinds`).
+- `prepSound`, `spearArt`, `spearUnits`: ChatGPT paketi (`art/alev_mizragi_*.webp`, `sfx/alev_mizragi_*.ogg`). Çarpma `SPEARHIT` ile %25 küçültülür. Uzak oyuncularda yanık izi ve darbe tepkisi çarpma olayından türetilir, ek ağ verisi yoktur.
+- Kaldırılan veya seviyesi değişen büyü `migrate` içinde bardan düşer.
+- `/tmp` yerine kalıcı ölçüm: `tests/pace09.js`. Flame öbür dallarla %5 içinde tutuldu. Sırada Glacier ve Lightning'in aynı biçimde sadeleştirilmesi (konuşulacak); Kar Fırtınası ve Fırtına Bulutu hâlâ yanıp söner.
+- Büyücünün büyüye özel hareketleri yoktur; ChatGPT hazırlarsa kare düzeni 240×240, 8 yön, ayak (120,184).

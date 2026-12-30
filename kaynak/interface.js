@@ -133,7 +133,7 @@ function updateHud(force = false) {
     ? 'Town  ·  T / Esc ile iptal'
     : cast && cast.i !== 5
       ? spells[cast.i].n
-      : voltage?'Voltaj':rest
+      : voltage?'Voltaj':breath?'Ejder Nefesi':rest
         ? 'Dinleniyorsun'
         : ''
   $('power').hidden = !t
@@ -148,7 +148,7 @@ function updateHud(force = false) {
           ? 1 - (townTime - now) / 2.5
           : cast
             ? (now - cast.t) / (cast.end - cast.t)
-            : voltage?(now-voltage.start)/1.5:G.hp / st.hp) +
+            : voltage?(now-voltage.start)/1.5:breath?1-(now-breath.start)/FLAME.breath.max:G.hp / st.hp) +
       '%'
   }
   $('message').style.opacity = noticeTime > now ? 1 : 0

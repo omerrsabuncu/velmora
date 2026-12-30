@@ -210,6 +210,8 @@ function migrate(s){
     if(n>0){if(had)had.n=min(999,had.n+n);else (next.bag.length<28?next.bag:next.reserve).push({id:'cryptKey',n})}
     delete next.keys
   }
+  // Kaldırılan veya seviyesi değişen büyü bardan düşer.
+  if(next?.version===14&&Array.isArray(next.bar))next.bar=next.bar.map(i=>i===null||i===5||(eligible(i,next)&&!spells[i].passive)?i:null)
   if(Array.isArray(next?.visited))while(next.visited.length<areas.length)next.visited.push(false)
   return next
 }

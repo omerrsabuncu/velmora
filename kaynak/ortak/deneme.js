@@ -62,7 +62,7 @@ if (window.VELMORA_DENEME) (() => {
       for (const k of [v.slot, ...([7, 9].includes(v.slot) ? [v.slot + 1] : [])]) if (!g.worn[k]) { g.worn[k] = S.plus && Object.hasOwn(items, id + '~' + S.plus) ? id + '~' + S.plus : id; break }
     }
     const bar = G.bar.slice()
-    g.bar = bar.some((v) => v != null && v !== 0) ? bar : [...chapters[S.main].filter((i) => !spells[i].passive).slice(0, 8), 0, 1, 2, 3, ...Array(10).fill(null), 4]
+    g.bar = bar.some((v) => v != null && v !== 0) ? bar : (() => { const own = chapters[S.main].filter((i) => !spells[i].passive).slice(0, 8), more = [3, 0, 1, 2]; while (own.length < 8) own.push(more.shift()); return [...own, ...more, ...Array(14 - more.length).fill(null), 4] })()
     g.bar.length = 23
     for (let k = 0; k < 23; k++) g.bar[k] ??= null
     g.zone = S.zone; spot = arena(); g.x = spot.x; g.y = spot.y; g.d = 0
@@ -86,7 +86,7 @@ if (window.VELMORA_DENEME) (() => {
     if (S.free) { cd.fill(0) }
     if (S.mana) G.mp = st.mp
     if (S.tough && G.hp < st.hp * 0.35) G.hp = st.hp
-    if (back && now > back.at) { if (!cast && !voltage) { G.x = back.x; G.y = back.y; G.d = 0; back = null } }
+    if (back && now > back.at) { if (!cast && !voltage && !breath) { G.x = back.x; G.y = back.y; G.d = 0; back = null } }
     if (meter && !meter.done && now - meter.last > 1.6 && !effects.some((z) => z.type === 'missile')) meter.done = true
     clockT += dt
     if (clockT > 0.12) { clockT = 0; paintMeter() }
@@ -100,7 +100,7 @@ if (window.VELMORA_DENEME) (() => {
     _hurtT(m, amount, c, source)
     const v = (keep ? 1e9 : h) - m.hp
     if (keep) { m.hp = h - v; if (m.hp <= 0) m.hp = m.maxhp }
-    count(m, v, source)
+    count(m, v, source === -1 && hitBy != null ? hitBy : source)
   }
   think = (m, dt) => {
     if (!m.record) return _thinkT(m, dt)
@@ -130,13 +130,13 @@ if (window.VELMORA_DENEME) (() => {
     if (s.passive) return toast('Pasif: kendiliğinden çalışır. Dalı seçince açılır.')
     let m = target && !target.dead ? target : monsters.filter((q) => !q.dead).sort((a, b) => dst(G, a) - dst(G, b))[0]
     if (!m) return
-    target = m; cast = null; locks = 0; voltage = null; intention = null; stopPath()
+    target = m; cast = null; locks = 0; voltage = null; if (breath) stopBreath(); lastBreath = null; cd[30] = S.free ? 0 : cd[30]; intention = null; stopPath()
     if (!back) back = { x: G.x, y: G.y }
     if (s.mode === 'self' && s.rad) { const p = stepAt(m, PI, 92); if (onFloor(null, p.x, p.y)) { G.x = p.x; G.y = p.y } }
     else if (s.range && s.mode !== 'blink' && dst(G, m) > s.range * 0.9) { const p = stepAt(m, ang(m, G), min(330, s.range * 0.8)); G.x = p.x; G.y = p.y }
-    back.at = now + 2.2 + (s.count > 3 ? 3.4 : 0)
+    back.at = now + 2.2 + (i === 29 ? 6 : s.count > 3 ? 3.4 : 0)
     G.d = dir(ang(G, m))
-    skill(i, manualAim(i) || s.mode === 'self' ? pos(m.x, m.y) : null)
+    skill(i, manualAim(i) || s.mode === 'self' || s.mode === 'breath' ? pos(m.x, m.y) : null)
   }
   function put(i, k) {
     if (spells[i].passive) return

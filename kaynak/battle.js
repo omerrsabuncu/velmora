@@ -174,7 +174,7 @@ function walk(dt) {
     ay = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'))
   let a,
     amount =
-      dt * 300 * movementRate() * (cast && cast.i !== 5 && cast.i!==32 ? 0.42 : 1),
+      dt * 300 * movementRate() * (breath ? FLAME.breath.move : cast?.i === 10 ? 0 : cast && cast.i !== 5 && cast.i!==32 ? 0.42 : 1),
     speed = amount
   if (ax || ay) {
     stopPath()
@@ -217,7 +217,7 @@ function walk(dt) {
       player.step += moved / 156
       if (stride !== floor(player.step * 2)) footsteps()
       player.walk = 1
-      if (!cast) G.d = dir(a)
+      if (!cast && !breath) G.d = dir(a)
       if (panel === 'loot' && dst(G, panData) > 170) closePanel()
     }
   }
@@ -273,6 +273,8 @@ function skill(i, fixedPoint = null) {
     return
   }
   if(voltage)return
+  // Alev saçarken yalnız Sıçrama ve kalkan araya girer.
+  if(breath){if(i!==4&&i!==3)return;stopBreath();locks=0}
   if(i===40&&!summonReady())return
   if (G.mp < (i===36?9:s.mp)) {
     if (!basicStrike) toast('Yetersiz mana · E ile iksir kullan.')
@@ -289,10 +291,10 @@ function skill(i, fixedPoint = null) {
     }
     a = ang(G, target)
     if (go?.follow) stopPath()
-  } else if (manual || i === 4) {
+  } else if (manual || i === 4 || mode === 'breath') {
     a = cursor && dst(G, cursor) > 2 ? ang(G, cursor) : a
   }
-  if (!s.range && s.f && !G.zone) return toast('Velmora güvenli bölge.')
+  if ((!s.range || mode === 'breath') && s.f && !G.zone) return toast('Velmora güvenli bölge.')
   let aim = manual
     ? castPoint(i, cursor)
     : i === 4
@@ -302,7 +304,7 @@ function skill(i, fixedPoint = null) {
   if (go?.follow) stopPath()
   G.d = dir(a)
   rest = false
-  cast = { i, to: manual ? aim : target, aim, t: now, end: now + castTime(i), a }
+  cast = { i, to: manual ? aim : mode === 'breath' ? fixedPoint : target, aim, t: now, end: now + castTime(i), a }
   player.hit = now
   player.casting = i
   player.prep = castTime(i)
@@ -311,7 +313,7 @@ function skill(i, fixedPoint = null) {
   if (s.mp&&i!==36) record(4, '−' + s.mp + ' MP', '#70ccff')
   cd[i] = now + cooldown(i)
   locks = now + (i===32?.6:max(castTime(i) + 0.13, i === 4 || i === 3 ? 0.41 : basicStrike ? 0.65 : 0.94))
-  if (!basicStrike) tone('wind')
+  if (!basicStrike) prepSound(i)
   if(!s.cast) release(cast)
 }
 function release(c) {
@@ -320,6 +322,7 @@ function release(c) {
     from = orbAt(G.d, i === 5 ? 12 : 27)
   cast = null
   spellSound(i)
+  if (i === 30) return launch(i, m, from)
   if (i === 40) {
     effect('impact', G, s.c, 0.9, 120, { i: 4 })
     burst(G, s.c, 30, 150, 50)
@@ -461,15 +464,11 @@ let foes = () => monsters,
 function hitPlayer(n, who) {
   if (gameOver) return
   rest = false
-  if(buffs96.ash>now){
-    n*=.75
-    if(who&&!who.dead&&dst(who,G)<225&&!(who.reflect>now)){
-      who.reflect=now+1;hurt(who,powerFor(1)*.35,colors[1],31)
-    }
-  }
   if(buffs96.crown>now)n*=.8
   let val = max(1, round((n * 100) / (100 + st.def * 1.37)))
   if (shield > 0 && guardEnd > now) {
+    // Flame'de kalkana yakından vuran yanar; aynı düşmanda saniyede bir.
+    if (G.main === 1 && who && !who.dead && dst(who, G) < 225 && !(who.reflect > now)) { who.reflect = now + 1; hurt(who, powerFor(1) * 0.35, colors[1]) }
     let loss = min(shield, val)
     shield -= loss
 
@@ -638,13 +637,14 @@ function simulate(dt) {
     if (intention && !cast && now >= locks && now >= cd[intention.i]) {
       const { i, cursor, unit } = intention
       intention = null
-      if (!unit || unit === target) skill(i, cursor)
+      if (!unit || unit === target) skill(i, aimMode(i) === 'breath' ? null : cursor)
     }
 
     while (due.some((p) => p.at <= now)) {
       let i = due.findIndex((p) => p.at <= now)
       due.splice(i, 1)[0].run()
     }
+    breathStep(dt)
     for (let m of monsters) think(m, dt)
     if (venom && now >= venom.next) {
       const v = venom

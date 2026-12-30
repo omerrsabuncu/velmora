@@ -1,3 +1,4 @@
+const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
 // Seeded combat trials. Same game functions for cast, collision, control, mitigation, mana and damage.
 // The dummy is stationary; hero is stationary too. A second series uses live enemies.
 ;console.log(JSON.stringify((() => {
@@ -39,7 +40,7 @@
     ]
     for(const id of ids)if(meets(items[id]))G.worn[items[id].slot]=id
     const order=[...chapters[branch],0,1,2].filter(i=>learnable(i)&&spells[i].f&&i!==37)
-      .sort((a,b)=>spells[b].f-spells[a].f)
+      .sort((a,b)=>worth(b)-worth(a))
     order.push(5)
     G.x = areas[8].x
     G.y = areas[8].y
@@ -98,8 +99,8 @@
       if(kite && target && dst(G,target)<208 && dst(G,monsters[0].home)<1410){
         move(G,Math.PI,300*(cast?.42:1),.04)
       }
-      if (!cast && !voltage && now >= locks && target) {
-        const mix = n > 1 ? [...order.filter((i) => spells[i].rad || i === 23), ...order] : order
+      if (!cast && !voltage && !breath && now >= locks && target) {
+        const mix = n > 1 ? [...order.filter((i) => spells[i].rad || i === 23 || [10, 29, 30].includes(i)), ...order] : order
         if(n>1 && G.hp<st.hp*.96 && learnable(3) && guardEnd<now)mix.unshift(3)
         const i = mix.find((i) => cd[i] <= now && G.mp >= spells[i].mp && (spells[i].range||spells[i].rad>=dst(G,target)) && (spells[i].mode!=='unit'||spells[i].range>=dst(G,target)))
         if (i != null) {
@@ -111,6 +112,7 @@
         }
       }
       if (cast && now >= cast.end) release(cast)
+      breathStep(0.04)
       while (due.some((p) => p.at <= now))
         due
           .splice(
