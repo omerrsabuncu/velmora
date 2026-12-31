@@ -1,7 +1,7 @@
 function sceneryAir(){
   const z=G.zone,t=now
   if(!z)return
-  const ice=z===8,fire=z===9||z===10,mist=[3,6,7,11].includes(z)
+  const ice=z===8,fire=z===9||z===10,mist=[3,6,7].includes(z)
   const w=view.w/camera.k,h=view.h/camera.ky
   ctx.save()
   if(mist){
@@ -18,8 +18,8 @@ function sceneryAir(){
       let x=a*gap+sin(n*1.2)*64+sin(n+t)*26,y=b*gap+(fire?-1:1)*phase*gap
       ctx.globalAlpha=.87*sin(phase*PI)
       if(fire||mist){
-        ctx.fillStyle=fire?'#ff9636':z===11?'#9ff4ff':'#ddf591';ctx.fillRect(x,y,3,4)
-        ctx.drawImage(halo(fire?'#ff630c':z===11?'#3fd0ff':'#bcfc8e'),x-12,y-12,24,24)
+        ctx.fillStyle=fire?'#ff9636':z===11?'#ffe9b8':'#ddf591';ctx.fillRect(x,y,3,4)
+        ctx.drawImage(halo(fire?'#ff630c':z===11?'#e8b45a':'#bcfc8e'),x-12,y-12,24,24)
       }else if(ice){ctx.fillStyle='#fff';ctx.fillRect(x,y,4,4)}
       else if(z===5||z===1||z===2){
         line(x,y,x+sin(n+t*3)*9,y+6,z===5?'#ffae40':'#d5bf61',3)
@@ -56,9 +56,11 @@ function ground() {
   if (player.walk || abs(camera.span - zoom) > 0.00001) {
     groundBase(ctx)
     riverHighlights()
+  waterfall()
+  lavaFlow()
     return
   }
-  const key = [x, y, k, camera.ky, cv.width, cv.height].join('|')
+  const key = [x, y, k, camera.ky, cv.width, cv.height, G.opts.quality, Koru.enabled].join('|')
   if (key !== cachedCamera) {
     if (groundLayer.width !== cv.width || groundLayer.height !== cv.height) {
       groundLayer.width = cv.width
@@ -74,37 +76,18 @@ function ground() {
   ctx.drawImage(groundLayer, 0, 0)
   ctx.restore()
   riverHighlights()
+  waterfall()
+  lavaFlow()
 }
 function groundBase(ctx) {
   const w = view.w / camera.k,
     h = view.h / camera.ky
-  // Reflect only the outer terrain margin to avoid a hard cutoff at maximum zoom.
-  const tw = W / 4,
-    th = H / 2
-  for (let j = floor(camera.y / th); j <= floor((camera.y + h) / th); j++) {
-    for (let i = floor(camera.x / tw); i <= floor((camera.x + w) / tw); i++) {
-      const ci = clamp(i, 0, 3),
-        cj = clamp(j, 0, 1)
-      const fx = i !== ci,
-        fy = j !== cj
-      ctx.save()
-      ctx.translate((i + Number(fx)) * tw, (j + Number(fy)) * th)
-      ctx.scale(fx ? -1 : 1, fy ? -1 : 1)
-      ctx.drawImage(images['valley' + (cj * 4 + ci)], 0, 0, tw + 1 / camera.k, th + 1 / camera.ky)
-      if (fx || fy) {
-        let edge = ctx.createLinearGradient(0, 0, fx ? 515 : 0, fy ? 390 : 0)
-        edge.addColorStop(0, '#080e0b00')
-        edge.addColorStop(1, '#0c140ee8')
-        ctx.fillStyle = edge
-        if (i === 4 || j === 2) {
-          ctx.translate(i === 4 ? tw : 0, j === 2 ? th : 0)
-          ctx.scale(i === 4 ? -1 : 1, j === 2 ? -1 : 1)
-        }
-        ctx.fillRect(0, 0, tw, th)
-      }
-      ctx.restore()
-    }
-  }
+  // Zemin 8×6 parçadır; yalnız görünenler çizilir. Kenarda deniz vardır, dışı aynalanmaz.
+  const tw = W / 8, th = H / 6
+  for (let j = max(0, floor(camera.y / th)); j <= min(5, floor((camera.y + h) / th)); j++)
+    for (let i = max(0, floor(camera.x / tw)); i <= min(7, floor((camera.x + w) / tw)); i++)
+      ctx.drawImage(images['zem_' + (j * 8 + i)], i * tw, j * th, tw + 1 / camera.k, th + 1 / camera.ky)
+  Koru.bed(ctx)
 }
 function riverHighlights() {
   const w = view.w / camera.k,
@@ -112,8 +95,8 @@ function riverHighlights() {
   // Whitewater and glints flow downstream. Rock and bridge edges remain dry.
   if (camera.x < 6880 && camera.x + w > 5320)
     for (let i = 0; i < 1950; i++) {
-      let y = (i * 955.317 + now * 42) % H
-      if (y < camera.y - 60 || y > camera.y + h) continue
+      let y = (i * 955.317 + now * 42) % 9150
+      if (y < 1410 || y < camera.y - 60 || y > camera.y + h) continue
       let x = river(y) + sin(i * 710.11) * bank(y) * 0.82
       if (
         x < camera.x - 35 ||
@@ -129,7 +112,97 @@ function riverHighlights() {
     }
   ctx.globalAlpha = 1
 }
+// Şelale: suyun kendi resmi maske içinde aşağı kayar, dibinde köpük, sis ve halkalar.
+let fallTile = null
+function waterfall() {
+  const [X, Y, w, h] = FALL
+  if (X > camera.x + view.w / camera.k || X + w < camera.x || Y > camera.y + view.h / camera.ky || Y + h < camera.y) return
+  const r = SCENE.layout[29], m = 1.6
+  if (!fallTile) {
+    const make = () => { const t = document.createElement('canvas'); t.width = r[2] * m; t.height = r[3] * m; return t }
+    const mask = make(), c = mask.getContext('2d')
+    c.filter = 'blur(4px)'; c.beginPath()
+    for (const [u, v] of [[0.36, 0.15], [0.5, 0.165], [0.58, 0.19], [0.635, 0.25], [0.665, 0.37], [0.69, 0.6], [0.6, 0.635], [0.44, 0.62], [0.435, 0.4], [0.425, 0.25], [0.39, 0.2]]) c.lineTo(u * mask.width, v * mask.height)
+    c.fill()
+    fallTile = { t: make(), mask }
+  }
+  const { t, mask } = fallTile, c = t.getContext('2d'), W1 = t.width, H1 = t.height
+  c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W1, H1)
+  for (let k = 0; k < 3; k++) {
+    const p = (now * 0.95 + k / 3) % 1
+    c.globalAlpha = sin(p * PI) ** 1.3
+    c.drawImage(images.realm, r[0], r[1], r[2], r[3], 0, (p - 0.5) * H1 * 0.24, W1, H1)
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in'; c.drawImage(mask, 0, 0)
+  ctx.save()
+  ctx.drawImage(t, X, Y, w, h)
+  const at = (u, v) => [X + u * w, Y + v * h]
+  // Hızlanarak düşen parlak iplikler
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 34; i++) {
+    const s = (sin(i * 78.23) * 0.5 + 0.5), p = (now * (0.85 + 0.3 * s) + i * 0.618) % 1, q = p * p * 0.75 + p * 0.25, u = 0.44 + 0.2 * s + 0.035 * q * (s * 2 - 0.6)
+    const [a, b] = at(u, 0.2 + 0.42 * q)
+    ctx.globalAlpha = 0.5 * sin(p * PI)
+    line(a, b, a + 1.5, b + 14 + 34 * q, '#f2fbff', 1.2 + (i % 3) * 0.7)
+  }
+  // Havuzda yayılan halkalar
+  for (let i = 0; i < 5; i++) {
+    const q = (now * 0.42 + i / 5) % 1, [a, b] = at(0.56, 0.655)
+    ctx.globalAlpha = 1
+    ellipse(a, b + 40 * q, 70 + 135 * q, 16 + 52 * q, 'rgba(222,250,252,' + 0.34 * (1 - q) * min(1, q * 5) + ')', false, 2)
+  }
+  // Köpük ve su zerreleri
+  for (let i = 0; i < 26; i++) {
+    const p = (now * (0.9 + (i % 5) * 0.13) + i * 0.377) % 1, s = sin(i * 12.99), [a, b] = at(0.56 + 0.15 * s, 0.635)
+    ctx.globalAlpha = 0.6 * (1 - p)
+    ctx.fillStyle = '#f4fcff'
+    ctx.beginPath(); ctx.arc(a + s * 46 * p, b - (46 + 26 * sin(i * 5)) * p + 74 * p * p, 1.6 + (i % 3), 0, T); ctx.fill()
+  }
+  ctx.restore()
+  // Dipten kalkan sis
+  for (let i = 0; i < 7; i++) {
+    const p = (now * 0.16 + i / 7) % 1, [a, b] = at(0.56 + 0.13 * sin(i * 4.1), 0.62)
+    softPuff(a + 26 * sin(now * 0.5 + i), b - 95 * p, 52 + 74 * p, 26 + 40 * p, 0.36 * sin(p * PI))
+  }
+}
+// Köz yanardağı: lav dağın yüzünden ağır ağır akar, göle dökülür. Yeri terrain/daglar.cjs koz(0, …) ile aynı.
+const LAVA = { box: [1046, 7880, 680, 490] }
+let lavaTile = null
+function lavaFlow() {
+  const [X, Y, w, h] = LAVA.box, im = images.koz_lav
+  if (!im || X > camera.x + view.w / camera.k || X + w < camera.x || Y > camera.y + view.h / camera.ky || Y + h < camera.y) return
+  if (!lavaTile) { lavaTile = document.createElement('canvas'); lavaTile.width = im.width; lavaTile.height = im.height }
+  const c = lavaTile.getContext('2d'), W1 = im.width, H1 = im.height
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W1, H1); c.drawImage(im, 0, 0)
+  c.globalCompositeOperation = 'source-atop'
+  // Krater yerinde kaynar, taşan ince kol dağın kenarından aşağı süzülür.
+  c.save(); c.beginPath(); c.rect(310, 90, W1, H1); c.clip()
+  for (let k = 0; k < 3; k++) {
+    const p = (now * 0.16 + k / 3) % 1, d = (p - 0.5) * 46
+    c.globalAlpha = sin(p * PI) ** 1.2; c.drawImage(im, d * 0.8, d)
+  }
+  for (let i = 0; i < 16; i++) {
+    const p = (now * (0.05 + (i % 4) * 0.01) + i * 0.618) % 1, x = 345 + p * 290 + 5 * sin(i * 9.1), y = 105 + p * 345 + 16 * sin(p * 5)
+    c.globalAlpha = sin(p * PI) * 0.65; c.fillStyle = i % 3 ? '#ffe58a' : '#6a1904'
+    c.beginPath(); c.ellipse(x, y, 4, 11, -0.65, 0, T); c.fill()
+  }
+  c.restore(); c.save()
+  for (let i = 0; i < 9; i++) { const p = (now * 0.35 + i * 0.37) % 1; c.globalAlpha = 0.5 * sin(p * PI); c.fillStyle = '#ffe48a'; c.beginPath(); c.ellipse(70 + ((i * 53) % 190), 42 + (i % 3) * 9, 6 + 14 * p, 3 + 4 * p, 0, 0, T); c.fill() }
+  c.restore(); c.globalAlpha = 1
+  ctx.save(); ctx.drawImage(lavaTile, X, Y, w, h); ctx.restore()
+}
+let puffTile = null
+function softPuff(x, y, w, h, alpha) {
+  if (!puffTile) {
+    puffTile = document.createElement('canvas'); puffTile.width = puffTile.height = 64
+    const c = puffTile.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(232,246,250,1)'); g.addColorStop(0.5, 'rgba(226,243,248,.42)'); g.addColorStop(1, 'rgba(220,240,246,0)')
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64)
+  }
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(puffTile, x - w, y - h, w * 2, h * 2); ctx.restore()
+}
 function sceneryObject(o) {
+  if (Koru.draw(o)) return
   if(o.t>=22&&o.kind==='person')return drawWorkshop(o)
   if (o.kind === 'person') {
     let { t, x, y, w } = o,
@@ -169,10 +242,11 @@ function sceneryObject(o) {
   const s = propTile(t, o.zone, w * camera.k * view.p, o.v), k = w / s.width
   ctx.drawImage(s.tile, -w * 0.5 - s.pad * k, -h, s.tile.width * k, s.tile.height * k)
   ctx.restore()
-  if([26,34,37,49,50,51].includes(t)||(o.zone===11&&(t===38||t===39))){
+  if([26,34,37,49,50,51].includes(t)){
     const color=({26:'#42cfff',34:'#f9a428',37:'#beff40',49:'#85ddff',50:'#ff6324',51:'#fc173a',38:'#4fd6ff',39:'#4fd6ff'})[t]
     glow(x,y-h*.38,w*.42,color,.18+.06*sin(now*3+x))
   }
+  if(t===17) Koru.mill(o)
   if(t===29){
     for(let j=0;j<16;j++){const v=(now*1.45+j*.17)%1,a=x+w*(.02+sin(j*21)*.065)
       line(a,y-h*(.68-v*.39),a+5,y-h*(.61-v*.39),'#cbe3ee88',2.3)}
@@ -226,8 +300,11 @@ function webStrands(x,w,h){
   }
   ctx.restore()
 }
-const flames = [
-
+const flames = []
+// Eşya düzeni kesinleştikten sonra çağrılır (makeGrids).
+function lightFires() {
+  flames.length = 0
+  flames.push(...[
   ...scenery.flatMap(({ x, y, t, f, w }) => {
     const light=(x0,dy,r)=>[x0,y+dy,r,y]
     let side = f ? -1 : 1
@@ -255,7 +332,8 @@ const flames = [
   }),
 ].filter(([x, y, , base]) => !scenery.some((o) =>
   // Surun veya bir evin arkasında kalan pencere ışığı öne sızmaz.
-  (o.t >= 60 || (o.t >= 12 && o.t < 18)) && o.y > base + 20 && abs(o.x - x) < o.w * 0.45 && y > o.y - (o.w * SCENE.layout[o.t][3]) / SCENE.layout[o.t][2] * 0.86))
+  (o.t >= 60 || (o.t >= 12 && o.t < 18)) && o.y > base + 20 && abs(o.x - x) < o.w * 0.45 && y > o.y - (o.w * SCENE.layout[o.t][3]) / SCENE.layout[o.t][2] * 0.86)))
+}
 // Render additive light in a separate, reduced-resolution buffer. Keep sprites and HUD sharp.
 const auraLayer = document.createElement('canvas'),
   aura = auraLayer.getContext('2d')
@@ -291,7 +369,7 @@ function lightWorld() {
   }
   if (night > 0.01 || weather || forest > 0.01) over(9, 20, 52, 0.015 + night * (G.zone ? 0.56 : 0.66) + forest * 0.12 + (weather ? 0.11 : 0))
   // Gündüz ve yavaş makinede tek düz boya yeter; bulut gölgesi yalnız rahat çalışan makinede geçer.
-  const clouded = night < 0.7 && G.zone !== 10 && G.opts.quality > 0 && pace.scale > 0.95 && frameTime < 0.021
+  const clouded = night < 0.7 && G.zone !== 10 && G.opts.quality > 0 && !pace.ease && frameTime < 0.021
   cloudy += ((clouded ? 1 : 0) - cloudy) * (1 - Math.exp(-frameTime * 1.5))
   if (night <= 0.02 && cloudy < 0.03) {
     if (ca > 0.004) {
@@ -322,7 +400,8 @@ function lightWorld() {
   }
   if (night > 0.02) {
     pierce(G.x, G.y - 30, 620, 0.95 * night)
-    for (const o of scenery) if ((o.t === 26 || (o.zone === 11 && (o.t === 38 || o.t === 39)) || o.t === 34 || o.t === 37 || (o.t >= 49 && o.t <= 51)) && inView(o, 300)) pierce(o.x, o.y - o.w * 0.2, o.w * 1.5, 0.7 * night)
+    for (const o of scenery) if ((o.t === 26 || o.t === 34 || o.t === 37 || (o.t >= 49 && o.t <= 51)) && inView(o, 300)) pierce(o.x, o.y - o.w * 0.2, o.w * 1.5, 0.7 * night)
+    Koru.pierce(pierce,night)
     for (const p of companyLights()) pierce(p.x, p.y - 30, 480, 0.85 * night)
     for (const [a, b, r, foot] of flames) pierce(a, foot == null ? b : foot + (b - foot) / camera.pitch, r * 3.1, 0.85 * night)
     for (const e of effects) if (e.type === 'impact' || e.type === 'missile' || e.type === 'level' || e.type === 'prize' || e.type === 'bolt') {

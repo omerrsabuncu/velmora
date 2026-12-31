@@ -1,31 +1,34 @@
 // Every map pixel corresponds directly to terrain. All road overlays share the navigation curves.
 const parchment=document.createElement('canvas')
 let itinerary=null,landmark=null,rollover=null
-function project96({x,y}){return pos(x*1536/W,y*1024/H)}
-function inverse96({x,y}){return pos(x*W/1536,y*H/1024)}
-const mapPlaces=PIN.map(([x,y],z)=>z===11?[1144,930,987]:[x*1536/W,(z?y:5200)*1024/H,(z?y:5200)*1024/H+74]) // mezarlığın simgesi adanın soluna çizilir, slotlar görünür kalır
+function project96({x,y}){return pos(x*1536/W,y*MH/H)}
+function inverse96({x,y}){return pos(x*W/1536,y*H/MH)}
+const MH=1248 // harita resminin boyu, dünya oranında
+const mapPlaces=PIN.map(([x,y],z)=>[x*1536/W,(z?y:5200)*MH/H,(z?y:5200)*MH/H+74])
 const levelLine=z=>z?'Sv. '+areas[z].desc.split(' ')[1]:'Güvenli bölge'
 // Haritada seçili bölgenin slotları ve öne çıkan tür
 let campZone=0,campFoe=null
 const campOf=(species,elite=false)=>camps.find(c=>c.species===species&&c.elite===elite)||camps.find(c=>c.species===species)
 function buildAtlas(){
-  parchment.width=1536;parchment.height=1024
+  parchment.width=1536;parchment.height=MH
   const c=parchment.getContext('2d')
-  c.drawImage(images.overview,0,0,1536,1024)
-  c.fillStyle='#17120e57';c.fillRect(0,0,1536,1024)
-  c.save();c.scale(1536/W,1024/H)
+  c.drawImage(images.overview,0,0,1536,MH)
+  c.fillStyle='#17120e57';c.fillRect(0,0,1536,MH)
+  c.save();c.scale(1536/W,MH/H)
   c.lineJoin=c.lineCap='round'
   for(const track of [...CRYPT.trails,...paths]){
-    smoothTrack(c,track)
-    for(const [width,color] of CRYPT.trails.includes(track)?[[34,'#2010079f'],[16,'#8d8f86']]:[[62,'#2010079f'],[36,'#af874e'],[14,'#f7d592']]){
-      c.lineWidth=width;c.strokeStyle=color;c.stroke()
+    // Elle boyanmış toprak yol: üst üste kayan, kesik kesik fırça izleri. Işık yalnız seçilen rotada yanar.
+    const sand=CRYPT.trails.includes(track),[d,...pts]=track,big=d>140?1:d>120?.84:.68
+    for(const [width,color,dx,dy,dash] of [[92,'#1a100812',4,10],[70,'#1c110924',-6,9],[50,sand?'#6d50303d':'#5f452a5c',3,3],[40,sand?'#8f6d433d':'#80623f57',-7,-2,[190,34,320,52,90,21]],[31,sand?'#b08c5a42':'#a3825652',6,4,[84,43,230,66,35,18]],[15,'#c8a87438',-9,-6,[46,96,120,140,22,60]],[11,'#c8a87430',11,8,[70,130,31,88]],[8,'#3a261582',-15,2,[23,140,60,210]],[7,'#3a26156e',17,-3,[50,180,19,96]]]){
+      c.save();c.translate(dx*big,dy*big);smoothTrack(c,[d,...pts]);c.setLineDash((dash||[]).map(v=>v*1.6));c.lineDashOffset=pts[0][0]*.7+width*9
+      c.lineWidth=width*big;c.strokeStyle=color;c.stroke();c.restore()
     }
   }
   c.restore()
-  const shade=c.createRadialGradient(768,512,296,768,512,898)
+  const shade=c.createRadialGradient(768,MH/2,296,768,MH/2,980)
   shade.addColorStop(0,'#0a080400');shade.addColorStop(.75,'#130c0842');shade.addColorStop(1,'#0e0905dd')
-  c.fillStyle=shade;c.fillRect(0,0,1536,1024)
-  c.strokeStyle='#bf9b60aa';c.lineWidth=2;c.strokeRect(15,15,1506,994)
+  c.fillStyle=shade;c.fillRect(0,0,1536,MH)
+  c.strokeStyle='#bf9b60aa';c.lineWidth=2;c.strokeRect(15,15,1506,MH-30)
 }
 function mapDraw(c, w, h) {
   let width = 2520,
@@ -40,8 +43,8 @@ function mapDraw(c, w, h) {
   c.fillRect(G.x - width / 2, G.y - width / 2, width, width)
   for (let v of [...paths, ...CRYPT.trails]) {
     smoothTrack(c, v)
-    c.strokeStyle = '#f3d99672'
-    c.lineWidth = 16
+    c.strokeStyle = '#b08d5a45'
+    c.lineWidth = 46
     c.stroke()
   }
   function dot(o, r, color) {
@@ -165,7 +168,7 @@ function chartPaint(){
 }
 function chartTarget(e){
   const r=$('mapcanvas').getBoundingClientRect()
-  const x=(e.clientX-r.left)/r.width*1536,y=(e.clientY-r.top)/r.height*1024
+  const x=(e.clientX-r.left)/r.width*1536,y=(e.clientY-r.top)/r.height*MH
   const near=camps.filter(v=>v.zone===campZone).map(v=>{const p=project96(v);return [hypot(x-p.x,y-p.y),v]}).sort((a,b)=>a[0]-b[0])[0]
   if(near&&near[0]<24)return near[1]
   let best=-1,score=Infinity
@@ -180,7 +183,7 @@ function chartTarget(e){
 function showMap(){
   const root=$('panels')
   root.className='eastMap'
-  root.innerHTML=closeX+'<div id="mapFrame"><canvas id="mapcanvas" width="1536" height="1024"></canvas><div class="trail96"><b id="regionInfo"></b>'+action('halt','Dur')+'</div></div><section id="journal"></section>'
+  root.innerHTML=closeX+'<div id="mapFrame"><canvas id="mapcanvas" width="1536" height="'+MH+'"></canvas><div class="trail96"><b id="regionInfo"></b>'+action('halt','Dur')+'</div></div><section id="journal"></section>'
   const canvas=$('mapcanvas'),book=$('journal')
   let z=0,species=null,elite=false
   function selectSite(dest,who){

@@ -435,34 +435,18 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('resize', resize)
 let last = 0
 // Kare süresi uzarsa dünya çözünürlüğü kademe kademe iner, yer açılınca geri çıkar. Arayüz hep keskin kalır.
-const pace = { scale: 1, sum: 0, n: 0, calm: 0, before: 0, step: 1, cap: 1, hold: 0 }
-try { pace.scale = clamp(+localStorage.getItem('Velmora:pace') || 1, 0.6, 1) } catch {}
-function setPace(v) {
-  pace.scale = clamp(v, 0.6, 1)
-  try { localStorage.setItem('Velmora:pace', pace.scale.toFixed(3)) } catch {}
-  resize()
-}
+// Görüntü her zaman tam çözünürlüktedir. Bilgisayar yetişemezse netlik değil, süs efektleri azalır:
+// 1 ışık huzmesi, sis ve bulut gölgesi, 2 ayrıca uçuşan yaprak, duman ve ek parıltılar.
+const pace = { scale: 1, ease: 0, sum: 0, n: 0, calm: 0, cap: 0 }
 function keepPace(ms, time) {
   if (ms > 160 || document.hidden || paused) { pace.sum = pace.n = 0; return }
   pace.sum += ms
   if (++pace.n < 50) return
   const avg = pace.sum / pace.n
   pace.sum = pace.n = 0
-  if (pace.before) {
-    // Son düşürme işe yaramadıysa sorun ekran kartı değildir. Görüntüyü boşuna bulanıklaştırma.
-    const useless = avg > pace.before * 0.95
-    pace.before = 0
-    if (useless) { pace.hold = time + 45000; setPace(pace.scale / pace.step); return }
-  }
-  if (avg > 19.5 && pace.scale > 0.6 && time > pace.hold) {
-    pace.before = avg
-    pace.step = clamp(sqrt(17 / avg), 0.72, 0.9) // çok yavaşsa büyük, az yavaşsa küçük adım
-    pace.cap = time + 60000
-    pace.calm = 0
-    setPace(pace.scale * pace.step)
-  } else if (avg < 17.4 && pace.scale < 1) {
-    if (++pace.calm > 14 && time > pace.cap) { pace.calm = 0; setPace(pace.scale / 0.88) }
-  } else pace.calm = 0
+  if (avg > 19.5 && pace.ease < 2) { pace.ease++; pace.cap = time + 60000; pace.calm = 0 }
+  else if (avg < 17.4 && pace.ease) { if (++pace.calm > 14 && time > pace.cap) { pace.calm = 0; pace.ease-- } }
+  else pace.calm = 0
 }
 function frame(time) {
   if (last) keepPace(time - last, time)
@@ -489,6 +473,17 @@ function frame(time) {
   }
   requestAnimationFrame(frame)
 }
+async function openImage(n, data) {
+  const im = new Image()
+  await new Promise((resolve, reject) => {
+    im.onload = resolve
+    im.onerror = () => canliIste(n) ? resolve() : reject(Error('Görsel açılamadı · ' + n))
+    im.src = data
+  })
+  if (canliIste(n) && !im.naturalWidth) return // eski çizim devreye girer
+  // Çözülmüş kopya: yürürken yeni bir zemin parçası ekrana girince takılma olmaz.
+  return window.createImageBitmap ? await createImageBitmap(im).catch(() => im) : im
+}
 async function init() {
   $('panels').addEventListener('contextmenu',e=>{
     if(!['bag','character'].includes(panel)||tradeChoice||dragging||gameOver)return
@@ -507,15 +502,8 @@ async function init() {
   makeMaterials()
   document.body.style.setProperty('--icons', 'url("' + DATA.icons + '")')
   await Promise.all(
-    Object.entries(DATA).map(async ([n, data]) => {
-      let im = new Image()
-      await new Promise((resolve, reject) => {
-        im.onload = resolve
-        im.onerror = () => reject(Error('Görsel açılamadı · ' + n))
-        im.src = data
-      })
-      // Çözülmüş kopya: yürürken yeni bir zemin parçası ekrana girince takılma olmaz.
-      images[n] = window.createImageBitmap ? await createImageBitmap(im).catch(() => im) : im
+    Object.entries(DATA).filter(([n]) => !n.startsWith('koru_')).map(async ([n, data]) => {
+      images[n] = await openImage(n, data)
     }),
   )
   for (let name of ['arcana','alevsimge','seals','forge','stalls', 'mageart', 'sigils', 'lootart', 'raven', 'grimoire', 'matter', 'armor', 'regalia','weave','jewels','pack0','pack1'])
@@ -527,6 +515,7 @@ async function init() {
   resize()
   createUI()
   startLayout()
+  await recallScenery()
   renderFeed(true)
   enter(G.zone, G.x, G.y, true)
   session = 1

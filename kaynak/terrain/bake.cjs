@@ -4,7 +4,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas'),
   fs = require('fs')
 const lookup = Function(
   fs.readFileSync('world.js', 'utf8') +
-    ';return {W,H,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN:PIN.slice(0,11),zoneAt:baseZone,CITY,POOLS,BOARDS}',
+    ';return {W,H:10400,WEIGHT,LAND,landGap,coastGap,FORGE,RUNE,GRAVE,YARDFENCE,TOWN,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN:PIN.slice(0,11),zoneAt:baseZone,CITY,POOLS,BOARDS}',
 )()
 const {
   W,
@@ -178,12 +178,15 @@ const apronMap = mask.getImageData(0, 0, mx, my).data
 const apron = (x, y) => apronMap[(floor(y / 4) * mx + floor(x / 4)) * 4 + 3] / 255
 const square = (x, y) => hypot((x - 8000) / 800, (y - 5200) / 520)
 const yard = (x, y) => townDist(x, y) < 0.95 && !roadAt(x, y) && square(x, y) > 1.04 && apron(x, y) < 0.42
-const natural = require('./placement.cjs')({ yard, bog, roadAt, W, H, N, rnd, span, pick, zoneAt, townDist, wet, open, free, reservedNear, sites })
-forest.push(...natural.objects)
+const natural = require('./yerlesim.cjs')({ bog, roadAt, W, H, townDist, wet, sites, baseZone: lookup.zoneAt, PIN, landGap: lookup.landGap, coastGap: lookup.coastGap, WEIGHT: lookup.WEIGHT, river, crossings, FORGE: lookup.FORGE, RUNE: lookup.RUNE, GRAVE: lookup.GRAVE, YARDFENCE: lookup.YARDFENCE, TOWN: lookup.TOWN })
+forest.push(...natural.objects.filter((o) => o[0] !== 7))
+// Zemine işlenen küçük ot ve taşlar: seyrek.
+natural.details = []
+for (let i = 0; i < 520; i++) { const x = rnd() * W, y = rnd() * H, z = lookup.zoneAt(x, y), big = span(38, 70); for (let k = 0; k < 2; k++) natural.details.push([z < 7 && z !== 4 && rnd() < 0.6 ? 7 : 6, round(x + span(-1, 1) * 60 * k), round(y + span(-30, 30) * k), round(big * (k ? 0.6 : 1)), rnd() > 0.5]) }
 for (const v of natural.details)
   if (v[1] > 0 && v[2] > 0 && v[1] < W && v[2] < H && (townDist(v[1], v[2]) > 1.05 || v[5]) && !wet(v[1], v[2]) && !roadAt(v[1], v[2]) && !reservedNear(v[1], v[2], 80)) details.push(v)
 forest.sort((a, b) => a[2] - b[2])
-for (const o of forest) { o[5] ||= 0; o[6] = townDist(o[1], o[2]) < 1.04 ? 0 : sites.some((s) => s[1] === o[1] && s[2] === o[2]) ? lookup.zoneAt(o[1], o[2]) : zoneAt(o[1], o[2]) }
+for (const o of forest) { o[5] ||= 0; if (o[7]) continue; o[6] = townDist(o[1], o[2]) < 1.04 ? 0 : sites.some((s) => s[1] === o[1] && s[2] === o[2]) ? lookup.zoneAt(o[1], o[2]) : zoneAt(o[1], o[2]) }
 // Şehir ağaçlarının altı çimdir.
 mask.clearRect(0, 0, W, H)
 for (const [t, x, y, w] of forest)
@@ -278,14 +281,14 @@ async function bake() {
     const a=i*4,b=j*4,k=3*(j*mx+i)
     let lo=Infinity,sum=0,marsh=0,R=0,G=0,B=0
     for(let z=1;z<PIN.length;z++){
-      const base=(a-PIN[z][0])**2+1.45*(b-PIN[z][1])**2
+      const base=(a-PIN[z][0])**2+1.45*(b-PIN[z][1])**2-lookup.WEIGHT[z]
       dist[z]=base
       if(base<lo)lo=base
     }
     for(let z=1;z<PIN.length;z++){
       if(dist[z]-lo>1.9e7)continue
-      const d=dist[z]-lo+N(a+z*411,b+z*173,460)*8.5e6+N(a+z*97,b+z*331,130)*4.2e6+N(a+z*31,b,38)*1.8e6
-      const w=Math.exp(-d/1.55e6)
+      const d=dist[z]-lo+N(a+z*411,b+z*173,460)*4.6e6+N(a+z*97,b+z*331,130)*2.6e6+N(a+z*31,b,38)*1.8e6
+      const w=Math.exp(-d/.95e6)
       if(z===6)marsh=w
       sum+=w;R+=colors[z][0]*w;G+=colors[z][1]*w;B+=colors[z][2]*w
     }
@@ -350,7 +353,9 @@ async function bake() {
         R += (57 + grain * 0.7 + gloss - R) * m; G += (54 + grain * 0.7 + gloss * 1.1 - G) * m; B += (39 + grain * 0.6 + gloss * 1.1 - B) * m
         R += (92 + grain - R) * moss; G += (105 + grain - G) * moss; B += (44 + grain * 0.7 - B) * moss
       }
-      if (lane && mire > 0 && crossingPool(x, y)) lane = false
+      // Taş yol suyun altından geçer, taşları sığ suda belli belirsiz görünür.
+      const sunk = lane && mire > -0.06 && crossingPool(x, y)
+      if (sunk) lane = false
       let track = lane || dg < 0
       if (mire > -0.5 && !track) {
         // Islak toprak kıyıya yaklaştıkça koyulaşır, sonra sığ su ve yosunlu derinlik gelir.
@@ -362,6 +367,7 @@ async function bake() {
           const wr = 52 - 25 * deep + wave * 0.7 + sky, wg = 70 - 13 * deep + wave + sky * 1.15, wb = 50 - 6 * deep + wave + sky * 1.1
           R += (wr + (82 - wr) * scum - R) * q; G += (wg + (99 - wg) * scum - G) * q; B += (wb + (45 - wb) * scum - B) * q
           if (mire < 0.028) { R += 15; G += 18; B += 14 }
+          if (sunk) { const k = (mirror(floor(x), 364) + mirror(floor(y), 315) * 364) * 3, s = 0.66 - 0.12 * deep; R += (cobbles[k] * 1.22 + 6 - R) * s; G += (cobbles[k + 1] * 1.5 + 14 - G) * s; B += (cobbles[k + 2] * 1.5 + 12 - B) * s }
         }
       }
       if (track) {
@@ -419,7 +425,7 @@ async function bake() {
   walls.rects.forEach((r, i) => (layout[60 + i] = r))
   forest.push(...walls.entries)
   forest.sort((a, b) => a[2] - b[2])
-  fs.writeFileSync('terrain/scene.json', JSON.stringify({ forest, layout }))
+  fs.writeFileSync('terrain/source/scene-taban.json', JSON.stringify({ forest: [...forest, ...natural.objects.filter((o) => o[0] === 7)].sort((a, b) => a[2] - b[2]), layout }))
   for (let i = 0; i < 2000; i++) {
     let y = rnd() * H,
       x = river(y) + (rnd() < 0.5 ? -1 : 1) * (bank(y) + span(-32, 28)),
@@ -555,38 +561,8 @@ async function bake() {
   }
   const bgBuffer = base.data()
   const canvas = sharp(bgBuffer, { raw: { width: TW, height: TH, channels: 4 } }).removeAlpha()
-  for (let j = 0; j < 2; j++)
-    for (let i = 0; i < 4; i++)
-      await canvas
-        .clone()
-        .extract({ left: (TW / 4) * i, top: (TH / 2) * j, width: TW / 4, height: TH / 2 })
-        .webp({ quality: 81 })
-        .toFile('art/valley' + (j * 4 + i) + '.webp')
+  await canvas.webp({ quality: 92 }).toFile('terrain/source/taban.webp')
   console.log('terrain ready')
-  const mini = createCanvas(2400, 1560),
-    a = mini.getContext('2d')
-  a.drawImage(base, 0, 0, 2400, 1560)
-  a.scale(0.15, 0.15)
-  const mapTiles = {}
-  for (const [t, x, y, w, f, v, z] of forest) {
-    const r = layout[t], key = t + '|' + z + '|' + v, h = (w * r[3]) / r[2]
-    if (!mapTiles[key]) {
-      const m = createCanvas(r[2], r[3]), q = m.getContext('2d')
-      q.drawImage(t >= 60 ? walls.sheet : t >= 24 ? realm : atlas, ...r, 0, 0, r[2], r[3])
-      const d = q.getImageData(0, 0, r[2], r[3])
-      if (v) roofPixels(d.data, t, v)
-      settlePixels(d.data, r[2], r[3], colors[z], { climate: z && isNatural(t) ? z : 0 })
-      q.putImageData(d, 0, 0)
-      mapTiles[key] = m
-    }
-    a.save(); a.translate(x, y); if (f) a.scale(-1, 1)
-    a.drawImage(mapTiles[key], -w / 2, -h, w, h); a.restore()
-  }
-  dec(a,realm,43,8000,5260,292)
-  await sharp(mini.data(), { raw: { width: 2400, height: 1560, channels: 4 } })
-    .removeAlpha()
-    .webp({ quality: 86 })
-    .toFile('art/overview.webp')
 }
 bake().catch((e) => {
   console.error(e)

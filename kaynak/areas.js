@@ -33,7 +33,7 @@ citizens.push(
   {kind:'person', t:22, x:8000, y:5255, w:280, name:'Büyülü Örs',action:'forge'},
   {kind:'person', t:23, x:8340, y:5260, w:218, name:'Parşömenci',action:'scrolls'}
 )
-const scenery = SCENE.forest.map(([t, x, y, w, f, v, zone]) => ({ kind: 'land', x, y, t, w, f, v, zone }))
+const scenery = SCENE.forest.map(([t, x, y, w, f, v, zone, id]) => ({ kind: 'land', x, y, t, w, f, v, zone, id }))
 // Slotlar camps.js içindedir: tek kişilik (4), parti (5) ve elit (1). Her slotta tek tür ve tek seviye bulunur.
 const spawn = CAMPS.flatMap((rows, z) =>
   rows.flatMap(([kind, sort, level, spots], n) =>
@@ -41,18 +41,20 @@ const spawn = CAMPS.flatMap((rows, z) =>
   ),
 )
 for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 10 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
-// Batık Mezarlık bekçileri. Sıraları (anahtarları) değişmesin diye listenin sonuna eklenir. [tür, seviye, yerler]
+// Lanetli Çöl bekçileri. Sıraları (anahtarları) değişmesin diye listenin sonuna eklenir. [tür, seviye, yerler]
 const GUARDS = [
-  ['warden', 28, [[12700, 9430], [12770, 9600], [12900, 9480]]],
-  ['fury', 30, [[13010, 9700], [13200, 9790], [13170, 9640]]],
-  ['warden', 32, [[13330, 9190], [13540, 9180], [13450, 9310]]],
-  ['fury', 34, [[13450, 9760], [13640, 9690], [13490, 9620]]],
-  ['wyrm', 35, [[13880, 9590]]],
-  ['wyrm', 35, [[14700, 9440]]],
+  ['warden', 28, [[10460, 10050], [10760, 9880], [10740, 10260]]],
+  ['fury', 30, [[10560, 11160], [10890, 11330], [10850, 10970]]],
+  ['warden', 32, [[11890, 9870], [12180, 9740], [12150, 10050]]],
+  ['fury', 34, [[12560, 11620], [12930, 11740], [12800, 11460]]],
+  ['wyrm', 35, [[12050, 10700]]],
+  ['wyrm', 35, [[14180, 11830]]],
+  ['warden', 31, [[13060, 9900], [13380, 9760], [13370, 10110]]],
+  ['fury', 32, [[11640, 11480], [11830, 11760], [12020, 11500]]],
 ]
 GUARDS.forEach(([species, level, spots], n) => spots.forEach(([x, y]) => spawn.push({ species, level, x, y, zone: 11, camp: 110 + n, pack: 0, elite: species === 'wyrm' })))
 // Zindanın kapısı. İçi yapılana kadar yalnız bilgi penceresi açar.
-const gate = { kind: 'gate', x: CRYPT.gate[0], y: CRYPT.gate[1], w: CRYPT.gate[2], name: 'Batık Mezarlık · Zindan', action: 'kapi' }
+const gate = { kind: 'gate', x: CRYPT.gate[0], y: CRYPT.gate[1], w: CRYPT.gate[2], name: 'Gömülü Tapınak · Zindan', action: 'kapi' }
 const camps = [] // assignHabitats doldurur
 // A shared, 16-unit navigation lattice keeps both banks connected only at bridges.
 const grid = 16,
@@ -64,6 +66,29 @@ const indexAt = (x, y) => round(x / grid) + round(y / grid) * nx,
   cell = (n) => pos((n % nx) * grid, floor(n / nx) * grid)
 const highway = new Uint8Array(ncells)
 const dirs = [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -nx - 1]
+// Su, zemine boyanan resmin kendisinden gelir (terrain/crypt.cjs). Kıyı neredeyse duvar da oradadır.
+const sea = new Uint8Array(ncells)
+{ let at = 0, on = 0; for (const n of SCENE.sea) { if (on) sea.fill(1, at, at + n); at += n; on ^= 1 } }
+// Dağların gövdesi (terrain/daglar.cjs)
+const rock = new Uint8Array(ncells), mire = new Uint8Array(ncells)
+{ let at = 0, on = 0; for (const n of SCENE.bog) { if (on) mire.fill(1, at, at + n); at += n; on ^= 1 } }
+// Bataklığın sığ suyunda mı?
+const wading = (o) => !!mire[indexAt(clamp(o.x, 0, W - 16), clamp(o.y, 0, H - 16))]
+{ let at = 0, on = 0; for (const n of SCENE.rock) { if (on) rock.fill(1, at, at + n); at += n; on ^= 1 } }
+function planks() {
+  const t = document.createElement('canvas')
+  t.width = nx; t.height = ny
+  const c = t.getContext('2d', { willReadFrequently: true })
+  c.scale(1 / grid, 1 / grid)
+  c.lineWidth = 112
+  for (const line of [...BOARDS, ...CRYPT.boards]) {
+    c.beginPath(); line.forEach((p) => c.lineTo(...p)); c.stroke()
+    // İki uçta karaya basan geniş pay: kıyıda ince su şeridi yolu kesmez.
+    for (const [a, b] of [[line[0], line[2]], [line.at(-1), line.at(-3)]]) { const l = hypot(a[0] - b[0], a[1] - b[1]); c.beginPath(); c.arc(a[0] + ((a[0] - b[0]) / l) * 26, a[1] + ((a[1] - b[1]) / l) * 26, 80, 0, T); c.fill() }
+  }
+  const d = c.getImageData(0, 0, nx, ny).data
+  return Uint8Array.from({ length: ncells }, (_, i) => +(d[i * 4 + 3] > 128))
+}
 function makeGrids() {
   const tmp = document.createElement('canvas')
   tmp.width = nx
@@ -79,24 +104,20 @@ function makeGrids() {
   let ink = c.getImageData(0, 0, nx, ny).data
   for (let i = 0; i < ncells; i++)
     highway[i] = ink[i * 4 + 3] >= 112 || hypot(((i % nx) * grid - 8000) / 800, (floor(i / nx) * grid - 5200) / 520) < 1
-  for (let track of paths) {
-    smoothTrack(c, track)
-    c.lineWidth = track[0] + 545
-    c.stroke()
-  }
+  // Haritanın tamamı açıktır. Yalnız görünen şeyler durdurur: gövde, kaya, eşya, bina, sur ve su.
+  Koru.plan()
+  c.fillStyle = '#fff'
+  c.fillRect(48, 64, W - 96, H - 128)
   const oval = (x, y, w, h) => {
     c.beginPath()
     c.ellipse(x, y, w, h, 0, 0, T)
     c.fill()
   }
-  for (let [x, y, w, h] of clearings) oval(x, y, w + 60, h + 60)
-  // Ada, kapı önü ve oraya giden patikalar
-  oval(...CRYPT.isle); oval(...CRYPT.glade)
-  for (const track of CRYPT.trails) { smoothTrack(c, track); c.lineWidth = track[0] + 170; c.stroke() }
   c.globalCompositeOperation = 'destination-out'
-  for (let { t, x, y, w } of scenery) {
-    if (t >= 60) continue
-    if (t < 5) oval(x, y - w * 0.04, w * (t === 2 ? 0.23 : 0.15) + 14, w * 0.09 + 14)
+  for (const o of scenery) {
+    const { t, x, y, w } = o
+    if (t >= 60 || Koru.owns(o)) continue
+    if (t < 5 || t === 35) oval(x, y - w * 0.04, w * 0.05 + 9, w * 0.03 + 9)
     else if (t === 5) oval(x, y - w * 0.21, w * 0.4, w * 0.23)
     else if (t === 9) oval(x, y - 7, 32, 25)
     else if (t === 16) oval(x, y - 80, 158, 98)
@@ -107,14 +128,10 @@ function makeGrids() {
     }
     else if (t >= 12) {
       let a = t === 14 ? 0.4 : 0.29
-      oval(x, y - w * a, w * 0.5 + 10, w * (t === 14 ? 0.42 : 0.31) + 8)
+      oval(x, y - w * a, w * 0.48, w * (t === 14 ? 0.42 : 0.3))
     }
   }
-  for (const [x, y, w, h] of POOLS) oval(x, y, w * 0.74, h * 0.74)
-  { // Adanın çevresindeki su halkası
-    const [x, y, w, h] = CRYPT.isle, [, , W2, H2] = CRYPT.moat
-    c.beginPath(); c.ellipse(x, y, W2 - 30, H2 - 20, 0, 0, T); c.ellipse(x, y, w - 22, h - 14, 0, 0, T); c.fill('evenodd')
-  }
+  for (const [x, y, w, h] of Koru.blocks) oval(x, y, w, h)
   c.globalCompositeOperation = 'source-over'
   for (const line of [...BOARDS, ...CRYPT.boards]) {
     c.beginPath()
@@ -141,11 +158,8 @@ function makeGrids() {
   for (let [x, y, w, h] of crossings)
     for (let dy of [-1, 1]) c.fillRect(x - w * 0.5 - 24, y + h * 0.5 * dy - 30, w + 48, dy > 0 ? 92 : 48)
   let raw = c.getImageData(0, 0, nx, ny).data
-  for (let i = 0; i < ncells; i++) {
-    const x = (i % nx) * grid,
-      y = floor(i / nx) * grid
-    nav[i] = raw[i * 4 + 3] > 128 && !wet(x, y) ? 1 : 0
-  }
+  const plank = planks()
+  for (let i = 0; i < ncells; i++) nav[i] = raw[i * 4 + 3] > 128 && !rock[i] && (!sea[i] || plank[i]) ? 1 : 0
   let cardinal = dirs.slice(0, 4)
   let q = [indexAt(HOME.x, HOME.y)]
   nav[q[0]] = 2
@@ -159,6 +173,7 @@ function makeGrids() {
     }
   for (let i = 0; i < ncells; i++) nav[i] = +(nav[i] === 2)
   for (let s of spawn) if (!onFloor(null, s.x, s.y)) Object.assign(s, cell(nearest(s)))
+  lightFires()
 }
 function onFloor(_, x, y) {
   return !!nav[indexAt(x, y)] && x > 0 && y > 0 && x < W && y < H

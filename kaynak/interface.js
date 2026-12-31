@@ -471,6 +471,7 @@ function refreshPanel() {
             ['Görüş genişliği', 'Tekerlek'],
             ['Kamera yüksekliği', 'Shift + tekerlek'],
             ['Yüksek / Eski kamera', 'Home / End'],
+            ['Klasik / Yeni çevre', 'V'],
             ['Seçimi kaldır / Menü', 'Esc'],
           ]
             .map((r) => '<div class="row">' + r[0] + '<kbd>' + r[1] + '</kbd></div>')

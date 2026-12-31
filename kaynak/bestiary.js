@@ -12,7 +12,7 @@ const habitats = [
     ['rat', 'Ambar Sıçanı', 'runner', 0, 0.71],
   ],
   [
-    ['spider', 'Kızıl Örümcek', 'claw', 2, 0.94],
+    ['spider', 'Koru Örümceği', 'claw', 2, 0.94],
     ['moth', 'Gece Güvesi', 'wing', 0, 0.91],
     ['mantis', 'Orak Kanat', 'claw', 1, 1.04],
   ],
@@ -214,6 +214,7 @@ function contactFrame(source, id, mode) {
   return contactFrames.get(key)
 }
 function drawCreature(m, x, y) {
+  if (canliTurler[m.species]?.draw(m, x, y)) return
   let { frame, gait, skin } = artIndex[m.species],
     hue = skin || G.zone,
     a = ang(m, G),
@@ -333,6 +334,7 @@ function drawCreature(m, x, y) {
   }
   if (!m.dead && rate < 0.6 && m.len && !frozen && m.hit > 0) slashMark(m, x, y, a, rate, gait, sz)
 }
+// 8 yönlü, 3B modelden çizilen yaratık. Kök, karenin %62,2 altındadır.
 // Ölüm biçimi: son vuruşun türü ve yaratığın yapısı belirler.
 const brittle = new Set([4, 13, 19, 20, 22, 30])
 function endOf(m, gait, frame) {

@@ -176,12 +176,12 @@ function heroSheet() {
   return kwin('Karakter', `<div class="kbody"><div>${figure()}${heroFoot()}</div>${statsPane()}</div>`, 'khero')
 }
 const binIcon = '<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M9 3.5V2h6v1.5M3 5h18M5.2 5.4l1.2 18.1h11.2l1.2-18.1M9.4 9.5l.5 10M12 9.5v10M14.6 9.5l-.5 10"/></svg>'
-const keyLine = () => '<div class="kanahtar" data-hint="item:cryptKey">' + relic('cryptKey') + '<b>Mezarlık Anahtarı</b><i>× ' + count('cryptKey') + '</i></div>'
+const keyLine = () => '<div class="kanahtar" data-hint="item:cryptKey">' + relic('cryptKey') + '<b>Tapınak Anahtarı</b><i>× ' + count('cryptKey') + '</i></div>'
 // Zindanın kapısı. İçi hazır olunca düğme girişi açacak.
 function gateWindow() {
   const root = $('panels')
   root.className = 'codex kkapi'
-  root.innerHTML = kwin('Batık Mezarlık',
+  root.innerHTML = kwin('Gömülü Tapınak',
     '<p class="kust">Zindan · 1–4 kişi · Sv. 28–35</p>' + keyLine() +
       '<p>Kapı mühürlü. Zindanın içi yakında açılacak; anahtarlarını o güne kadar çantanda veya depoda biriktir.</p>' +
       '<p>Anahtar, adadaki bekçilerden ve ejderlerden düşer. Şans her birinde %3. Art arda 80 yaratıkta düşmezse sonuncusu kesin verir.</p>' +
@@ -472,6 +472,7 @@ $('panels').addEventListener('input', (e) => {
     k = t.dataset.pref
   if (panel !== 'options' || !k) return
   let v = t.type === 'checkbox' ? t.checked : Number(t.value)
+  if (k === 'cevre') return void setScenery(v)
   if (t.type === 'range') t.nextElementSibling.textContent = v + '%'
   if (k === 'view') {
     G.view = zoom = v / 100

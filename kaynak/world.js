@@ -1,5 +1,5 @@
 // World coordinates shared by navigation, scenery, monster camps and both maps.
-const W=16000,H=10400,HOME={x:8000,y:5440}
+const W=15360,H=12480,HOME={x:8000,y:5440}
 const PIN=[
  [8000,5440,'Velmora','Kraliyet Meydanı','Güvenli bölge'],
  [4740,5200,'Taş Köprü','Batı Yakası','Seviye 1–2'],
@@ -8,11 +8,11 @@ const PIN=[
  [11000,2480,'Kurt İni','Kuzey Ormanı','Seviye 8–10'],
  [5000,7950,'Kehribar Geçidi','Altın Vadi','Seviye 11–14'],
  [11000,7950,'Sis Bataklığı','Güney Deltası','Seviye 15–18'],
- [2030,3400,'Yitik Avlu','Batı Hisarı','Seviye 19–22'],
- [13970,3400,'Kırağı Zirvesi','Ak Dağlar','Seviye 23–26'],
- [2030,7000,'Köz Yarığı','Kül Ülkesi','Seviye 27–30'],
- [13970,7000,'Kara Surlar','Kızıl Hisar','Seviye 31–35'],
- [13250,9470,'Batık Mezarlık','Unutulmuş Ada','Seviye 28–35']
+ [2300,3500,'Yitik Avlu','Batı Hisarı','Seviye 19–22'],
+ [13650,3500,'Kırağı Zirvesi','Ak Dağlar','Seviye 23–26'],
+ [2750,6950,'Köz Yarığı','Kül Ülkesi','Seviye 27–30'],
+ [13500,7100,'Kara Surlar','Kızıl Hisar','Seviye 31–35'],
+ [12500,10750,'Lanetli Çöl','Gömülü Krallık','Seviye 28–35']
 ]
 // Şehir: sur çizgileri (doğu-batı kapılarında kesik), kuzey-güney kemerleri ve iç sokaklar.
 const inCity=(...p)=>p.map(([x,y])=>[8000+x,5200+y])
@@ -42,24 +42,34 @@ const paths=[[210,[4740,5200],[8000,5200],[11300,5200]],[150,[8400,4960],[8560,4
  [150,[8000,5600],[7910,5980],[7600,6290],[7580,6530],[7580,6900],[7690,7600],[7960,8450]],
  [132,[5000,2480],[5770,2300],[6270,2310],[7010,2300],[8150,1980],[9290,2380],[10100,2160],[11000,2480]],
  [126,[5000,7950],[5740,8070],[6300,8060],[7000,8060],[8050,8510],[9040,8010],[10000,8300],[11000,7950]]]
-for(const s of [-1,1]){
- const line=(d,...pts)=>paths.push([d,...pts.map(([u,v])=>[8000+s*u,v])])
- line(160,[3000,2480],[3480,3400],[3020,4290],[3270,5200],[3700,5920],[2920,6930],[3000,7950])
- line(134,[3000,2480],[4200,1880],[5130,2200],[5970,3400],[5520,4100],[6190,5130],[5720,5870],[5970,7000],[5460,8130],[4300,8480],[3000,7950])
- line(116,[5970,3400],[4990,3760],[4790,4580],[3270,5200],[4740,5720],[4970,6510],[5970,7000])
- line(99,[3270,5200],[4490,4930],[4820,5280],[6150,5130])
+{
+ // Batı yakası
+ const line=(d,...pts)=>paths.push([d,...pts])
+ line(160,[5000,2480],[4680,3130],[4330,3830],[4560,4610],[4730,5200],[4920,5800],[4600,6480],[4830,7260],[5000,7950])
+ line(134,[5000,2480],[3800,1880],[2870,2200],[2030,3400],[2480,4100],[2230,5000],[2620,5800],[2560,6700],[2420,7550],[2830,8180],[3700,8480],[5000,7950])
+ line(116,[2030,3400],[3010,3760],[3210,4580],[4730,5200],[3300,5720],[3080,6350],[2560,6700])
+ line(100,[1440,6107],[1760,6190],[2150,6010],[2590,6010])
+ line(100,[1010,7250],[1380,7440],[1930,7290],[2470,7270])
+ line(99,[4730,5200],[3510,4930],[3080,5240],[2300,5060])
+ line(92,[3338,3470],[3345,3590],[3215,3700],[3060,3790])
+ line(100,[2560,2560],[2300,2250],[2200,1760])
+ // Doğu yakası: yol kara dağın batısından dolanır, kapılara birer sapak çıkar.
+ line(160,[11000,2480],[11480,3400],[11020,4290],[11270,5200],[11700,5920],[10920,6930],[11000,7950])
+ line(134,[11000,2480],[12200,1980],[13130,2250],[13900,3150],[13780,4200],[13250,5050],[12850,5850],[12900,6850],[13650,7500],[13460,8130],[12300,8480],[11000,7950])
+ line(116,[11270,5200],[12050,5150],[12900,5650])
+ line(99,[11270,5200],[12100,4350],[12990,3760],[13740,3450])
+ line(110,[12930,6780],[13480,7010],[13950,6900],[14300,6770])
+ line(100,[11000,2480],[11000,2150],[11000,1850])
 }
-// Bataklık suları: [x, y, en, boy, yolu keser]. Derin orta kısım yürünmez, yolu kesenlerde iskele vardır.
+// Bataklık suları: [x, y, en, boy, yolu keser]. Hepsi sığdır, içinden yürünür.
 const POOLS=[[10040,8215,265,330,1],[11385,8110,245,340,1],
  [10270,7770,400,165,0],[11790,7600,360,170,0],[10480,7390,280,120,0],[11560,8690,430,165,0],
- [10760,8590,300,135,0],[10010,8790,330,130,0],[12330,7960,250,150,0],[11500,7280,240,105,0]]
+ [10760,8590,300,135,0],[10010,8790,330,130,0],[11500,7280,240,105,0]]
 const quad=(a,b,c,t)=>[0,1].map(i=>a[i]*(1-t)**2+2*b[i]*t*(1-t)+c[i]*t*t)
-// İskeleler yolun kendi eğrisi üzerindedir.
-const BOARDS=[
- Array.from({length:41},(_,i)=>quad([9520,8155],[10000,8300],[10500,8125],.2+.64*i/40)),
- Array.from({length:31},(_,i)=>{const t=.03+.76*i/30;return [11650-650*t,8215-265*t]})]
+// Bataklıkta iskele yoktur: sığ sudan yürünür, taş yol suyun altından geçer.
+const BOARDS=[]
 const clearings=[[8000,5200,2090,1800],...PIN.slice(1,11).map(([x,y])=>[x,y,1300,945])]
-const stream=[[6500,0],[6300,2310],[6190,3420],[5760,5200],[6170,6730],[6300,8060],[6010,H]]
+const stream=[[6500,0],[6300,2310],[6190,3420],[5760,5200],[6170,6730],[6300,8060],[6010,10400]]
 const crossings=[[5760,5200,650,232],[6300,2310,626,202],[6300,8060,626,202]]
 function river(y){
  let n=1
@@ -69,7 +79,7 @@ function river(y){
 }
 function bank(y){return 152+Math.sin(y*.009)*23+Math.cos(y*.012)*11}
 function crossing(x,y){return crossings.some(([a,b,w,h])=>Math.abs(y-b)<h/2-12&&Math.abs(x-a)<w/2)}
-function wet(x,y){return Math.abs(x-river(y))<bank(y)+22&&!crossing(x,y)}
+function wet(x,y){return y>1150&&Math.abs(x-river(y))<bank(y)+22&&!crossing(x,y)}
 // Şehir merkezinde 0, sur çizgisinde 1.
 function townDist(x,y){
  const u=x-8000,v=y-5200
@@ -78,22 +88,52 @@ function townDist(x,y){
  for(const [a,b,d] of cityEdges){const q=(a*u+b*v)/d;if(q>k)k=q}
  return k
 }
-// Batık Mezarlık: ada, çevresindeki su ve zindan kapısının önü. Zemini terrain/crypt.cjs boyar, bake.cjs bu alanı bilmez.
-const CRYPT={
- isle:[13250,9470,860,470], moat:[13250,9470,1100,665], glade:[14850,9290,470,345], gate:[14990,9175,600],
- trails:[
-  [104,[12540,8390],[12500,8620],[12650,8840],[12860,9140],[13080,9400],[13250,9470],[13700,9470],[14060,9410],[14400,9330],[14800,9300]],
-  [104,[14800,9300],[14700,9020],[14560,8720],[14600,8380],[14480,8060],[14470,7720]]],
- boards:[[[12655,8850],[12835,9120]],[[14060,9410],[14400,9335]]].map(([[a,b],[c,d]])=>Array.from({length:21},(_,i)=>[a+(c-a)*i/20,b+(d-b)*i/20]))
+// Karanın sınırı: batı ve güney deniz, kuzey ve doğu dağ. Kıyı çizgisini terrain/crypt.cjs bu mesafeden çizer: içeride artı, dünya birimi.
+const LAND=[[1000,20000,-4000,9200],[-3000,6000,4700,9000],[9900,20000,6000,12060]]
+const slab=(x,y,[a,b,c,d],r=1500)=>{
+ const p=Math.abs(x-(a+b)/2)-(b-a)/2+r,q=Math.abs(y-(c+d)/2)-(d-c)/2+r
+ return r-Math.hypot(Math.max(p,0),Math.max(q,0))-Math.min(Math.max(p,q),0)
 }
+const coastGap=(x,y)=>Math.max(slab(x,y,LAND[0]),slab(x,y,LAND[1]),slab(x,y,LAND[2]))
+// Dağların oturduğu yerler [x0,x1,y0,y1]: kuzey, doğu, kırmızı kapı, zindan, mezar kapısı, kurt mağarası, donmuş şelale.
+// Köz Demirhanesi: avlu zemininin yeri [x, y, ölçek]; dağları daglar.cjs, ateşi ve dumanı nature.js/koru.js çizer.
+const FORGE=[-60,5480,1.05]
+// Kendi zemini olan alanlar: ejder halkası [x, y, yarı en, yarı boy] ve çitli mezarlık [sol, üst, sağ, alt]
+const RUNE=[2040,5585,345,215]
+const GRAVE=[2740,2440,4020,3460]
+// Mezarlığın çiti: kıvrımlı, yer yer basamaklı. ust/alt ön parçaların ortası, yan parçalar kenarı izler; yikik olan parça çökmüştür.
+const YARDFENCE=(()=>{
+ const ust=[2640,2562,2508,2490,2536,2622].map((y,i)=>[2790+197*(i+.5),y]),alt=[[2936,3322],[3133,3392],[3541,3404],[3738,3338]],kapi=[3338,3424]
+ const kenar=(a,b,k)=>Array.from({length:10},(_,i)=>{const t=i/9;return [a[0]+(b[0]-a[0])*t+k*Math.sin(Math.PI*t)+9*Math.sin(i*2.3),a[1]+(b[1]-a[1])*t]})
+ const sol=kenar([2790,2640],[2838,3322],-46),sag=kenar([3972,2622],[3837,3338],38)
+ return {ust,alt,kapi,sol,sag,yikik:4,ic:[...ust.flatMap(([x,y])=>[[x-98,y],[x+98,y]]),...sag,...alt.slice().reverse().flatMap(([x,y])=>[[x+98,y],[x-98,y]]),...sol.slice().reverse()],
+  yol:[[3338,3470],[3322,3330],[3388,3200],[3400,3070],[3340,2960],[3352,2850]],kol:[[3400,3090],[3540,3050],[3660,3080]],lahit:[3352,2800],cukur:[3700,3110]}
+})()
+const MOUNT=[[-9e3,420,4650,9000],[-9e3,1130,4650,5930],[-9e3,1580,5600,6480],[-9e3,1500,6560,7480],[-9e3,1000,7480,7900],[-9e3,1930,7900,9200],[-9e3,3e4,-9e3,1290],[14640,3e4,-9e3,3e4],[14150,3e4,5350,6930],[13640,3e4,10500,11270],[14050,3e4,9880,10500],[14350,3e4,4800,7750],[14350,3e4,9150,12050],[1500,2900,0,1700],[10330,11670,0,1790],[13000,14400,0,1660]]
+const mountGap=(x,y)=>MOUNT.reduce((m,[a,b,c,d])=>{const p=Math.max(a-x,x-b),q=Math.max(c-y,y-d);return Math.min(m,p>0&&q>0?Math.hypot(p,q):Math.max(p,q))},1e9)
+const landGap=(x,y)=>Math.min(coastGap(x,y),mountGap(x,y))
+// Lanetli Çöl: güneydoğu, Sis Bataklığı ve Kara Surlar'dan yürünerek girilir. Tapınak kum dağının içindedir. Zemini terrain/crypt.cjs boyar.
+const CRYPT={
+ isle:[12250,10700,2350,1400], glade:[13850,11440,540,270], gate:[14410,11100,620],
+ trails:[
+  [118,[11000,7950],[11150,8450],[11080,8900],[11200,9400],[11350,9900],[11200,10500],[11500,11000],[12200,11200],[12950,11300],[13850,11440]],
+  [118,[13300,8230],[12900,8700],[12250,9050],[11750,9450],[11350,9900]]],
+ boards:[]
+}
+// Çakal heykelinin gözleri ve kapı aralığı (yeşil ışık): [x, y, en, boy]
+const JACKAL=[[14500,10369,26,12],[14372,10372,15,9],[14472,10896,20,150]]
+// Nehrin doğduğu şelale: resmin yeri [x, y, en, boy]. Zemine işlenir, akışını nature.js çizer.
+const FALL=[5905,745,720,675]
 const inOval=(x,y,[a,b,w,h],pad=0)=>Math.hypot((x-a)/(w+pad),(y-b)/(h+pad))
-function inCrypt(x,y){return x>12000&&y>8700&&(inOval(x,y,CRYPT.moat)<1.02||inOval(x,y,CRYPT.glade,70)<1||(x>14000&&x<14600&&y>9150&&y<9560))}
+function inCrypt(x,y){return y>9230&&x>9300}
+// Bölge ağırlıkları: hepsi aynı büyüklükte olsun diye hesaplandı (terrain ölçümü).
+const WEIGHT=[0,-0.76,2.5,-3.12,0.05,-2.65,-0.67,-1.36,3.38,-0.37,3.01].map(v=>v*1e6)
 function zoneAt(x,y){return inCrypt(x,y)?11:baseZone(x,y)}
 function baseZone(x,y){
  if(townDist(x,y)<1.04)return 0
  let id=1,low=Infinity
  for(let i=1;i<11;i++){
-  const d=(x-PIN[i][0])**2+1.45*(y-PIN[i][1])**2
+  const d=(x-PIN[i][0])**2+1.45*(y-PIN[i][1])**2-WEIGHT[i]
   if(d<low){low=d;id=i}
  }
  return id
@@ -108,31 +148,14 @@ function smoothTrack(c,[,p,...more]){
 // Son iki sayı: ters yön ve çatı rengi.
 const sites=[[18,7190,5690,247],[19,8950,5000,238],[20,8860,5670,240],[21,7050,5000,238]]
 for(const [t,x,y,w,f=0,v=0] of [
- // Meydan ve katedral
- [40,0,-470,740],[45,-330,-405,135],[45,330,-405,135],[44,-225,-385,80],[44,225,-385,80],
- [44,-585,-241,88],[44,585,-241,88],[44,-585,241,88],[44,585,241,88],
- // Kuzeybatı: han, sokak boyunca evler
- [15,-910,-330,470],[12,-1500,-150,345,0,1],[12,-1415,-590,305,1,2],[12,-1075,-875,375,0,3],[12,-690,-965,400,1],
- [12,-290,-1030,365,0,2],[12,-520,-1270,330,0,1],[12,-70,-1330,345,1,3],[12,300,-1225,350,0,1],
- // Kuzeydoğu: şapel, büyücüler hanı
- [13,1020,-1005,415],[15,960,-390,450,1,1],[12,1540,-150,345,1,2],[12,1480,-585,315,0,3],
- // Güneybatı: potçu mahallesi
- [12,-1125,570,390],[15,-725,1195,430,1,1],[12,-1130,1085,335,0,2],
- // Güneydoğu: pazar
- [12,1150,590,400,1,1],[15,885,1205,430],[12,1190,1050,325,1,3],[12,430,1265,380,0,2],[12,30,1300,350,1,1],
- [16,520,655,200],[11,215,650,190],[11,775,680,195,1],
- // Ahır, bank, fener
- [10,-660,-690,165,1],[30,-800,-620,145],[47,-665,-250,138],[47,690,-262,138,1],[9,-1230,122,86],[9,1240,120,86,1]
+ [40,0,-470,740],[44,-225,-385,80],[44,225,-385,80],[13,1020,-1005,415],
+ // Boyama evler. Her çatı rengi en fazla iki kez.
+ [12,-690,-965,360,0,3],[12,1540,-150,345,0,1],
+ [15,-725,1195,430],[15,885,1205,430,0,1]
 ])sites.push([t,8000+x,5200+y,w,f,v])
-sites.push([17,10815,4830,610,1],[31,11440,4710,223],[31,11665,4710,223],[30,11930,4730,216],
- [34,4490,7640,315],[34,5310,8620,255],[35,4280,7660,370],
- [37,11660,7590,204],[36,10220,7780,401],[33,11660,2190,350],
- [38,2380,3080,260],[38,1730,3070,241],[48,14640,3670,320],
- [49,13440,2990,451],[50,2570,6770,410],[50,1250,7680,464],
- [41,13360,6760,314],[41,14580,6760,314],[42,13648,6650,322],[42,14292,6650,322],[28,5510,4960,319],[29,5900,4540,438],[9,6020,5010,102],
- [32,11000,2020,674],[51,13970,6560,680],[39,2030,2890,596],[48,13970,2900,518],
- [24,4480,2170,437],[25,4890,2170,412],[26,5150,2160,202],[27,4300,2890,327],
- [25,5620,3030,441,1],[26,5380,2950,192],[24,5540,2210,323,1],[26,4165,2200,186])
+// Bölgelerin boyama setinden gelen büyük parçaları
+// Dönen eski değirmen: oyuncunun çok sevdiği parça, KALDIRMA.
+sites.push([17,10815,4830,610,1])
 // Yalnız terrain/bake.cjs kullanır: eski av noktalarının çevresi süssüz kalır. Oyundaki yaratıklar camps.js içindedir.
 const spawnGroups=[]
 for(let z=1;z<=10;z++){
@@ -143,3 +166,20 @@ for(let z=1;z<=10;z++){
  }
  if(z===4||z===10)spawnGroups.push([z===4?'alpha':'emperor',z===4?10:35,[[x,y-239]]])
 }
+// Şehirdeki 3B görünümlü eşyalar: [ad, meydana göre x, y]. Yerleri terrain/yerlesim.cjs haritaya yazar.
+const TOWN=[
+ // Yapılar
+ ['taverna',-910,-345],['kulesi',985,-400],['firin_',-1135,560],['demirci_',1165,590],['ev2',-1500,-165],['ev1',-1075,-890],['ev2',-270,-1045],['ev1',300,-1240],['taverna',1470,-600],['firin_',1200,1050],
+ // Katedralin önü: çiçeklikler, banklar meydana bakar, iki yanda servi
+ ['ciceklik',-335,-392],['ciceklik',335,-392],['tasbank',-575,-268],['tasbank',575,-268],['saksicali',-705,-205],['saksicali',705,-205],['servi',-470,-455],['servi',470,-455],
+ // Meydanın ekseni: heykel güney girişinde
+ ['heykel_',0,455],['sokaklamba',-250,470],['sokaklamba',250,470],['sokaklamba',-1010,-150],['sokaklamba',1010,150],
+ // Pazar sokağı: iki tezgâh yan yana
+ ['tezgah',330,640],['tezgah2',700,640],['elmasepet',515,670],['sandiklar',160,650],['cuvallar',890,660],
+ // Çeşme avlusu
+ ['cesme_',-560,-610],['lavanta',-770,-590],['lavanta',-360,-600],['samanaraba_',-1240,-440],
+ // Gül bahçesi
+ ['cardak',425,-800],['citcali',300,-730],['servi',300,-900],
+ ['kuyu_',440,-1060],['pano',-750,-160],['tahtabank',1250,-165],['tahtabank',-1260,205],['ficilar',-660,600],['silahtezgah',700,440],['yalak',-1240,-120],
+ ['kiraz',-380,590],['kiraz',1330,250],['servi',800,-1080],['servi',1235,-810],['servi',-1330,300],['kiraz',-880,-640]
+]

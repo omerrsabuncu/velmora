@@ -1,0 +1,7 @@
+// Görünmez duvar taraması + gerçek tuşla yürüme + harita ekranı
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const p=await b.newPage({viewport:{width:1500,height:860}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file:///home/claude/koru/Velmora/Velmora_0_9_7.html');await p.waitForSelector('#loader',{state:'hidden',timeout:120000});
+console.log(await p.evaluate(()=>{// kapalı hücrenin yakınında (30 birim) görünen bir şey ya da su yoksa görünmez duvardır
+const objs=[...Koru.blocks,...citizens.map(o=>[o.x,o.y-o.w*.3,o.w*.48,o.w*.27])];for(const o of scenery)if(!Koru.owns(o)&&o.t<60)objs.push([o.x,o.y-o.w*.25,o.w*.5,o.w*.34]);const m=new Uint8Array(ncells);for(const [x,y,rx,ry] of objs)for(let j=-ry-34;j<=ry+34;j+=16)for(let i=-rx-34;i<=rx+34;i+=16)if(hypot(i/(rx+34),j/(ry+34))<=1){const n=indexAt(clamp(x+i,0,W-16),clamp(y+j,0,H-16));m[n]=1}
+let kapali=0,bos=[];for(let i=0;i<ncells;i++){if(nav[i]||sea[i]||rock[i])continue;kapali++;const x=(i%nx)*16,y=floor(i/nx)*16;if(m[i]||x<70||y<90||x>W-70||y>H-90)continue;if(townDist(x,y)<1.25||crossings.some(([a,b,w,h])=>abs(x-a)<w*.6&&abs(y-b)<h))continue;if([1,-1,nx,-nx,2,-2,2*nx,-2*nx].some(d=>sea[i+d]||rock[i+d]))continue;bos.push([x,y])}
+return JSON.stringify({kapali,gorunmez:bos.length,ornek:bos.slice(0,8)})}))
+await p.keyboard.press('KeyM');await p.waitForTimeout(900);await p.screenshot({path:'cek/m.jpg',type:'jpeg',quality:88});await b.close()})()

@@ -11,11 +11,11 @@ function resize() {
   const w = innerWidth,
     h = innerHeight,
     q = min(
-      (devicePixelRatio || 1) * [0.76, 1, 1.25][G.opts.quality],
-      1.8,
-      sqrt([1650000, 3200000, 4600000][G.opts.quality] / (w * h)),
+      (devicePixelRatio || 1) * [1, 1, 1.25][G.opts.quality],
+      2.5,
+      sqrt([4200000, 6000000, 8400000][G.opts.quality] / (w * h)),
     )
-  const p = max(q * pace.scale, min(q, 0.72)) // en düşük hâli bile okunur kalsın
+  const p = q
   Object.assign(view, { w, h, p })
   cv.width = round(w * p)
   cv.height = round(h * p)
@@ -35,8 +35,9 @@ function aimCamera(instant) {
   camera.pitch = instant ? pitch : camera.pitch+(pitch-camera.pitch)*a
   camera.ky = k*camera.pitch
   // Anchor the avatar to the same screen pixel during walking, turning and casting.
-  camera.x = G.x - view.w / (2 * k)
-  camera.y = G.y - (view.h * 0.554) / camera.ky
+  // Dünyanın dışı görünmez: kenarda kamera durur, büyücü yürümeye devam eder.
+  camera.x = clamp(G.x - view.w / (2 * k), 0, max(0, W - view.w / k))
+  camera.y = clamp(G.y - (view.h * 0.554) / camera.ky, 0, max(0, H - view.h / camera.ky))
   camera.k = k
   if (lastMouse) point = worldPoint(lastMouse.x, lastMouse.y)
 }
@@ -154,6 +155,7 @@ function drawWorld() {
     p = view.p
   ctx.setTransform(p * c.k, 0, 0, p * c.ky, -c.x * c.k * p, -c.y * c.ky * p)
   ground()
+  Koru.land()
   aimingGuide()
   if (path.length && dst(G, path.at(-1)) > 380) {
     ctx.save()
@@ -227,6 +229,7 @@ function drawWorld() {
       continue
     sorted.push(o)
   }
+  Koru.add(sorted)
   sorted.sort((a, b) => a.y - b.y)
   castShadows(sorted)
   const fires = flameUnits()
@@ -247,6 +250,7 @@ function drawWorld() {
   }
   sceneryAir()
   lightWorld()
+  Koru.air()
   for (let z of effects) {
     fxPass = z.type === 'impact' ? 2 : 0
     drawSpell(z)
@@ -337,6 +341,15 @@ function drawUnit(o) {
       y += kick * o.recoil.dy - abs(kick) * 5
     }
   }
+  // Sığ suda ayaklar suyun altında kalır, çevrede halkalar açılır.
+  const wet = !dead && wading(o)
+  if (wet) {
+    ctx.save(); ctx.strokeStyle = '#bfe0c6'; ctx.lineWidth = 1.7
+    for (let i = 0; i < 3; i++) { const q = (now * (unit.walk ? 1.15 : 0.4) + i / 3 + unit.seed) % 1; ctx.globalAlpha = (unit.walk ? 0.55 : 0.3) * (1 - q); ctx.beginPath(); ctx.ellipse(x, y + 1, (20 + 46 * q) * sz, (8 + 20 * q) * sz, 0, 0, T); ctx.stroke() }
+    ctx.restore()
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 400, y - 700, 800, 700 + 1); ctx.ellipse(x, y + 1, 26 * sz, 6 * sz, 0, 0, T); ctx.clip()
+    y += 11 * sz
+  }
   if (!hero) drawCreature(o, x, y)
   else {
     const cellSize = images[sprite].width / 10
@@ -353,6 +366,10 @@ function drawUnit(o) {
     )
   }
   ctx.filter = 'none'
+  if (wet) {
+    ctx.restore(); y -= 11 * sz
+    ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = '#d5efd6'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(x, y + 1, 25 * sz, 7 * sz, 0, 0.15, PI - 0.15); ctx.stroke(); ctx.restore()
+  }
   if (hero && !dead && G.worn[0]) {
     let tip = orbAt(d, phase, true),
       c = cast

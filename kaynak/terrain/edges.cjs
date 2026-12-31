@@ -1,5 +1,5 @@
 // Ground ornaments follow the same collision footprint as the landscape.
-module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rnd,span,pick,poly,dec,realm,brick,open,wet}){
+module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rnd,span,pick,poly,dec,realm,brick,open,wet,reeds=[9500,12700,7050,9000]}){
  const {PI,cos,sin}=Math
  const stone=(x,y)=>{const r=span(3,13)
   oval(c,x,y+1,r,r*.48,'#17161270')
@@ -39,8 +39,8 @@ module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rn
  }
  // Sazlık ve nilüferler su çizgisini izler.
  for(let i=0,n=0;i<150000&&n<1500;i++){
-  const x=span(9500,12700),y=span(7050,9000),k=bog(x,y)
-  if(k<-.1||roadAt(x,y)&&k<0||BOARDS.some(l=>l.some(([a,b])=>Math.abs(a-x)<60&&Math.abs(b-y)<88)))continue
+  const x=span(reeds[0],reeds[1]),y=span(reeds[2],reeds[3]),k=bog(x,y)
+  if(k<-.1||roadAt(x,y)||roadAt(x,y+44)||roadAt(x,y-22)||BOARDS.some(l=>l.some(([a,b])=>Math.abs(a-x)<60&&Math.abs(b-y)<88)))continue
   if(k<.1){
    if(clump(x,y)<-.02&&rnd()<.88)continue
    n++
@@ -50,7 +50,7 @@ module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rn
     c.beginPath();c.moveTo(u-2,v);c.quadraticCurveTo(u+l*.2,v-h*.6,u+l,v-h);c.quadraticCurveTo(u+l*.3+2,v-h*.5,u+2,v);c.fillStyle=g;c.fill()
     if(h>41&&rnd()<.5){c.save();c.translate(u+l*.8,v-h*.9);c.rotate(l*.02);oval(c,0,0,2.6,7.5,'#4a2f1d');c.restore()}
    }
-  }else if(k>.17&&rnd()<.05){
+  }else if(k>.17&&k<.62&&rnd()<.05){
    for(let j=0;j<4;j++){
     const u=x+span(-34,34),v=y+span(-16,16),r=span(6,14)
     c.beginPath();c.moveTo(u,v);c.ellipse(u,v,r,r*.52,span(0,6),.35,PI*2);c.closePath();c.fillStyle=pick(['#4d6a38','#5d7a3f','#3f5932']);c.fill()
@@ -114,7 +114,7 @@ module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rn
     last=t}}
  }
  // Wheat furrows at the watermill and amber leaf drifts along the southern pass.
- for(let i=0;i<7500;i++){
+ for(let i=0;i<0;i++){
    const x=span(11330,12330),y=span(4260,4770)
    if(roadAt(x,y)||Math.floor((x+y*.23)/42)%4===0)continue
    let k=span(4,19)
@@ -123,7 +123,7 @@ module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rn
  }
  for(let i=0;i<12000;i++){
    const x=span(3420,6030),y=span(6760,9040)
-   if(wet(x,y)||(roadAt(x,y)&&rnd()>.12))continue
+   if(wet(x,y)||zoneAt(x,y)!==5||(roadAt(x,y)&&rnd()>.12))continue
    oval(c,x,y,span(1.6,5),span(1,3),pick(['#d77728aa','#f4a63590','#78361677','#ffc55788']))
  }
  // Volcanic fissures join the lava outcrops.
@@ -140,7 +140,7 @@ module.exports = function(c,{bog,BOARDS,clump,forest,roadAt,zoneAt,oval,shade,rn
    }
  }
  // Sunken rings of stone near the courtyard and bastion.
- for(const [x,y] of [[2030,3400],[13970,7000]]){
+ for(const [x,y] of []){
    c.save();c.translate(x,y);c.scale(1,.61)
    for(let i=0;i<52;i++){c.rotate(PI/26);if(rnd()>.32){c.globalAlpha=span(.3,.75);brick(c,419,-27,61,55,span(45,92))}}
    c.restore()

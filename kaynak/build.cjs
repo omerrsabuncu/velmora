@@ -42,13 +42,14 @@ fs.writeFileSync(
     .replace('/*ORB*/', () => read('orb.json'))
     .replace('/*SCENE*/', () => read('terrain/scene.json'))
     .replace('/*GAME*/', () =>
-      [
+      'const CANLI=' + JSON.stringify(Object.fromEntries(fs.readdirSync('canli').map((f) => [f.slice(0, -5), JSON.parse(read('canli/' + f))]))) + '\n;' + [
         'world',
         'camps',
         'areas',
         'magic',
         'flame',
         'catalog',
+        'canli',
         'bestiary',
         'economy',
         'model',
@@ -68,6 +69,7 @@ fs.writeFileSync(
         'feedback',
         'soundbank',
         'shortcuts',
+        'koru',
         'boot',
       ]
         .map((f) => read(f + '.js'))

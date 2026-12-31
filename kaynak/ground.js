@@ -113,7 +113,7 @@ function castShape(c, mask, bx, by, bw, bh, lineY, flip = 1, contact = false) {
   c.restore()
 }
 /*RUNTIME*/
-const soilCache = [], soilMap = { d: null, w: 400, h: 260 }
+const soilCache = [], soilMap = { d: null, w: 400, h: 320 }
 function soilOf(z) {
   if (!soilMap.d) {
     const t = document.createElement('canvas')
@@ -121,7 +121,7 @@ function soilOf(z) {
     t.height = soilMap.h
     const c = t.getContext('2d', { willReadFrequently: true })
     c.imageSmoothingQuality = 'high'
-    for (let i = 0; i < 8; i++) c.drawImage(images['valley' + i], (i % 4) * 100, floor(i / 4) * 130, 100, 130)
+    for (let i = 0; i < 48; i++) c.drawImage(images['zem_' + i], (i % 8) * 50, floor(i / 8) * (320 / 6), 50, 320 / 6)
     soilMap.d = c.getImageData(0, 0, t.width, t.height).data
   }
   if (!soilCache[z]) {
@@ -370,6 +370,7 @@ function heroSprite() {
   return G.worn[3] && items[G.worn[3]].baseId !== 'robe' ? 'mage2' : 'mage'
 }
 function castOne(c, o, contact) {
+  if (Koru.shadow(c, o, contact) || canliTurler[o.species]?.shadow(c, o, contact)) return
   if (o.kind === 'land') {
     if (o.t >= 60) return // Surun gölgesi zemine işlenmiştir.
     const { t, w, f } = o, r = SCENE.layout[t], h = (w * r[3]) / r[2]
@@ -458,7 +459,8 @@ function castShadows(list) {
       if (!contact) {
         // Güneş sağ alttan gelir, gölge sağ üste yatar. Pay bırakılmış dış sınır.
         const land = o.kind === 'land', r = land && SCENE.layout[o.t], b = o.w || 150 * (o.size || 1), tall = land ? (o.w * r[3]) / r[2] : b * 1.1
-        shadeCells.mark(o.x - b * 0.55, o.y - tall * 0.3 - b * 0.3, o.x + b * 0.55 + tall * 0.58, o.y + b * 0.06 + 8)
+        if (canliTurler[o.species]?.ready()) shadeCells.mark(o.x - b * 0.72, o.y - b * 0.76, o.x + b * 0.72, o.y + b * 0.65)
+        else shadeCells.mark(o.x - b * 0.55, o.y - tall * 0.3 - b * 0.3, o.x + b * 0.55 + tall * 0.58, o.y + b * 0.06 + 8)
       }
       c.save()
       c.translate(o.x, o.y)

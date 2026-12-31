@@ -67,7 +67,7 @@ for(const [j,id] of matters.entries())
   items[id]={...item(matterNames[j],0,hideValue[j+1],areas[j+1].name+' malzemesi. Potçu’ya satılır.'),matter:j}
 const isMatter=id=>matters.includes(id)
 // Anahtar çantada yer kaplar, üst üste birikir ve depoya konabilir. Satılmaz, atılmaz, verilmez.
-items.cryptKey={...item('Mezarlık Anahtarı',0,0,'Batık Mezarlık bekçilerinden düşer (%3, en geç 80 yaratıkta bir). Zindan kapısını bir kez açar. Verilemez, satılamaz.'),grade:2,key:true}
+items.cryptKey={...item('Tapınak Anahtarı',0,0,'Lanetli Çöl bekçilerinden düşer (%3, en geç 80 yaratıkta bir). Zindan kapısını bir kez açar. Verilemez, satılamaz.'),grade:2,key:true}
 function meets(v,s=G){
   return v.slot>=0 && s.level>=v.level &&
     (!v.req.length || v.req.some(([a,b])=>s.base[3]>=a && s.base[4]>=b))

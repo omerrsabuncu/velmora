@@ -164,6 +164,20 @@ function move(p, angle, speed, delta, slide = true) {
     p.y = q.y
   } else if (slide && abs(q.x - p.x) > 0.01 && onFloor(area(), q.x, p.y)) p.x = q.x
   else if (slide && onFloor(area(), p.x, q.y)) p.y = q.y
+  // Büyücü çapraz kenarlarda takılmaz: önü kapalıysa yolun hangi yanda açıldığına bakar ve o yana kayar.
+  if (slide && p === G && hypot(oldX - p.x, (oldY - p.y) / ratio) < speed * delta * 0.3) {
+    const from = { x: oldX, y: oldY }, go = speed * delta
+    let side = 0
+    for (let r = 4; r <= 52 && !side; r += 4)
+      for (const turn of [PI / 2, -PI / 2]) {
+        const s = stepAt(from, angle + turn, r), n = stepAt(s, angle, 12)
+        if (onFloor(area(), s.x, s.y) && onFloor(area(), n.x, n.y)) { side = turn; break }
+      }
+    if (side) {
+      const s = stepAt(from, angle + side, go * 0.75)
+      if (onFloor(area(), s.x, s.y)) { p.x = s.x; p.y = s.y }
+    }
+  }
   return hypot(oldX - p.x, (oldY - p.y) / ratio)
 }
 function walk(dt) {
@@ -412,14 +426,14 @@ function rewardKill(m, { goods = null, share = 1 }) {
   if (key) {
     // Partide eşyalar çantaya gider ama anahtar yine kişinin kendi kutusunda düşer.
     dropBox(m, [{ id: 'cryptKey', n: 1 }, ...(goods || [])], keyLife)
-    toast('Mezarlık Anahtarı düştü! Kutudan al.', 4)
+    toast('Tapınak Anahtarı düştü! Kutudan al.', 4)
   } else if (goods) dropBox(m, goods)
   if (qty) record(8, '+' + qty + ' EXP', '#ffda4d')
   xp(qty)
   if (goods && G.kills.reduce((n, t) => t + n, 0) === 1) toast('Kutuyu açıp F ile tüm ganimeti al.', 4)
   save()
 }
-// Mezarlık Anahtarı: her hak sahibi kendi şansını dener, anahtar onun kutusundan çıkar. %3; en geç 80 bekçide bir kesin.
+// Tapınak Anahtarı: her hak sahibi kendi şansını dener, anahtar onun kutusundan çıkar. %3; en geç 80 bekçide bir kesin.
 const KEYRATE = 0.03, KEYSURE = 80, keyLife = 180000
 function keyRoll(random = Math.random) {
   G.keyLuck = (G.keyLuck || 0) + 1
