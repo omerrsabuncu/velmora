@@ -1,0 +1,4 @@
+1) https://www.blender.org/download adresinden Blender'i kur (ucretsiz, en son surum).
+2) Bu klasoru zip'ten cikar.
+3) Baslat.bat dosyasina cift tikla, BITTI yazana kadar bekle.
+4) Klasorde olusan Velmora_Kareler.zip dosyasini Claude sohbetine at.

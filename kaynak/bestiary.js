@@ -2,14 +2,14 @@
 const habitats = [
   [],
   [
-    ['wolf', 'Boz Kurt', 'runner', 0, 0.89],
+    ['rat', 'Nehir Sıçanı', 'runner', 0, 0.71],
     ['stag', 'Çayır Geyiği', 'runner', 1, 1.14],
     ['crab', 'Kaya Yengeci', 'claw', 2, 0.83],
   ],
   [
     ['boar', 'Yaban Domuzu', 'heavy', 1, 0.96],
     ['straw', 'Harman Korkuluğu', 'blade', 2, 1.08],
-    ['rat', 'Ambar Sıçanı', 'runner', 0, 0.71],
+    ['wolf', 'Boz Kurt', 'runner', 0, 1.02],
   ],
   [
     ['spider', 'Koru Örümceği', 'claw', 2, 0.94],
@@ -17,7 +17,7 @@ const habitats = [
     ['mantis', 'Orak Kanat', 'claw', 1, 1.04],
   ],
   [
-    ['bat', 'Mağara Yarasası', 'wing', 2, 0.88],
+    ['gargoyle', 'Taş Çörten', 'leap', 2, 1.22],
     ['gnoll', 'Kemik Avcısı', 'blade', 0, 1.13],
     ['bear', 'İn Ayısı', 'heavy', 1, 1.21],
     ['alpha', 'Kül Yele', 'runner', 3, 1.53],
@@ -34,7 +34,7 @@ const habitats = [
   ],
   [
     ['skeleton', 'Mezar Askeri', 'blade', 0, 1.12],
-    ['gargoyle', 'Taş Çörten', 'leap', 1, 1.17],
+    ['bat', 'Mezar Yarasası', 'wing', 1, 0.95],
     ['ghost', 'Avlu Hayaleti', 'spirit', 2, 1.03],
   ],
   [
@@ -62,10 +62,12 @@ const habitats = [
 ]
 const bestiary = {},
   artIndex = {}
-let atlasCount = 0
+// Çizim sayfalarındaki kare sırası. Yaratık başka bölgeye taşınsa da resmi değişmez.
+const artOrder = 'wolf stag crab boar straw rat spider moth mantis bat gnoll bear alpha scarab cobra vulture frog leech cap skeleton gargoyle ghost frost owl ram scorpion salamander imp axe lancer eye emperor'.split(' ')
 for (let [zone, list] of habitats.entries())
   for (let [species, name, gait, kind, size, art, skin] of list) {
     const boss = kind === 3,
+      tier = TIER[zone],
       weight = gait === 'heavy' ? 1.27 : kind === 1 ? 1.18 : kind === 2 ? 1.08 : 1,
       speed = {
         heavy: 107,
@@ -77,18 +79,18 @@ for (let [zone, list] of habitats.entries())
         coil: 121,
         spirit: 138,
       }[gait]
-    artIndex[species] = { frame: art ?? atlasCount++, gait, zone, skin: skin || 0 }
+    artIndex[species] = { frame: art ?? artOrder.indexOf(species), gait, zone, skin: skin || 0 }
     bestiary[species] = [
       name,
       kind,
-      boss ? (zone === 4 ? 3.7 : 16.5) : weight + (zone - 1) * 0.023,
+      boss ? (zone === 4 ? 6.4 : 16.5) : weight + (tier - 1) * 0.023,
       size,
-      boss ? 140 : speed + zone,
+      boss ? 140 : speed + tier,
       boss
         ? zone === 4
-          ? 370
+          ? 740
           : 1600
-        : round(([0, 30, 49, 69, 91, 114, 143, 180, 213, 255, 282, 320][zone] * weight) / 1.085),
+        : round(([0, 30, 49, 69, 91, 114, 143, 180, 213, 255, 282, 320][tier] * weight) / 1.085),
       boss ? (zone === 4 ? 168 : 199) : round(77 + size * 41 + (gait === 'blade' ? 17 : 0)),
       null,
       boss

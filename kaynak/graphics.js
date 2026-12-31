@@ -145,6 +145,7 @@ function label(x, y, txt, c, size = 16, bold = false) {
   ctx.fillText(txt, x, y)
 }
 let frameCount = 0
+const kalis = (m) => canliTurler[m.species]?.linger || 2.1 // cesedin görünme süresi
 function drawWorld() {
   frameCount++
   aimCamera(false)
@@ -219,7 +220,7 @@ function drawWorld() {
   let sorted = [
     G,
     ...citizens.filter((o) => inView(o)),
-    ...monsters.filter((m) => (!m.dead || now - m.died < 2.1) && inView(m, 250)),
+    ...monsters.filter((m) => (!m.dead || now - m.died < kalis(m)) && inView(m, 250)),
     ...G.boxes.filter((o) => inView(o)),
   ]
   for (let o of scenery) {
@@ -315,7 +316,7 @@ function drawUnit(o) {
   let d = o.d,
     idx = d * 30 + phase
   ctx.save()
-  if (dead && !hero) ctx.globalAlpha = clamp((2.1 - (now - o.died)) * 1.7, 0, 1)
+  if (dead && !hero) ctx.globalAlpha = clamp((kalis(o) - (now - o.died)) * 1.7, 0, 1)
   o.pose = phase
   if (hero && !dead) {
     ellipse(x, y, 48, 21, '#463422cc', false, 5)

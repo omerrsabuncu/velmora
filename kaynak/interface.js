@@ -418,7 +418,7 @@ function refreshPanel() {
       showMap()
       break
     case 'guide':
-      drawPanel('Muhafız',station(3)+'<p class="center">Batı kapısı Taş Köprü’ye, doğu kapısı Eski Değirmen’e açılır. Büyü Ustası’nda stat ve becerilerini sıfırlayabilirsin.</p>'+action('map','Av alanları · M'),'compact')
+      drawPanel('Muhafız',station(3)+'<p class="center">Yeni büyücüler batı kapısından çıkar: batı yakası 1–14. seviye içindir. Doğu yakası 15. seviyeden sonra güvenlidir. Büyü Ustası’nda stat ve becerilerini sıfırlayabilirsin.</p>'+action('map','Av alanları · M'),'compact')
       break
     case 'menu':
       drawPanel(

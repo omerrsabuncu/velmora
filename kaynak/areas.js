@@ -16,7 +16,7 @@ const areas = PIN.map(([x, y, name, sub, desc], i) => ({
   name,
   sub,
   desc,
-  low: [0, 1, 3, 5, 8, 11, 15, 19, 23, 27, 31, 28][i],
+  low: [0, 1, 3, 5, 8, 11, 15, 19, 23, 27, 31, 28][TIER[i]],
 }))
 const citizens = sites
   .filter(([t]) => t >= 18 && t < 22)
@@ -40,7 +40,7 @@ const spawn = CAMPS.flatMap((rows, z) =>
     spots.map(([x, y]) => ({ species: sort, level, x, y, zone: z, camp: z * 10 + n, pack: { parti: 2 }[kind] || 0, elite: kind === 'elit' })),
   ),
 )
-for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 10 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
+for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 22 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
 // Lanetli Çöl bekçileri. Sıraları (anahtarları) değişmesin diye listenin sonuna eklenir. [tür, seviye, yerler]
 const GUARDS = [
   ['warden', 28, [[10460, 10050], [10760, 9880], [10740, 10260]]],

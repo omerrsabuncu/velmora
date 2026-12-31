@@ -1,0 +1,6 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',x=>console.log('ERR',x.message));await p.goto('file:///home/claude/koru/Velmora/Velmora_0_9_7.html');await p.waitForSelector('#loader',{state:'hidden',timeout:120000})
+console.log(await p.evaluate(()=>{const c=camps.find(c=>c.species==='bear'&&!c.elite);enter(4,c.x,c.y+60,true);G.level=35;G.clock=720;updateStats();G.hp=1e5;return JSON.stringify([canliTurler.bear?.ready(),c.x,c.y,camera.k])}))
+await p.evaluate(()=>{const L=monsters.filter(m=>m.species==='bear'&&dst(m,G)<900);let i=0;for(const m of L){m.x=G.x-520+i%5*260;m.y=G.y-150+floor(i/5)*230;m.home=pos(m.x,m.y);m.d=i%8;m.roam=now+99;i++}window.BB=L})
+await p.waitForTimeout(3500);await p.screenshot({path:'/tmp/b0.png'})
+await p.evaluate(()=>{for(const [i,m] of BB.entries()){if(i===1){m.pending={x:G.x,y:G.y,radius:204,heavy:true,duration:9,end:now+5.4,type:'slam'}}if(i===2){m.pending={x:G.x,y:G.y,radius:204,heavy:false,duration:9,end:now+3.2}}if(i===3){m.dead=true;m.died=now-1.2}if(i===0)m.walk=true}})
+await p.waitForTimeout(150);await p.screenshot({path:'/tmp/b1.png'});await b.close()})()

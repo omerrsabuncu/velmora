@@ -132,7 +132,7 @@ let seed09=9
 const random09=()=> (seed09=(Math.imul(1664525,seed09)+1013904223)>>>0)/4294967296
 let draws=0
 for(const table of [fieldDrops,eliteDrops])for(const [species,weights] of Object.entries(table)){
- const expected=chances(artIndex[species].zone,table===eliteDrops,species)
+ const expected=chances(tierOf(species),table===eliteDrops,species)
  for(let g=0;g<5;g++){
   const sum=Object.entries(weights).reduce((t,[id,v])=>items[id].grade===g?t+v:t,0)
   assert(Math.abs(sum-(expected[g]||0))<1e-7)

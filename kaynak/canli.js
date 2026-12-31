@@ -1,42 +1,72 @@
 // 3B modelden çizilmiş, 8 yönlü canlı yaratıklar. Yalnız görüntüdür: hasar, hız, süre, ganimet ve ağ mesajlarına dokunmaz.
 // Yeni yaratık eklemek: art/<ön ad>_{idle,walk,attack,<özel>,death,shade}.webp + canli/<ön ad>.json (atlas ve ayarlar). Başka kod gerekmez.
 // Ayarlar: species, zone (renklerin hazırlandığı bölge), gait (yürüyüş ritmi), stride (bir adımın metre boyu), world (karenin metre boyu),
-// special (özel saldırının türü), cells (klip: [gölge atlasındaki ilk satır, kare sayısı]), sheets.
+// special (özel saldırının türü), dying (düşüşün süresi), linger (cesedin kalma süresi), turns (16 yönlü çizilmiş klipler; yoksa 8), cells (klip: [gölge atlasındaki ilk satır, kare sayısı]), sheets.
 const canliTurler = {}
 const canliIste = n => Object.values(canliTurler).some(a => a.optional(n))
-function canliYaratik({prefix, species, zone: home, gait, stride, world, special, cells, sheets}) {
+function canliYaratik({prefix, species, zone: home, gait, stride, world, special, dying = 0.44, linger = 2.1, turns = {}, cells, sheets}) {
   const ids = Object.keys(cells)
   const tile = 288, small = 56, pivot = 0.5 + 0.26 / world, shade = prefix + '_shade'
   const total = ids.reduce((n, k) => max(n, cells[k][0] + cells[k][1]), 0)
-  const rect = a => sheets[a.key].coords[a.row * 8 + a.d]
+  // w: çizilmiş en ince yön (N yönden biri). Kaba çizilmiş klip ve 16 yönlü gölge en yakınını kullanır.
+  const N = max(8, ...Object.values(turns)), fine = N > 8, cols = fine ? 16 : 8, shadeOf = a => fine ? round(a.w * 16 / N) % 16 : a.d, dirsOf = k => turns[k] || 8
+  const face = a => dirsOf(a.key) > 8 ? a.w : a.d
+  const rect = a => sheets[a.key].coords[a.row * dirsOf(a.key) + face(a)]
   const memory = new WeakMap(), crops = new Map()
   const optional = n => n === shade || ids.some(k => prefix + '_' + k === n)
   const exists = (im, w, h) => im && im.width === w && im.height === h
   function ready() {
-    return api.enabled && exists(images[shade], 16 * small, total * small) &&
+    return api.enabled && exists(images[shade], cols * 2 * small, total * small) &&
       ids.every(k => exists(images[prefix + '_' + k], sheets[k].w, sheets[k].h))
   }
   // Bir adım, oyunun yürüyüş ritminin bir turuna denk gelir: ayak kaymaz.
   const side = m => world * (130 / (cadence[gait] * stride)) * m.size
   const cycle = (v, n) => floor((v - floor(v)) * n)
+  // Gövde hedef yöne ağır ağır döner; yön yürüdüğü gerçek yoldan okunur, titremez.
+  function turn(m, state) {
+    const t8 = (m.d || 0) * PI / 4, dt = state.time === undefined ? 0 : clamp(now - state.time, 0, .1)
+    if (state.yaw === undefined || now - state.time > .6) { state.yaw = t8; state.vx = state.vy = 0; state.px = m.x; state.py = m.y }
+    if (dt > 0) {
+      const k = Math.exp(-dt * 9)
+      state.vx = state.vx * k + (m.x - state.px); state.vy = state.vy * k + (m.y - state.py) / ratio
+      state.px = m.x; state.py = m.y
+      if (!m.dead && !(m.freeze > now || m.stun > now)) {
+        const busy = m.pending || m.len && now - m.hit < .34, goal = !busy && m.walk && hypot(state.vx, state.vy) > 1.2 ? atan2(state.vy, state.vx) : t8
+        const gap = atan2(sin(goal - state.yaw), cos(goal - state.yaw)), rate = (busy ? 14 : 4.6) * min(1, .25 + abs(gap) * 3) * dt
+        state.yaw += clamp(gap, -rate, rate)
+      }
+    }
+    // Sınırda iki yön arasında gidip gelmesin diye küçük pay
+    const u = state.yaw / (T / N)
+    if (state.w === undefined || abs(atan2(sin((u - state.w) * T / N), cos((u - state.w) * T / N))) > PI / N * 1.2) state.w = (round(u) % N + N) % N
+    return state.w
+  }
+  // İki çizilmiş yön arasındaki açı: resim zeminle birlikte o kadar döndürülür, dönüş kesintisiz akar.
+  function lean(c, m, a, x, y, base) {
+    if (!fine || dirsOf(a.key) < 9) return
+    const st = memory.get(m); if (!st || st.yaw === undefined) return
+    const r = clamp(atan2(sin(st.yaw - base), cos(st.yaw - base)), -.28, .28), s = .643, h = side(m) / world * .3
+    c.translate(x, y - h); c.transform(cos(r), sin(r) * s, -sin(r) / s * (.25 + .6 * abs(sin(st.yaw))), cos(r), 0, 0); c.translate(-x, h - y)
+  }
   function sample(m) {
     let state = memory.get(m)
     if (!state || m.home !== state.home || (state.dead && !m.dead) || state.time > now) {
       state = {home: m.home}
       memory.set(m, state)
     }
-    let d = (round(m.d || 0) % 8 + 8) % 8
+    let w = fine ? turn(m, state) : -1, d = fine ? round(w * 8 / N) % 8 : (round(m.d || 0) % 8 + 8) % 8
+    if (fine && (m.pending || m.len && now - m.hit < .34)) d = (round(m.d || 0) % 8 + 8) % 8
     let key = 'idle', row = cycle(now / 2 + m.seed, cells.idle[1])
     const hold = !m.dead && (m.freeze > now || m.stun > now)
     const pending = m.pending
     if (m.dead) {
       key = 'death'
-      row = clamp(floor((now - (m.died ?? now)) * 25 + 1e-6), 0, 10)
+      row = clamp(floor((now - (m.died ?? now)) / dying * cells.death[1] + 1e-6), 0, cells.death[1] - 1)
       state.wind = null
     } else if (hold) {
       if (!pending) state.wind = null
       if (state.last && (pending || state.last.key === 'idle' || state.last.key === 'walk')) {
-        key = state.last.key; row = state.last.row; d = state.last.d
+        key = state.last.key; row = state.last.row; d = state.last.d; w = state.last.w
       }
     } else if (pending && pending.duration > 0) {
       key = pending.heavy && pending.type === special ? special : 'attack'
@@ -60,7 +90,8 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
     }
     state.dead = m.dead
     state.time = now
-    state.last = {key, d, row, strip: cells[key][0] + row}
+    if (dirsOf(key) === 8) w = d * N / 8
+    state.last = {key, d, w, row, strip: cells[key][0] + row}
     return state.last
   }
   function shadow(c, m, contact) {
@@ -69,17 +100,19 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
     if (m.dead) {
       if (contact) return true
       const age = now - m.died
-      c.globalAlpha *= clamp(1.7 - age * .85, 0, 1)
+      c.globalAlpha *= clamp((linger - .1 - age) * .85, 0, 1)
       if (m.lastEl === 2) c.globalAlpha *= clamp(1 - age / .4, 0, 1)
     }
-    c.drawImage(images[shade], (a.d + (contact ? 8 : 0)) * small, a.strip * small, small, small,
+    c.save(); lean(c, m, a, 0, 0, shadeOf(a) * PI / 8)
+    c.drawImage(images[shade], (shadeOf(a) + (contact ? cols : 0)) * small, a.strip * small, small, small,
       -u / 2, -u * pivot, u, u)
+    c.restore()
     return true
   }
   // Default habitat is already graded by S13's dressBeast at bake time.
   // Crops are needed only for status effects or a different zone.
   function crop(a, zone) {
-    const id = prefix + '/' + zone + '/' + a.strip + '/' + a.d
+    const id = prefix + '/' + zone + '/' + a.strip + '/' + face(a)
     if (crops.has(id)) return crops.get(id)
     const b = document.createElement('canvas')
     b.width = b.height = tile
@@ -106,19 +139,20 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
     const local = broken ? {...a, row: 0, strip: cells.death[0]} : a
     const part = mode || broken || how === 'yan' || z !== home ? crop(local, z) : null
     ctx.save()
-    if (m.dead) ctx.globalAlpha *= clamp(2.1 - age, 0, .6) / .6
+    if (m.dead) ctx.globalAlpha *= clamp(linger - age, 0, .6) / .6
     if (broken) {
       const ice = how === 'buz' ? contactFrame(part.img, part.id, 3) : part.img
       shatter(ice, x, y - u * pivot, u, 1, age, m, how)
       ctx.restore()
       return true
     }
+    lean(ctx, m, a, x, y, a.w * T / N)
     // drawUnit already applies recoil. The GLB carries the entire lunge and fall.
     if (part) {
       ctx.drawImage(mode ? contactFrame(part.img, part.id, mode) : part.img, x - u / 2, y - u * pivot, u, u)
     } else {
-      const [sx, sy, w, h, dx, dy] = rect(a), k = u / tile
-      ctx.drawImage(images[prefix + '_' + a.key], sx, sy, w, h, x - u / 2 + dx * k, y - u * pivot + dy * k, w * k, h * k)
+      const k = u / tile, put = q => { const [sx, sy, w, h, dx, dy] = rect(q); ctx.drawImage(images[prefix + '_' + q.key], sx, sy, w, h, x - u / 2 + dx * k, y - u * pivot + dy * k, w * k, h * k) }
+      put(a)
     }
     if (how === 'yan') {
       ctx.globalAlpha *= clamp(age * 2.6, 0, .92)
@@ -137,7 +171,29 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
       !(m.dead || m.freeze > now || m.stun > now)) slashMark(m, x, y, a.d * PI / 4, rate, info.gait, sz)
     return true
   }
-  const api = {enabled: true, ready, optional, sample, draw, shadow, side}
+  const api = {enabled: true, linger, names: () => [shade, ...ids.map(k => prefix + '_' + k)], ready, optional, sample, draw, shadow, side}
   return (canliTurler[species] = api)
 }
 const Araneus = canliYaratik(CANLI.ara)
+for (const k in CANLI) if (k !== 'ara') canliYaratik(CANLI[k])
+
+// Resimleri büyük olduğu için yalnız yakındaki türlerinki bellekte durur: yaklaşınca yüklenir, uzaklaşınca bırakılır.
+let canliSaat = 0
+const canliDurum = {}
+function canliBakim() {
+  const t = performance.now()
+  if (t < canliSaat) return
+  canliSaat = t + 400
+  for (const k in canliTurler) {
+    let near = Infinity
+    for (const m of monsters) if (m.species === k) near = min(near, dst(m, G))
+    const names = canliTurler[k].names()
+    if (near < 3300 && !canliDurum[k]) {
+      canliDurum[k] = 'geliyor'
+      Promise.all(names.map(async n => [n, images[n] || await openImage(n, DATA[n]).catch(() => null)])).then(L => { for (const [n, im] of L) if (im) images[n] = im; canliDurum[k] = 'hazir' })
+    } else if (near > 5400 && canliDurum[k] === 'hazir') {
+      for (const n of names) { images[n]?.close?.(); delete images[n] }
+      canliDurum[k] = ''
+    }
+  }
+}

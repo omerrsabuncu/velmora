@@ -1,0 +1,5 @@
+// Kareleri oyunun kendi renk işleminden geçirir, gölgeleri ekler, atlas yapar.
+const {chromium}=require('/opt/npm-tools/node_modules/playwright'),fs=require('fs');const [,,on='ayi',zone='4']=process.argv
+;(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const p=await b.newPage();await p.goto('file:///home/claude/koru/Velmora/Velmora_0_9_7.html');await p.waitForSelector('#loader',{state:'hidden',timeout:120000})
+fs.mkdirSync('renk',{recursive:true});for(const f of fs.readdirSync('kare').filter(f=>f.endsWith('.png'))){const u=await p.evaluate(async([d,z])=>{const im=new Image();im.src='data:image/png;base64,'+d;await im.decode();const s=im.width,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.drawImage(im,0,0);const q=x.getImageData(0,0,s,s);dressBeast(q.data,s,z);x.putImageData(q,0,0);return c.toDataURL('image/png').split(',')[1]},[fs.readFileSync('kare/'+f).toString('base64'),+zone]);fs.writeFileSync('renk/'+f,Buffer.from(u,'base64'))}
+await b.close()})()

@@ -24,13 +24,15 @@ const hideValue=[0,1000,2000,3000,5000,9000,14000,20000,28000,38000,50000]
 // Her ekipman parçasının tek bir bölgesi vardır. Kademe bölge seviyesiyle yükselir:
 // 1–4 (sv 1–10) Low, 5–7 (sv 11–22) Middle, 8–10 (sv 23–35) High Class.
 // Batık Mezarlık, ganimet bakımından Kara Surlar ile aynıdır.
-const lootZone=z=>min(z,10)
-const regionGrade=z=>z<=4?0:z<=7?1:2
+// Buradaki bütün tablolar bölge numarasıyla değil zorluk sırasıyla (TIER) okunur.
+const tierOf=species=>TIER[artIndex[species].zone]
+const lootZone=t=>min(t,10)
+const regionGrade=t=>t<=4?0:t<=7?1:2
 const fieldRates=[0,2.2,2,1.8,1.8,1.3,1.2,1.1,.4,.45,.5,.9]
 const eliteRates=[0,0,0,9,9,8,8,8,3.5,4,4.5,9]
 function chances(z,elite,species){
   const p=[0,0,0]
-  if(species==='alpha'){p[0]=25;p[1]=6} // yalnız kendi yüzüğü Middle Class
+  if(species==='alpha')p[1]=31 // 25 bölge parçası, 6 kendi yüzüğü
   else if(species==='emperor')p[2]=25
   else p[regionGrade(z)]=(elite?eliteRates:fieldRates)[z]
   return p
@@ -40,30 +42,31 @@ function supplies(z){
 }
 // Yükseltme malzemeleri de bölgenin kademesine uyar. Üst kademe malzeme düşük seviyeden çıkmaz.
 function extras(species,elite){
-  const z=artIndex[species].zone, own=['lowScroll','midScroll','bus'][regionGrade(z)]
-  if(species==='alpha')return [['lowScroll',35]]
+  const z=tierOf(species), own=['lowScroll','midScroll','bus'][regionGrade(z)]
+  if(species==='alpha')return [['midScroll',18]]
   if(species==='emperor')return [['bus',15],['trina',10]]
   if(species==='wyrm')return [[own,12],['trina',1]]
   if(elite)return z>=8?[[own,5],['trina',.5]]:[[own,6]]
-  const rare={frost:.2,scorpion:.3,axe:.42,warden:.7,fury:.7}[species]
+  const rare={frog:.2,frost:.3,axe:.42,warden:.7,fury:.7}[species]
   return rare?[['bus',rare]]:[]
 }
 // Bölgenin parçaları o bölgedeki bütün yaratıklar arasında eşittir. Bossun kendi parçası yalnız ondan düşer.
 function distribution(species,elite=false){
-  const z=artIndex[species].zone, weights={}
+  const z=tierOf(species), weights={}
   chances(z,elite,species).forEach((chance,g)=>{
     if(!chance)return
-    const boss=species==='alpha'&&g===1
-    const pool=catalog.filter(a=>a[3]===g&&(boss?a[4]===species:artIndex[a[4]].zone===lootZone(z)&&bestiary[a[4]][1]!==3))
+    const pool=catalog.filter(a=>a[3]===g&&tierOf(a[4])===lootZone(z)&&bestiary[a[4]][1]!==3)
     if(!pool.length)throw Error('Boş havuz '+species)
-    for(const [id] of pool)weights[id]=chance/pool.length
+    const own=species==='alpha'?catalog.filter(a=>a[4]==='alpha'):[]
+    for(const [id] of own)weights[id]=6/own.length
+    for(const [id] of pool)weights[id]=(chance-(own.length?6:0))/pool.length
   })
   return weights
 }
 const fieldDrops={},eliteDrops={}
 for(const species of Object.keys(bestiary)){
   fieldDrops[species]=distribution(species)
-  if(artIndex[species].zone>=3 && bestiary[species][1]!==3)eliteDrops[species]=distribution(species,true)
+  if(tierOf(species)>=3 && bestiary[species][1]!==3)eliteDrops[species]=distribution(species,true)
 }
 // Haritadaki liste: bölgedeki bütün yaratık, elit ve bossların verebildikleri, her eşya bir kez.
 function regionLoot(z){
@@ -74,8 +77,8 @@ function regionLoot(z){
   const gear=[...ids].sort((a,b)=>items[b].grade-items[a].grade||items[a].slot-items[b].slot)
   const more=new Set()
   for(const [species] of habitats[z])for(const elite of eliteDrops[species]?[false,true]:[false])for(const [id,p] of extras(species,elite))if(p>0)more.add(id)
-  const [hp,mp]=supplies(z)
-  return [...new Set([...gear,...more,hp,mp,'mat_'+lootZone(z),...(z===11?['cryptKey']:[])])]
+  const [hp,mp]=supplies(TIER[z])
+  return [...new Set([...gear,...more,hp,mp,'mat_'+min(z,10),...(z===11?['cryptKey']:[])])]
 }
 function equipmentRoll(m,random=Math.random){
   let r=random()*100
@@ -84,7 +87,7 @@ function equipmentRoll(m,random=Math.random){
   return null
 }
 function lootFor(m,random=Math.random){
-  const z=artIndex[m.species].zone
+  const z=tierOf(m.species)
   const factor=m.species==='alpha'?5:m.species==='emperor'?10:m.species==='wyrm'?4:m.elite?2:1
   const goods=[{id:'gold',n:round(coinBase[z]*factor*(.85+.30*random()))}]
   const add=id=>goods.push({id,n:1})

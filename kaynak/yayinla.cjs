@@ -9,7 +9,14 @@ const put = (b) => { b = Buffer.from(b); const h = sha(b), f = path.join(parts, 
 // Resim ve sesler ayrı parçalardır; arada kalan küçük yazılar yanındaki parçaya eklenir.
 const html = zlib.gunzipSync(fs.readFileSync(path.join(tmp, 'oyun.gz'))).toString('utf8'), list = []
 let small = ''
-for (const s of html.split(/([A-Za-z0-9+/=]{8000,})/)) { if (!s) continue; if (s.length < 2000) { small += s; continue } list.push(small + s); small = '' }
+// Uzun resim dizilerini ayırır. Düzenli ifade çok büyük resimde yığını taşırıyordu; sonuç onunkiyle aynıdır.
+function bol(t) {
+  const b64 = new Uint8Array(65536), out = []; for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=') b64[c.charCodeAt(0)] = 1
+  let from = 0, i = 0
+  while (i < t.length) { if (!b64[t.charCodeAt(i)]) { i++; continue } let j = i; while (j < t.length && b64[t.charCodeAt(j)]) j++; if (j - i >= 8000) { out.push(t.slice(from, i), t.slice(i, j)); from = j } i = j }
+  out.push(t.slice(from)); return out
+}
+for (const s of bol(html)) { if (!s) continue; if (s.length < 2000) { small += s; continue } list.push(small + s); small = '' }
 if (small) list.push(small)
 if (list.join('') !== html) throw Error('Bölme hatası')
 const oyun = list.map(put), dosya = {}

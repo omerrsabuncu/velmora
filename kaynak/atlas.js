@@ -138,7 +138,7 @@ function chartPaint(){
     g.addColorStop(0,'#08060400');g.addColorStop(.25,'#080604c9');g.addColorStop(.75,'#080604c9');g.addColorStop(1,'#08060400')
     c.fillStyle=g;c.fillRect(x-126,baseline-27,252,z?62:37)
     text(areas[z].name,x,baseline,chosen?32:29,chosen?'#fff4b9':'#ffe3a4',229)
-    if(z)text(levelLine(z),x,baseline+27,23,'#ffedc3',182)
+    if(z)text(levelLine(z),x,baseline+27,23,areas[z].low>G.level+4?'#ff8f78':'#ffedc3',182)
     if(z===4||z===10)text('♛',x+39,y-28,34,'#ffcf48')
   })
   for(const v of camps)if(v.zone===campZone){
@@ -210,7 +210,7 @@ function showMap(){
       }).join('')
       const hasElite=spawn.some(m=>m.zone===z&&m.species===species&&m.elite)
       body=(z===11?'<div class="locals96">'+action('npc96:kapi','Zindan kapısı','kapi'===landmark?.action?'active':'')+'</div>':'')+'<div class="foes96">'+row+'</div><div class="grade96">'+(hasElite?'<button data-j="elite" class="'+(elite?'active':'')+'">◆ '+(elite?'Slota dön':'Elitin yerini göster')+'</button>':bestiary[species][1]===3?'♛ Boss':'◆')+'</div>'+
-        '<div class="gains96">Ganimet · '+ranks[regionGrade(z)]+'</div><div class="drops96">'+cards+'</div><small>Eşyayı incelemek için üzerine gel.<br>Takip etmek için ekipmana tıkla.<br>Daire içindeki sayı slotun seviyesidir; kırmızı parti, mor elit.</small>'
+        '<div class="gains96">Ganimet · '+ranks[regionGrade(TIER[z])]+'</div><div class="drops96">'+cards+'</div><small>Eşyayı incelemek için üzerine gel.<br>Takip etmek için ekipmana tıkla.<br>Daire içindeki sayı slotun seviyesidir; kırmızı parti, mor elit.</small>'
     }
     book.innerHTML='<header>'+areas[z].name+'</header><span>'+levelLine(z)+'</span>'+body+action('march','Yola çık　➤','march96')
   }

@@ -62,9 +62,9 @@ for(const [id,name,slot,grade,source,art,req,bonus] of [...catalog,...retired]){
 // Her av bölgesinin tek malzemesi vardır. Bölgedeki bütün yaratıklar aynısını düşürür.
 const matterNames=['Nehir İncisi','Altın Başak','Ay İpeği','Kül Postu','Ham Kehribar','Sis Nilüferi','Kırık Arma','Kırağı Kristali','Lav Camı','Kızıl Sancak Parçası']
 const matters=matterNames.map((_,j)=>'mat_'+(j+1))
-const matterOf=species=>'mat_'+lootZone(artIndex[species].zone)
+const matterOf=species=>'mat_'+min(artIndex[species].zone,10)
 for(const [j,id] of matters.entries())
-  items[id]={...item(matterNames[j],0,hideValue[j+1],areas[j+1].name+' malzemesi. Potçu’ya satılır.'),matter:j}
+  items[id]={...item(matterNames[j],0,hideValue[TIER[j+1]],areas[j+1].name+' malzemesi. Potçu’ya satılır.'),matter:j}
 const isMatter=id=>matters.includes(id)
 // Anahtar çantada yer kaplar, üst üste birikir ve depoya konabilir. Satılmaz, atılmaz, verilmez.
 items.cryptKey={...item('Tapınak Anahtarı',0,0,'Lanetli Çöl bekçilerinden düşer (%3, en geç 80 yaratıkta bir). Zindan kapısını bir kez açar. Verilemez, satılamaz.'),grade:2,key:true}

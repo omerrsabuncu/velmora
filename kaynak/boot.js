@@ -471,6 +471,7 @@ function frame(time) {
     }
     updateHud()
   }
+  canliBakim()
   requestAnimationFrame(frame)
 }
 async function openImage(n, data) {
@@ -502,7 +503,7 @@ async function init() {
   makeMaterials()
   document.body.style.setProperty('--icons', 'url("' + DATA.icons + '")')
   await Promise.all(
-    Object.entries(DATA).filter(([n]) => !n.startsWith('koru_')).map(async ([n, data]) => {
+    Object.entries(DATA).filter(([n]) => !n.startsWith('koru_') && !canliIste(n)).map(async ([n, data]) => {
       images[n] = await openImage(n, data)
     }),
   )

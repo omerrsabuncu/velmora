@@ -1,7 +1,7 @@
 // Haritadaki her şeyin yeri. bake.cjs çağırır; sonuç scene-taban.json ve camps.js olur.
 // Kurallar: savaş alanının içi boş, kenarı süslü. Bir bölgenin eşyası, ağacı ve kayası yalnız o bölgede. Büyük eşya haritada en fazla iki kez.
 const fs = require('fs'), UC = JSON.parse(fs.readFileSync('terrain/uc.json', 'utf8'))
-module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, PIN, landGap, coastGap, WEIGHT, TOWN, river, crossings, FORGE, RUNE, GRAVE, YARDFENCE }) {
+module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, PIN, landGap, coastGap, WEIGHT, TOWN, river, crossings, FORGE, RUNE, GRAVE, YARDFENCE, TIER }) {
   const { hypot, round, cos, sin, PI, max, min, abs, floor, sqrt } = Math
   let seed = 777123
   const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
@@ -79,10 +79,12 @@ module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, 
   const LEVEL = [, [1, 2, 2, 2], [3, 4, 4, 4], [5, 6, 7, 7, 7], [8, 9, 10, 10, 10], [11, 13, 14, 14, 14], [15, 17, 18, 18, 18], [19, 21, 22, 22, 22], [23, 25, 26, 26, 26], [27, 29, 30, 30, 30], [31, 33, 35, 35, 35]]
   const PARTY = [, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1], ELITE = [, , , 1, 2, 0, 1, 2, 0, 1, 2]
   const RX = 610, RY = 440, arenas = [], camps = [[]]
+  // Çok daha kolay bir bölgeye yakınlık: 0 uzak, 1 dibinde. Zor yaratıklar kolay bölgenin sınırına kurulmaz.
+  const risk = (x, y, z) => { let n = 0; for (const [r, k] of [[600, 3], [850, 2], [1100, 1]]) for (let i = 0; i < 16; i++) { const q = zone(x + cos((i * PI) / 8) * r, y + sin((i * PI) / 8) * r * 0.85); if (q > 0 && q < 11 && TIER[z] - TIER[q] >= 3) n += k } return n / 48 }
   const clearSite = (x, y, m = 1) => !yard(x, y, 0) && ![[RX, 0], [-RX, 0], [0, RY], [0, -RY], [430, 310], [-430, 310], [430, -310], [-430, -310]].some(([a, b]) => yard(x + a, y + b)) && solid.every(([a, b, w]) => abs(a - x) > (RX * 0.8 + w * 0.45) * m || y - b > (RY + 60) * m || b - y > (RY + 150) * m)
   for (let z = 1; z <= 10; z++) {
-    const rows = [['tek', 0], ['tek', 1], ['tek', 2], ['parti', PARTY[z]]]
-    if (ELITE[z] !== undefined) rows.push(['elit', ELITE[z]])
+    const L = TIER[z], rows = [['tek', 0], ['tek', 1], ['tek', 2], ['parti', PARTY[L]]]
+    if (ELITE[L] !== undefined) rows.push(['elit', ELITE[L]])
     const boss = z === 4 || z === 10 ? [[PIN[z][0], PIN[z][1] - 239]] : [], spots = []
     let best = null, bestV = -1
     // Bütün alanları birlikte dağıt: en yakın ikisi en uzak olsun.
@@ -97,7 +99,7 @@ module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, 
           if ([[0, 0], [260, 0], [-260, 0], [0, 190], [0, -190], [420, 0], [-420, 0], [0, 320], [0, -320]].some(([a, b]) => water(x + a, y + b))) continue
           if (!clearSite(x, y)) continue
           const d = min(...[...set, ...boss.map((b) => [...b])].map(([a, b]) => hypot(a - x, (b - y) * 1.25)), 3000)
-          const s = d + min(0, roadGap(x, y) - 200) * 1.2
+          const s = d + min(0, roadGap(x, y) - 200) * 1.2 - risk(x, y, z) * 2600
           if (s > v) { v = s; c = [x, y] }
         }
         if (!c) break
@@ -107,9 +109,12 @@ module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, 
       let v = 1e9
       const all = [...set, ...boss]
       for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) v = min(v, hypot(all[i][0] - all[j][0], (all[i][1] - all[j][1]) * 1.25))
+      v -= max(...set.map(([a, b]) => risk(a, b, z))) * 2600
       if (v > bestV) { bestV = v; best = set }
     }
     if (!best) throw Error('alan sığmadı ' + z)
+    // Kolay bölgeye en yakın alana en düşük seviyeli tekli gelir, elit ve parti içeride kalır.
+    best.sort((a, b) => risk(b[0], b[1], z) - risk(a[0], a[1], z))
     camps.push(rows.map(([k, sort], n) => {
       const [cx, cy] = best[n], N = k === 'elit' ? 1 : k === 'parti' ? 5 : 4, got = [], turn = span(0, 6)
       for (let i = 0; i < N; i++) {
@@ -120,10 +125,10 @@ module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, 
         }
         got.push(f)
       }
-      arenas.push([cx, cy, z, k]); return [k, sort, LEVEL[z][n], got]
+      arenas.push([cx, cy, z, k]); return [k, sort, LEVEL[L][n], got]
     }))
     for (const [x, y] of boss) arenas.push([x, y + 200, z, 'boss'])
-    console.log('bölge', z, 'en yakın iki alan', round(bestV))
+    console.log('eşya: bölge', z, 'sınıra yakınlık', best.map(([a, b]) => risk(a, b, z).toFixed(2)).join(' '))
   }
   // Çöl bekçileri areas.js içindedir; alanları burada da boş tutulur.
   const guards = [...fs.readFileSync('areas.js', 'utf8').match(/const GUARDS = \[[\s\S]*?\n\]/)[0].matchAll(/\[(\d{4,5}), (\d{4,5})\]/g)].map((m) => [+m[1], +m[2]])

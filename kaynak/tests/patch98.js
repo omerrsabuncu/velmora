@@ -15,7 +15,7 @@ const prices=[1000,2000,3000,5000,9000,14000,20000,28000,38000,50000]
 for(const [z,list] of habitats.entries())for(const [species] of list){
   const m={species,elite:false},seen=new Set()
   for(let n=0;n<400;n++)for(const e of [false,true])for(const o of lootFor({...m,elite:e&&!!eliteDrops[species]}))if(isMatter(o.id))seen.add(o.id)
-  assert.deepEqual([...seen],['mat_'+lootZone(z)]);assert.equal(priceFor('mat_'+lootZone(z)),prices[lootZone(z)-1])
+  assert.deepEqual([...seen],['mat_'+min(z,10)]);assert.equal(priceFor('mat_'+min(z,10)),prices[TIER[min(z,10)]-1])
 }
 console.log('10 regions, normal, elite and boss give the same material')
 // Eski kayıt
@@ -25,9 +25,9 @@ function v12(extra={}){
 }
 let s=v12({hides:{spider:4,moth:3,mantis:2}}),raw=JSON.stringify(s)
 localStorage.data={'Velmora:slot:097':raw}
-let a=loadSave();assert(valid(a));assert.equal(a.bag.find(o=>o.id==='mat_3').n,9);assert.equal(9*priceFor('mat_3'),27000)
+let a=loadSave();assert(valid(a));assert.equal(a.bag.find(o=>o.id==='mat_3').n,9);assert.equal(9*priceFor('mat_3'),18000)
 G=a;save();G=loadSave();assert.equal(count('mat_3'),9);assert.equal(localStorage.data['Velmora:slot:097'],raw)
-s=v12({hides:{wolf:2500,frost:5,eye:7},bag:Array.from({length:27},()=>({id:'branch',n:1})),bank:[{id:'dragon',n:1}],worn:[...fresh().worn],pin:null})
+s=v12({hides:{rat:2500,frost:5,eye:7},bag:Array.from({length:27},()=>({id:'branch',n:1})),bank:[{id:'dragon',n:1}],worn:[...fresh().worn],pin:null})
 s.level=35;s.xp=0;s.points=112;s.talents=0;s.branches=[0,20,25,20];s.decks[4]=[8,9,28,29,null,null,null,null];s.aux=[2];s.decks[2]=[15,16,32,9,null,null,null,null];s.bar=[0,1,2,3,4,8,null,null]
 s=JSON.parse(JSON.stringify(s));a=migrate(s);assert(valid(a))
 const all=id=>[...a.bag,...a.reserve].reduce((n,o)=>n+(o.id===id?o.n:0),0)
@@ -62,13 +62,13 @@ console.log('Shops: one step, cancel, poor and full bag never charge')
 {
   const where={}
   for(const table of [fieldDrops,eliteDrops])for(const [sp,pool] of Object.entries(table)){
-    const z=lootZone(artIndex[sp].zone)
-    for(const id in pool){(where[id]??=new Set()).add(z);assert(items[id].grade<=regionGrade(z)+(sp==='alpha'?1:0),id)}
+    const z=lootZone(tierOf(sp))
+    for(const id in pool){(where[id]??=new Set()).add(z);assert(items[id].grade<=regionGrade(z),id)}
     assert(Object.keys(pool).length<=7)
   }
   for(const [id] of catalog)assert.equal(where[id]?.size,1,id)
   for(const [z,l] of habitats.entries())for(const [sp] of l)for(const e of [false,true])for(const [id] of extras(sp,e)){
-    if(z<=4)assert.equal(id,'lowScroll');else if(z<=7)assert.equal(id,'midScroll')
+    if(TIER[z]<=4)assert.equal(id,'lowScroll');else if(TIER[z]<=7)assert.equal(id,'midScroll')
   }
   console.log('Regional loot: every piece has one home, grades follow region level')
 }
@@ -103,7 +103,7 @@ console.log('Shops: one step, cancel, poor and full bag never charge')
 }
 for(let z=1;z<=10;z++){
   const list=regionLoot(z),all=new Set(habitats[z].flatMap(([s])=>[...Object.keys(fieldDrops[s]),...Object.keys(eliteDrops[s]||{})]))
-  assert.equal(new Set(list).size,list.length);for(const id of all)assert(list.includes(id));assert(list.includes('mat_'+lootZone(z)))
+  assert.equal(new Set(list).size,list.length);for(const id of all)assert(list.includes(id));assert(list.includes('mat_'+min(z,10)))
 }
 console.log('Region loot list is complete and has no repeats')
 {

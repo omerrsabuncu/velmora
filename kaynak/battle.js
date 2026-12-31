@@ -106,12 +106,19 @@ function enter(id, x, y, initial = false) {
   save()
   updateHud(true)
 }
+// Seviyenin çok üstündeki bölgeye girerken uyarı.
+const warned = {}
+function dangerCheck() {
+  const a = areas[G.zone], last = warned[G.zone]
+  if (G.zone && a.low > G.level + 4 && !(now - last < 45) && (warned[G.zone] = now) >= 0) toast('⚠  ' + a.name + ' senin için tehlikeli  ·  ' + a.desc, 3.6)
+}
 function followDistrict() {
   let z = zoneAt(G.x, G.y)
   if (z === G.zone) return
   let first = !G.visited[z]
   G.zone = z
   G.visited[z] = true
+  dangerCheck()
   if (first && z === 1) log('Z ile hedef seç · R ile düz vur')
   if (z === 0) {
     target = null

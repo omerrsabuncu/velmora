@@ -173,3 +173,22 @@ Benim gördüklerim: tapınağın arkasından lahit taşı çıkıyor; taş meyd
 - NOT (13:42): Köz yerleşimi örneği `boyama/koz_ornek_yerlesim.png`. Demirhane + avlu sol ÜSTTE, maden ORTADA (iyice dağın içine gömülü), yanardağ sol ALTTA (arkadan görünür). Dağ kütlesi sol sınırdan düzensiz girinti çıkıntıyla gelir, gri tepeler karışık; düz duvar değil. Aralar mesafeli, orta düz toprak. Maden ve avlu yola bağlı. "yap" bekleniyor; yeni görsel istendi (yanardağ arkadan, maden yandan).
 - Yeni Köz parçaları geldi: boyama/dag_koz2.png (yanardağ arkadan, maden yandan gömülü, çapraz sırt, sivri tepeler). 'yap' bekleniyor.
 - 31 Aralık: Köz yeni yerleşim, çakal, bataklık, yel değirmeni, ağaç dağılımı, mezarlık, M yolları KURULDU, onay bekliyor. KURAL: hiçbir alan kare/ızgara dizilmez; çit kıvrımlı, sıralar dağınık, tarla kenarı düzensiz.
+- 31 Aralık 14:35: SÜRÜM 14 YAYINLANDI (repo a32a721; kaynak = bu kopya). Sırada bölge alanları (kendi zeminleriyle), ilk öneri Kehribar maden ocağı.
+- 31 Aralık 14:42: Bölgeler aynı kalsın (yeni zemin alanı yok, şimdilik). SEVİYE: batı 1-14, doğu 15-35 (TIER, world.js), onaylandı. YARATIKLAR: hepsi örümcek gibi 3B modele geçecek; kullanıcı .glb getirir, sıra Boz Kurt, Çayır Geyiği, Kaya Yengeci.
+- 31 Aralık: İn Ayısı 3B oldu (deneme, onay bekliyor). Üretim hattı `/home/claude/koru/ayi/`: rig.py (iskelet) → hareket.py (hareketler) → uret.py hepsi 0/1 (kürk+8 yön, ~50 dk) → paketle.py ayi bear 4 heavy .98 slam .8. Kullanıcı yalnız dokusuz Meshy .fbx atar. Yeni yaratık öncesi: resimler bölgeye girince yüklensin (yaratık başına ~200 MB bellek).
+- 31 Aralık: Ayının yürüyüşü 40 kare, ölüşü 30 kare (1,5 sn), 3B resimler yakındayken yüklenir (canliBakim). paketle.py ayi bear 4 heavy .98 slam 1.5 3.8. Yeni yaratıklarda yürüyüş en az 40 kare.
+- KURAL (31 Aralık 17:38): Ağır çizim/video/oyun işleri kullanıcının bilgisayarında yapılır (Ryzen 7 7800X3D, RTX 4070 Ti, Blender 5.3.1 kurulu). Kalıp: `/home/claude/koru/paket/Velmora_Cizim` (Baslat.bat + ciz.py + hareket.py + model.blend), sonuç Velmora_Kareler.zip. 1280 kare ~8 dk.
+
+## 3B YARATIK KALIBI (ayıdan öğrenilenler; her yeni yaratık TEK SEFERDE böyle çıkar)
+Kullanıcı isteği (31 Aralık 18:01): sonraki modellerde tek tek düzeltmeyle uğraşılmayacak.
+1. Kullanıcı dokusuz Meshy .fbx atar (tüylü/kürklü); zırhlı, desenli, kanatlı olanlar dokulu.
+2. Yön: durma ve yürüyüş 32 yön, saldırı/özel/ölüş 8 yön. Dönüş sabit hızda, aradaki açı `lean` ile doldurulur; yön değişirken iki resim üst üste bindirilmez.
+3. Kare: yürüyüş 40, durma 10, saldırı 17 (vuruş 8. kare), özel 13 (vuruş 6. kare), ölüş 30.
+4. Yürüyüş: ayak yerdeyken sabit hız, havaya kalkış ve iniş aynı hızla (hermite); adım boyu oyundaki yola eşit, dört ayak aynı boyda adım atar.
+5. Ölüş 1,5 sn: sarsılma → bacaklar çözülür → gövde çöker → ağırlıkla devrilir → seker → baş düşer. Ceset 3,8 sn kalır. Gövde her karede yere oturtulur.
+6. Renk: dressBeast KULLANILMAZ, paketle.py boya() (kendi rengi, karşıtlık, ince koyu kenar).
+7. Yüksek hareketlerde üstte 64 piksel pay (UST), kafa kesilmez. Gölge aynı pozdan, sağa düşer.
+8. Resimler yalnız yakındayken yüklenir (canliBakim).
+9. Çizim kullanıcının bilgisayarında: C:\Users\omers\Desktop\Velmora_Cizim (bağlı klasör), Baslat.bat → "bitti" → klasörden al. Sürekli kontrol etme (limit).
+10. Göndermeden önce kendim bak: 32 yönde dönüş ölçümü (donus.cjs), saniyede poz sayısı (yuruolc.cjs), oyun içi görünüş (ayibak.cjs), ağız/göz/kesik kontrolü. 3-4 yaratık birlikte yapılır.
+- NOT: yaratık başına dosya ~14 MB; 30 yaratıkta oyun ~400 MB olur. Birkaç yaratıktan sonra resimler tek dosyadan ayrılıp ihtiyaç oldukça okunmalı (metin sınırı 512 MB).

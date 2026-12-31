@@ -4,7 +4,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas'),
   fs = require('fs')
 const lookup = Function(
   fs.readFileSync('world.js', 'utf8') +
-    ';return {W,H:10400,WEIGHT,LAND,landGap,coastGap,FORGE,RUNE,GRAVE,YARDFENCE,TOWN,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN:PIN.slice(0,11),zoneAt:baseZone,CITY,POOLS,BOARDS}',
+    ';return {W,H:10400,WEIGHT,LAND,landGap,coastGap,FORGE,RUNE,GRAVE,YARDFENCE,TIER,TOWN,paths,clearings,crossings,stream,river,bank,townDist,sites,smoothTrack,spawnGroups,wet,crossing,PIN:PIN.slice(0,11),zoneAt:baseZone,CITY,POOLS,BOARDS}',
 )()
 const {
   W,
@@ -178,7 +178,7 @@ const apronMap = mask.getImageData(0, 0, mx, my).data
 const apron = (x, y) => apronMap[(floor(y / 4) * mx + floor(x / 4)) * 4 + 3] / 255
 const square = (x, y) => hypot((x - 8000) / 800, (y - 5200) / 520)
 const yard = (x, y) => townDist(x, y) < 0.95 && !roadAt(x, y) && square(x, y) > 1.04 && apron(x, y) < 0.42
-const natural = require('./yerlesim.cjs')({ bog, roadAt, W, H, townDist, wet, sites, baseZone: lookup.zoneAt, PIN, landGap: lookup.landGap, coastGap: lookup.coastGap, WEIGHT: lookup.WEIGHT, river, crossings, FORGE: lookup.FORGE, RUNE: lookup.RUNE, GRAVE: lookup.GRAVE, YARDFENCE: lookup.YARDFENCE, TOWN: lookup.TOWN })
+const natural = require('./yerlesim.cjs')({ bog, roadAt, W, H, townDist, wet, sites, baseZone: lookup.zoneAt, PIN, landGap: lookup.landGap, coastGap: lookup.coastGap, WEIGHT: lookup.WEIGHT, river, crossings, FORGE: lookup.FORGE, RUNE: lookup.RUNE, GRAVE: lookup.GRAVE, YARDFENCE: lookup.YARDFENCE, TIER: lookup.TIER, TOWN: lookup.TOWN })
 forest.push(...natural.objects.filter((o) => o[0] !== 7))
 // Zemine işlenen küçük ot ve taşlar: seyrek.
 natural.details = []
