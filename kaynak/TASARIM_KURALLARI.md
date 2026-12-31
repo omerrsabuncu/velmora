@@ -192,3 +192,5 @@ Kullanıcı isteği (31 Aralık 18:01): sonraki modellerde tek tek düzeltmeyle 
 9. Çizim kullanıcının bilgisayarında: C:\Users\omers\Desktop\Velmora_Cizim (bağlı klasör), Baslat.bat → "bitti" → klasörden al. Sürekli kontrol etme (limit).
 10. Göndermeden önce kendim bak: 32 yönde dönüş ölçümü (donus.cjs), saniyede poz sayısı (yuruolc.cjs), oyun içi görünüş (ayibak.cjs), ağız/göz/kesik kontrolü. 3-4 yaratık birlikte yapılır.
 - NOT: yaratık başına dosya ~14 MB; 30 yaratıkta oyun ~400 MB olur. Birkaç yaratıktan sonra resimler tek dosyadan ayrılıp ihtiyaç oldukça okunmalı (metin sınırı 512 MB).
+- SÜRÜM 15 YAYINLANDI (31 Aralık 18:45): seviye düzeni + 3B ayı. Sırada Boz Kurt, Yaban Domuzu, Çayır Geyiği.
+11. Dev sayfa ekran kartına gitmez (canliKes), resimler arka planda çözülür (canliAc): Sürüm 15'te ayı yanında kasma bundandı.

@@ -4,6 +4,22 @@
 // special (özel saldırının türü), dying (düşüşün süresi), linger (cesedin kalma süresi), turns (16 yönlü çizilmiş klipler; yoksa 8), cells (klip: [gölge atlasındaki ilk satır, kare sayısı]), sheets.
 const canliTurler = {}
 const canliIste = n => Object.values(canliTurler).some(a => a.optional(n))
+// Dev sayfa ekran kartına hiç gitmez: görünen her poz bir kez küçük resme kesilir, sırayla eskiyenler atılır.
+const canliParca = new Map()
+let canliTezgah = null
+function canliKes(n, sx, sy, w, h) {
+  const id = n + '|' + sx + '|' + sy
+  let t = canliParca.get(id)
+  if (t) { canliParca.delete(id); canliParca.set(id, t); return t }
+  if (!canliTezgah) { canliTezgah = document.createElement('canvas'); canliTezgah.getContext('2d', {willReadFrequently: true}) }
+  canliTezgah.width = w; canliTezgah.height = h
+  canliTezgah.getContext('2d').drawImage(images[n], sx, sy, w, h, 0, 0, w, h)
+  t = toTexture(canliTezgah)
+  if (t === canliTezgah) canliTezgah = null
+  if (canliParca.size >= 720) { const k = canliParca.keys().next().value; canliParca.get(k).close?.(); canliParca.delete(k) }
+  canliParca.set(id, t)
+  return t
+}
 function canliYaratik({prefix, species, zone: home, gait, stride, world, special, dying = 0.44, linger = 2.1, turns = {}, cells, sheets}) {
   const ids = Object.keys(cells)
   const tile = 288, small = 56, pivot = 0.5 + 0.26 / world, shade = prefix + '_shade'
@@ -104,7 +120,7 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
       if (m.lastEl === 2) c.globalAlpha *= clamp(1 - age / .4, 0, 1)
     }
     c.save(); lean(c, m, a, 0, 0, shadeOf(a) * PI / 8)
-    c.drawImage(images[shade], (shadeOf(a) + (contact ? cols : 0)) * small, a.strip * small, small, small,
+    c.drawImage(canliKes(shade, (shadeOf(a) + (contact ? cols : 0)) * small, a.strip * small, small, small),
       -u / 2, -u * pivot, u, u)
     c.restore()
     return true
@@ -116,7 +132,7 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
     if (crops.has(id)) return crops.get(id)
     const b = document.createElement('canvas')
     b.width = b.height = tile
-    const c = b.getContext('2d', {willReadFrequently: zone !== home})
+    const c = b.getContext('2d', {willReadFrequently: true})
     const [sx, sy, w, h, dx, dy] = rect(a)
     c.drawImage(images[prefix + '_' + a.key], sx, sy, w, h, dx, dy, w, h)
     if (zone !== home) {
@@ -151,7 +167,7 @@ function canliYaratik({prefix, species, zone: home, gait, stride, world, special
     if (part) {
       ctx.drawImage(mode ? contactFrame(part.img, part.id, mode) : part.img, x - u / 2, y - u * pivot, u, u)
     } else {
-      const k = u / tile, put = q => { const [sx, sy, w, h, dx, dy] = rect(q); ctx.drawImage(images[prefix + '_' + q.key], sx, sy, w, h, x - u / 2 + dx * k, y - u * pivot + dy * k, w * k, h * k) }
+      const k = u / tile, put = q => { const [sx, sy, w, h, dx, dy] = rect(q); ctx.drawImage(canliKes(prefix + '_' + q.key, sx, sy, w, h), x - u / 2 + dx * k, y - u * pivot + dy * k, w * k, h * k) }
       put(a)
     }
     if (how === 'yan') {
@@ -179,6 +195,11 @@ for (const k in CANLI) if (k !== 'ara') canliYaratik(CANLI[k])
 
 // Resimleri büyük olduğu için yalnız yakındaki türlerinki bellekte durur: yaklaşınca yüklenir, uzaklaşınca bırakılır.
 let canliSaat = 0
+// Çözme işi arka planda yapılır, oyun donmaz.
+const canliAc = names => Promise.all(names.map(async n => {
+  if (images[n]) return [n, images[n]]
+  try { return [n, await createImageBitmap(await (await fetch(DATA[n])).blob())] } catch { return [n, await openImage(n, DATA[n]).catch(() => null)] }
+}))
 const canliDurum = {}
 function canliBakim() {
   const t = performance.now()
@@ -188,11 +209,12 @@ function canliBakim() {
     let near = Infinity
     for (const m of monsters) if (m.species === k) near = min(near, dst(m, G))
     const names = canliTurler[k].names()
-    if (near < 3300 && !canliDurum[k]) {
+    if (near < 4200 && !canliDurum[k]) {
       canliDurum[k] = 'geliyor'
-      Promise.all(names.map(async n => [n, images[n] || await openImage(n, DATA[n]).catch(() => null)])).then(L => { for (const [n, im] of L) if (im) images[n] = im; canliDurum[k] = 'hazir' })
-    } else if (near > 5400 && canliDurum[k] === 'hazir') {
+      canliAc(names).then(L => { for (const [n, im] of L) if (im) images[n] = im; canliDurum[k] = 'hazir' })
+    } else if (near > 6200 && canliDurum[k] === 'hazir') {
       for (const n of names) { images[n]?.close?.(); delete images[n] }
+      for (const [id, t] of canliParca) if (names.includes(id.split('|')[0])) { t.close?.(); canliParca.delete(id) }
       canliDurum[k] = ''
     }
   }
