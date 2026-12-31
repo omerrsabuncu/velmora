@@ -1,6 +1,6 @@
 // Deneme alanı. Yalnız sunucu programındaki düğmeyle açılır (window.VELMORA_DENEME); sunucuya bağlanmaz, hiçbir şey kaydetmez.
 if (window.VELMORA_DENEME) (() => {
-  const S = { level: 35, main: 1, gear: 2, plus: 0, all: true, free: true, mana: true, tough: true, zone: 1, night: false, speed: 1, mob: 'straw', mobLevel: 35, count: 5, shape: 'toplu', real: false, elite: false, immortal: true, tab: 0, open: true }
+  const S = { level: TOPLEVEL, main: 1, gear: 2, plus: 0, all: true, free: true, mana: true, tough: true, zone: 1, night: false, speed: 1, mob: 'straw', mobLevel: TOPLEVEL, count: 5, shape: 'toplu', real: false, elite: false, immortal: true, tab: 0, open: true }
   const markAt = 'Velmora:deneme:isaret', KEEP = 'kalsın', DROP = 'kalksın'
   let marks = {}, meter = null, best = {}, hovered = null, spot = null, back = null
   try { marks = JSON.parse(localStorage.getItem(markAt)) || {} } catch {}
@@ -224,13 +224,13 @@ if (window.VELMORA_DENEME) (() => {
     } else if (S.tab === 1) {
       body.append(
         node('', 'Karakter', 'h4'),
-        row('Seviye', ...range(1, 35, S.level, (v) => { S.mobLevel = v; set('level', v) })),
+        row('Seviye', ...range(1, TOPLEVEL, S.level, (v) => { S.mobLevel = v; set('level', v) })),
         row('Ekipman', ...pickOne([[-1, 'Yok'], [0, 'Low'], [1, 'Middle'], [2, 'High']], S.gear, (v) => set('gear', v))),
         row('Artı', ...range(0, 10, S.plus, (v) => set('plus', v))),
         row('Kural', flag('all', 'Bütün büyüler açık', build), flag('free', 'Beklemesiz'), flag('mana', 'Sınırsız mana'), flag('tough', 'Ölümsüzüm')),
         node('', 'Kuklalar', 'h4'), node('', 'Buradakiler yanındaki kuklalar içindir. Haritadaki yaratıklar kendi yerlerinde; yürüyerek veya haritadan git.', 'p'),
         row('Tür', choose(habitats.flat().map(([id, name]) => [id, name]), S.mob, (v) => set('mob', v))),
-        row('Seviye', ...range(1, 35, S.mobLevel, (v) => set('mobLevel', v))),
+        row('Seviye', ...range(1, TOPLEVEL, S.mobLevel, (v) => set('mobLevel', v))),
         row('Sayı', ...pickOne([[1, '1'], [3, '3'], [5, '5'], [8, '8']], S.count, (v) => set('count', v))),
         row('Dizilim', ...pickOne([['toplu', 'Toplu'], ['geniş', 'Dağınık'], ['sıra', 'Sıra']], S.shape, (v) => set('shape', v))),
         row('Davranış', ...pickOne([[false, 'Dursun'], [true, 'Saldırsın']], S.real, (v) => set('real', v))),

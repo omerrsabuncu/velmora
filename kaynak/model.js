@@ -56,7 +56,7 @@ for(const [id,name,slot,grade,source,art,req,bonus] of [...catalog,...retired]){
   for(let plus=0;plus<=(refinable({slot})?10:0);plus++){
     items[plus?id+'~'+plus:id]={baseId:id,plus,name:name+(plus?' +'+plus:''),slot,grade,source,art,req,
       bonus:gearBonus(name,slot,grade,bonus,plus),price:[5000,25000,100000,250000,500000][grade],
-      level:[0,0,0,25,30][grade]}
+      level:[0,0,20,20,20][grade]}
   }
 }
 // Her av bölgesinin tek malzemesi vardır. Bölgedeki bütün yaratıklar aynısını düşürür.
@@ -84,7 +84,7 @@ const cameraPreset={wide:2.15,original:1.45,near:.8,far:2.65,angle:40}
 const defaultBar = () => Array(23).fill(null) // son yuva Space
 function fresh() {
   return {
-    version: 14,
+    version: 15,
     quickPot: ['hp','mp'],
     reserve: [],
     bar: [0,...Array(22).fill(null)],
@@ -161,10 +161,10 @@ function valid(s) {
   const box = b => b && b.kind==='box' && nat(b.zone,PIN.length-1) && point(b) &&
     nat(b.id) && nat(b.until,1e14) && Array.isArray(b.goods) && b.goods.length>0 && b.goods.length<=8 && b.goods.every(itemStack)
   const cfg=s?.opts
-  return !!(s && s.version===14 && (s.wlock===undefined||list(s.wlock,12)) && (s.pinHunt==null||(typeof s.pinHunt.elite==='boolean'&&typeof s.pinHunt.species==='string'&&Object.hasOwn(bestiary,s.pinHunt.species))) && list(s.quickPot,2) && s.quickPot.every((id,k)=>isPot(id)&&items[id].kind===['hp','mp'][k]) && Array.isArray(s.reserve)&&s.reserve.length<=76&&s.reserve.every(v=>itemStack(v)&&(isPot(v.id)||isMatter(v.id)||items[v.id].key)) && (s.pin===null || catalog.some(([id])=>s.pin===id)) && cfg && point(s) && nat(s.level,35) && s.level &&
+  return !!(s && s.version===15 && (s.wlock===undefined||list(s.wlock,12)) && (s.pinHunt==null||(typeof s.pinHunt.elite==='boolean'&&typeof s.pinHunt.species==='string'&&Object.hasOwn(bestiary,s.pinHunt.species))) && list(s.quickPot,2) && s.quickPot.every((id,k)=>isPot(id)&&items[id].kind===['hp','mp'][k]) && Array.isArray(s.reserve)&&s.reserve.length<=76&&s.reserve.every(v=>itemStack(v)&&(isPot(v.id)||isMatter(v.id)||items[v.id].key)) && (s.pin===null || catalog.some(([id])=>s.pin===id)) && cfg && point(s) && nat(s.level,35) && s.level &&
     nat(s.d,7) && nat(s.zone,PIN.length-1) && nat(s.keyLuck??0,80) && ['hp','mp','clock'].every(k=>number(s[k])) &&
     ['gold','points','balance','dropId','xp'].every(k=>nat(s[k])) &&
-    (s.level===35?s.xp===0:s.xp<levelCost(s.level)) &&
+    (s.level===TOPLEVEL?s.xp===0:s.xp<levelCost(s.level)) &&
     ['silent','done','finalBoss'].every(k=>typeof s[k]==='boolean') &&
     list(s.base,5) && s.base.every((v,i)=>nat(v,220)&&v>=initialBase[i]) &&
     s.base.reduce((total,v,i)=>total+v-initialBase[i],s.points)===statBudget(s.level) &&
@@ -199,7 +199,15 @@ function upgradeState(s) {
   s.boxes=s.boxes.filter(b=>b.until>at).map(b=>({...b,until:min(b.until,at+lootLife)}))
   return s
 }
+// 20 seviye düzeniyle herkes baştan başladı. Eski karakterden yalnız ayarlar gelir; eski kaydın kopyası sunucuda durur.
+function restart(s){
+  const n=fresh()
+  if(s.opts&&typeof s.opts==='object')Object.assign(n.opts,s.opts)
+  resizeUnits(n.opts)
+  return n
+}
 function migrate(s){
+  if(Number.isInteger(s?.version)&&s.version<15)return restart(s)
   const old=placeState(legacyState(s))
   let next=old?.version===12 ? mergeState(old) : old
   if(next?.version===13)next=singleBranch(next)
@@ -211,7 +219,7 @@ function migrate(s){
     delete next.keys
   }
   // Kaldırılan veya seviyesi değişen büyü bardan düşer.
-  if(next?.version===14&&Array.isArray(next.bar))next.bar=next.bar.map(i=>i===null||i===5||(eligible(i,next)&&!spells[i].passive)?i:null)
+  if(next?.version===15&&Array.isArray(next.bar))next.bar=next.bar.map(i=>i===null||i===5||(eligible(i,next)&&!spells[i].passive)?i:null)
   if(Array.isArray(next?.visited))while(next.visited.length<areas.length)next.visited.push(false)
   return next
 }
@@ -510,9 +518,9 @@ function potion(id) {
   if (panel) refreshPanel()
 }
 function xp(n) {
-  if (G.level === 35) return
+  if (G.level === TOPLEVEL) return
   G.xp += n
-  while (G.level < 35 && G.xp >= need()) {
+  while (G.level < TOPLEVEL && G.xp >= need()) {
     G.xp -= need()
     G.level++
     G.points += 3
@@ -522,7 +530,7 @@ function xp(n) {
     updateStats()
     G.hp = st.hp
     G.mp = st.mp
-    if (G.level === 35) G.xp = 0
+    if (G.level === TOPLEVEL) G.xp = 0
     if (['skills', 'character', 'bag'].includes(panel) && !tradeChoice && !dragging && !confirmPage)
       refreshPanel()
     effects = effects.filter((e) => e.type !== 'level')

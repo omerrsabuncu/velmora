@@ -107,7 +107,7 @@ function spellSound(i, hit = false, delay = 0) {
   if (i === 8 && spearSound(hit ? 'hit' : 'flight', hit ? 0.55 : 0.46, delay)) return
   const [start, rate, impact, low, cut] = voices[i]
   if (!hit) {
-    if (!playFX(start, rate, i === 5 ? 0.29 : 0.36, 0, 0, i === 5 ? 0.29 : spells[i].lvl===35 ? 1.35 : 0.75))
+    if (!playFX(start, rate, i === 5 ? 0.29 : 0.36, 0, 0, i === 5 ? 0.29 : isUlt(i) ? 1.35 : 0.75))
       tone(['staff', 'fire', 'ice', 'bolt', 'blink'][spells[i].el])
     if (i === 3 || i === 4) spellSound(i, true, 0.09)
     if (i === 15 || i === 22) playFX(start, rate * 1.18, 0.2, 0.135, 0.1, 0.33)

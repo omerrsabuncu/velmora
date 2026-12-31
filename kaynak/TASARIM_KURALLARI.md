@@ -194,3 +194,18 @@ Kullanıcı isteği (31 Aralık 18:01): sonraki modellerde tek tek düzeltmeyle 
 - NOT: yaratık başına dosya ~14 MB; 30 yaratıkta oyun ~400 MB olur. Birkaç yaratıktan sonra resimler tek dosyadan ayrılıp ihtiyaç oldukça okunmalı (metin sınırı 512 MB).
 - SÜRÜM 15 YAYINLANDI (31 Aralık 18:45): seviye düzeni + 3B ayı. Sırada Boz Kurt, Yaban Domuzu, Çayır Geyiği.
 11. Dev sayfa ekran kartına gitmez (canliKes), resimler arka planda çözülür (canliAc): Sürüm 15'te ayı yanında kasma bundandı.
+
+## PLAN: 20 SEVİYE DÜZENİ (31 Aralık 18:56, kodlama YOK, "yap" bekleniyor)
+- Seviye sınırı 20 (sonra yeni haritayla artar). Batı: Köprü 1-2, Örümcek 3-4, Kehribar 5-6, Yitik 7-8, Köz 9-10. Doğu: Değirmen 11-12, Kurt 13-14, Sis 15-16, Kırağı 17-18, Kara Surlar 19-20. Lanetli Çöl en zor yer, hep 20; zindana giriş 20'den sonra.
+- Asıl oyun 20'den sonra başlar. High Class İLK AŞAMADA YALNIZ ZİNDANDAN düşer. Low ve Middle haritaya yaratık seviyesine göre dağıtılır (öneri: Low batı, Middle doğu). Eşya şartları (INT/MP) düşürülür.
+- Bütün karakterler SIFIRLANIR (test aşaması); hesaplar kalır, önce yedek alınır.
+- 20 olmak 6-8 saat ÇOK FAZLA dedi; öneri 2,5-3 saat (cevap bekleniyor).
+- Flame yalnız seviye kaydırma: 5 Mızrak, 7 Tutuşturma, 10 Nefes, 13 Duvar, 16 Sütun, 20 Göktaşı.
+- UNUTMA: Glacier ve Lightning skill azaltması/yenilemesi AYRI iş, sonra yapılacak (Flame gibi dal dal konuşarak).
+- "yap" 31 Aralık 19:01. Süre (saf av): 5'e 10 dk, 10'a 25 dk, 15'e 50 dk, 20'ye 100 dk. Sıra: seviye+eşya → zindan. Low batı, Middle doğu, High haritadan kalkar.
+
+## 20 seviye düzeni: DENEMEDE (31 Aralık, Sürüm 17 adayı, yayın onayı bekliyor)
+- Sınır tek yerde: world.js TOPLEVEL. Kayıt sürümü 15 (eskiler sıfırlanır, sunucuda oyuncu_ad.json.eski14 kopyası kalır), pr 7.
+- Testlerden ÖNCE `node build.cjs` çalıştır: core09 kaynak dosyayı değil Velmora_0_9_7.html paketini sınar.
+- Ölçülen saf av: 5 → 7 dk, 10 → 19, 15 → 42, 20 → ~90 dk. Middle asalar yalnız Kara Surlar'da (19–20).
+- Yayından önce k_t5 (parti EXP) 20 sınırına uyarlanıp çalıştırılacak: 20'de EXP 0 olduğu için denekler 19 olmalı.

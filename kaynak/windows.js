@@ -182,9 +182,9 @@ function gateWindow() {
   const root = $('panels')
   root.className = 'codex kkapi'
   root.innerHTML = kwin('Gömülü Tapınak',
-    '<p class="kust">Zindan · 1–4 kişi · Sv. 28–35</p>' + keyLine() +
-      '<p>Kapı mühürlü. Zindanın içi yakında açılacak; anahtarlarını o güne kadar çantanda veya depoda biriktir.</p>' +
-      '<p>Anahtar, adadaki bekçilerden ve ejderlerden düşer. Şans her birinde %3. Art arda 80 yaratıkta düşmezse sonuncusu kesin verir.</p>' +
+    '<p class="kust">Zindan · 1–4 kişi · Sv. 20</p>' + keyLine() +
+      '<p>Kapı mühürlü. Zindanın içi yakında açılacak. High Class ekipman yalnız burada bulunacak; anahtarlarını o güne kadar biriktir.</p>' +
+      '<p>Anahtar, çöldeki bekçilerden ve ejderlerden düşer. Şans her birinde %3. Art arda 80 yaratıkta düşmezse sonuncusu kesin verir.</p>' +
       '<div class="kall"><button class="btn" disabled>Yakında açılacak</button></div>')
 }
 function bagWindow() {

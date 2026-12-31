@@ -8,7 +8,7 @@ const r1 = (v) => round(v * 10) / 10
 function connectNet() {
   link = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/bag')
   const own = link
-  own.onopen = () => own.send(JSON.stringify({ t: 'gir', sid: NET.sid, pr: 6 }))
+  own.onopen = () => own.send(JSON.stringify({ t: 'gir', sid: NET.sid, pr: 7 }))
   own.onmessage = (e) => { try { receive(JSON.parse(e.data)) } catch (x) { console.error(x) } }
   own.onclose = () => {
     if (own !== link || NET.over) return
@@ -30,7 +30,7 @@ function receive(m) {
   if (m.t === 'yok') { NET.over = String(m.n || 'Oturumun kapandı.').slice(0, 80); partyBox(); return }
   if (m.t === 'selam') {
     // Sunucu programı henüz eskiyse birlikte oynanamaz; kayıt da karışmasın.
-    if (m.pr !== 6) { NET.over = 'Sunucu yenileniyor. Birkaç dakika sonra'; NET.broken = true; link.close(); partyBox(); return }
+    if (m.pr !== 7) { NET.over = 'Sunucu yenileniyor. Birkaç dakika sonra'; NET.broken = true; link.close(); partyBox(); return }
     linked = true; NET.id = m.id
     peers.clear()
     for (const v of m.kisiler) peers.set(v.id, makePeer(v.id, v.ad))
@@ -54,7 +54,7 @@ function snapshot(m) {
   if (p.snaps.length > 40) p.snaps.shift()
   if (p.snaps.length === 1) { o.x = m.x; o.y = m.y }
   o.worn = (Array.isArray(m.w) ? m.w : []).slice(0, 2).reduce((a, id, k) => { a[k ? 3 : 0] = typeof id === 'string' && Object.hasOwn(items, id) ? id : null; return a }, [])
-  o.level = clamp(m.l | 0, 1, 35)
+  o.level = clamp(m.l | 0, 1, TOPLEVEL)
   o.zone = clamp(m.z | 0, 0, areas.length - 1)
   p.hp = clamp(m.h, 0, 1); p.mp = clamp(m.m, 0, 1)
   p.rest = !!m.r; p.shield = !!m.s; p.town = !!m.o

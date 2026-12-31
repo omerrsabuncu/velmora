@@ -107,7 +107,7 @@ function channel() {
   if (!cast || cast.i === 5) return
   let t = clamp((now - cast.t) / (cast.end - cast.t), 0, 1),
     s = spells[cast.i]
-  let r = 56 + t * 34 + (s.lvl===35 ? 42 : 0)
+  let r = 56 + t * 34 + (isUlt(spells.indexOf(s)) ? 42 : 0)
   glow(G.x, G.y, r * 1.3, s.c, 0.16 + t * 0.2)
   glyph(G.x, G.y, r, s.c, 0.45 + t * 0.45, -now * 1.6)
   if (cast.i !== 8) spellCharge(s, t, r)

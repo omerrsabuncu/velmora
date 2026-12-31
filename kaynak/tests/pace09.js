@@ -21,7 +21,7 @@ const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
     trials++
     G = fresh()
     G.bag=potions.map(id=>({id,n:250}))
-    const [hpId,mpId]=supplies(l<=7?1:l<=18?5:10)
+    const [hpId,mpId]=supplies(ceil(l/2))
     clearMagic()
     G.level = l
     G.main=l>=5?branch:0
@@ -34,9 +34,9 @@ const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
     const top=paper?'raven':'astral'
     const ids=Array.isArray(gear)?gear:gear==='starter'?[]:[
        ...(l>=5?['oak~3']:[]),
-       ...(l>=15?['branch']:[]),
-       ...(l>=22?[weapon+'~3']:[]),
-       ...(l>=22&&gear==='high'?[top+'~6']:[])
+       ...(l>=9?['branch']:[]),
+       ...(l>=19?[weapon+'~3']:[]),
+       ...(l>=19&&gear==='high'?[top+'~6']:[])
     ]
     for(const id of ids)if(meets(items[id]))G.worn[items[id].slot]=id
     const order=[...chapters[branch],0,1,2].filter(i=>learnable(i)&&spells[i].f&&i!==37)
@@ -162,16 +162,16 @@ const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
    for(const b of [1,2,3]){
      const times=[], checkpoints=[]
      let secs=0
-     for(let l=1;l<=35;l++){
+     for(let l=1;l<=20;l++){
        const r=mean([l,b,'normal',1,true,'mid',build],8)
-       if([1,5,10,15,20,24,25,30,34,35].includes(l))times.push(r[0])
-       if([5,10,15,20,25,30,35].includes(l))checkpoints.push(round(secs/60))
+       if([1,5,10,15,19,20].includes(l))times.push(r[0])
+       if([5,10,15,20].includes(l))checkpoints.push(round(secs/60))
        secs+=targetKills(l)*(r[0]+3.5)
      }
-     const gearTests=['starter','mid','high'].map(g=>mean([30,b,'normal',1,true,g,build],12))
-     const packs=[1,3,5].map(n=>mean([24,b,'normal',n,true,'mid',build],12))
-     const moving=[3,5].map(n=>mean([24,b,'normal',n,true,'mid',build,true],12))
-     const bosses=[mean([10,b,'boss',1,true,'mid',build],4),mean([35,b,'boss',1,true,'mid',build],4)]
+     const gearTests=['starter','mid','high'].map(g=>mean([20,b,'normal',1,true,g,build],12))
+     const packs=[1,3,5].map(n=>mean([18,b,'normal',n,true,'mid',build],12))
+     const moving=[3,5].map(n=>mean([18,b,'normal',n,true,'mid',build,true],12))
+     const bosses=[mean([10,b,'boss',1,true,'mid',build],4),mean([20,b,'boss',1,true,'mid',build],4)]
      statsReport.push({build,b,times,checkpoints,gearTests,packs,moving,bosses})
    }
   }
@@ -180,7 +180,7 @@ const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
   for(const branch of [1,2,3]){
     const found=new Set(), acquisition=[]
     let sec=0,mid=0
-    for(let l=1;l<=34;l++){
+    for(let l=1;l<=19;l++){
       const z=areas.findLastIndex(a=>a.low<=l)
       const kills=targetKills(l)
       for(let k=0;k<kills;k++){
@@ -192,7 +192,7 @@ const worth=i=>[29,30].includes(i)?spells[i].f/4:spells[i].f
         const id=equipmentRoll({species})
         if(id&&items[id].slot===0)found.add(id)
       }
-      if(l===24)mid=round(sec/60)
+      if(l===10)mid=round(sec/60)
     }
     dropRuns.push({branch,mid,end:round(sec/60),acquisition})
   }

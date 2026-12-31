@@ -3,18 +3,20 @@ const W=15360,H=12480,HOME={x:8000,y:5440}
 const PIN=[
  [8000,5440,'Velmora','Kraliyet Meydanı','Güvenli bölge'],
  [4740,5200,'Taş Köprü','Batı Yakası','Seviye 1–2'],
- [11300,5200,'Eski Değirmen','Doğu Yakası','Seviye 15–18'],
+ [11300,5200,'Eski Değirmen','Doğu Yakası','Seviye 11–12'],
  [5000,2480,'Örümcek Korusu','Kuzey Ormanı','Seviye 3–4'],
- [11000,2480,'Kurt İni','Kuzey Ormanı','Seviye 19–22'],
- [5000,7950,'Kehribar Geçidi','Altın Vadi','Seviye 5–7'],
- [11000,7950,'Sis Bataklığı','Güney Deltası','Seviye 23–26'],
- [2300,3500,'Yitik Avlu','Batı Hisarı','Seviye 8–10'],
- [13650,3500,'Kırağı Zirvesi','Ak Dağlar','Seviye 27–30'],
- [2750,6950,'Köz Yarığı','Kül Ülkesi','Seviye 11–14'],
- [13500,7100,'Kara Surlar','Kızıl Hisar','Seviye 31–35'],
- [12500,10750,'Lanetli Çöl','Gömülü Krallık','Seviye 28–35']
+ [11000,2480,'Kurt İni','Kuzey Ormanı','Seviye 13–14'],
+ [5000,7950,'Kehribar Geçidi','Altın Vadi','Seviye 5–6'],
+ [11000,7950,'Sis Bataklığı','Güney Deltası','Seviye 15–16'],
+ [2300,3500,'Yitik Avlu','Batı Hisarı','Seviye 7–8'],
+ [13650,3500,'Kırağı Zirvesi','Ak Dağlar','Seviye 17–18'],
+ [2750,6950,'Köz Yarığı','Kül Ülkesi','Seviye 9–10'],
+ [13500,7100,'Kara Surlar','Kızıl Hisar','Seviye 19–20'],
+ [12500,10750,'Lanetli Çöl','Gömülü Krallık','Seviye 20']
 ]
-// Bölgenin zorluk sırası: batı yakası 1–5 (sv 1–14), doğu yakası 6–10 (sv 15–35), Lanetli Çöl 11. Can, exp, ganimet ve malzeme değeri bu sıradan gelir; bölge numarası yalnız yeri ve görünüşü anlatır.
+// Bölgenin zorluk sırası: batı yakası 1–5 (sv 1–10), doğu yakası 6–10 (sv 11–20), Lanetli Çöl 11. Can, exp, ganimet ve malzeme değeri bu sıradan gelir; bölge numarası yalnız yeri ve görünüşü anlatır.
+// Seviye sınırı. Yeni harita gelince buradan artar.
+const TOPLEVEL=20
 const TIER=[0,1,6,2,7,3,8,4,9,5,10,11]
 // Şehir: sur çizgileri (doğu-batı kapılarında kesik), kuzey-güney kemerleri ve iç sokaklar.
 const inCity=(...p)=>p.map(([x,y])=>[8000+x,5200+y])
@@ -166,7 +168,7 @@ for(let z=1;z<=10;z++){
    const a=j*2.39996+z*.76,r=360+((j*179+z*59)%525)
    spawnGroups.push(['wolf',lo+j%[0,2,2,3,3,4,4,4,4,4,4][z],[[Math.round(x+r*Math.cos(a)),Math.round(y+.69*r*Math.sin(a))]]])
  }
- if(z===4||z===10)spawnGroups.push([z===4?'alpha':'emperor',z===4?22:35,[[x,y-239]]])
+ if(z===4||z===10)spawnGroups.push([z===4?'alpha':'emperor',z===4?14:20,[[x,y-239]]])
 }
 // Şehirdeki 3B görünümlü eşyalar: [ad, meydana göre x, y]. Yerleri terrain/yerlesim.cjs haritaya yazar.
 const TOWN=[

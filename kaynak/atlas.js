@@ -138,7 +138,7 @@ function chartPaint(){
     g.addColorStop(0,'#08060400');g.addColorStop(.25,'#080604c9');g.addColorStop(.75,'#080604c9');g.addColorStop(1,'#08060400')
     c.fillStyle=g;c.fillRect(x-126,baseline-27,252,z?62:37)
     text(areas[z].name,x,baseline,chosen?32:29,chosen?'#fff4b9':'#ffe3a4',229)
-    if(z)text(levelLine(z),x,baseline+27,23,areas[z].low>G.level+4?'#ff8f78':'#ffedc3',182)
+    if(z)text(levelLine(z),x,baseline+27,23,areas[z].low>G.level+3?'#ff8f78':'#ffedc3',182)
     if(z===4||z===10)text('♛',x+39,y-28,34,'#ffcf48')
   })
   for(const v of camps)if(v.zone===campZone){

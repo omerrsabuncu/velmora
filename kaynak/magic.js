@@ -2,6 +2,8 @@
 const schools=['Temel','Flame','Glacier','Lightning']
 const colors=['#eed49e','#ff8544','#78d9ff','#cf96ff','#78ffdd']
 const spells=Array(40).fill(null)
+// Son büyüler: her dalın en büyüğü, seviye sınırında açılır.
+const isUlt=i=>[13,20,27].includes(i)
 const chapters=[[0,1,2,3,4,40],[7,8,28,30,29,11,13],[14,15,16,32,33,34,17,35,18,19,20],[21,22,23,36,37,38,24,39,25,26,27]]
 function define(i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info){
   spells[i]={i,page,el,n,lvl,f,mp,cast,cd,range,mode,rad,count,info,c:colors[el],
@@ -16,32 +18,32 @@ define(4,0,4,'Sıçrama',5,0,13,0.1,5,290,'blink',0,1,'Seçtiğin noktaya anınd
 define(7,1,1,'Kor Yüreği',5,0,0,0,0,0,'passive',0,1,'Ateş büyülerin isabet ettiği düşmanı 3 saniye yakar. Yanma her saniye büyü gücünün %16’sı kadar hasar verir. Yeni isabet süreyi baştan başlatır. Yanan düşmana doğrudan ateş hasarın %7 artar.')
 define(8,1,1,'Alev Mızrağı',5,3.7,21,0.42,3,635,'line',0,1,'Seçtiğin yöne alev mızrağı fırlatır. Yoluna çıkan ilk düşmana saplanır, delip geçmez.')
 define(28,1,1,'Tutuşturma',7,3.1,20,0.2,3,560,'unit',0,1,'Seçili düşmanı olduğu yerde tutuşturur. Küçük bir ilk vuruştan sonra düşman 5 saniye yanar. Yeniden atarsan süre baştan başlar. Yazan hasar yanmanın tamamıdır.')
-define(29,1,1,'Alev Duvarı',14,6,32,0.45,10,565,'wall',0,12,'Seçtiğin yere 6 saniye hiç sönmeden yanan bir alev duvarı çeker. Duvarın içindeki düşmanlar sürekli hasar alır. Yazan hasar 6 saniyenin toplamıdır.')
+define(29,1,1,'Alev Duvarı',13,6,32,0.45,10,565,'wall',0,12,'Seçtiğin yere 6 saniye hiç sönmeden yanan bir alev duvarı çeker. Duvarın içindeki düşmanlar sürekli hasar alır. Yazan hasar 6 saniyenin toplamıdır.')
 define(30,1,1,'Ejder Nefesi',10,9,9,0.18,5.5,410,'breath',0,10,'Tuşu basılı tuttukça asandan imlece doğru alev saçar, en çok 4 saniye. Bu sırada yavaşça yürüyebilirsin. Saniyede 9 mana harcar. Yakındaki düşman tam hasar alır, uzaktaki en çok %33 daha az. Erken bırakırsan beklemesi kısalır. Yazan hasar 4 saniyenin toplamıdır.')
-define(11,1,1,'Alev Sütunu',22,6.2,54,0.7,10,600,'unit',0,1,'Seçili düşmanı yerden fışkıran bir alev sütunuyla sarar. Yarısı ilk patlamada, kalanı 1 saniye içinde vurur.')
-define(13,1,1,'Göktaşı',35,6.15,85,1.15,22,690,'ground',245,1,'Seçtiğin yere göktaşı düşürür. 0,58 saniye sonra çarpar ve 245 birimlik alandaki bütün düşmanlara hasar verir.')
+define(11,1,1,'Alev Sütunu',16,6.2,54,0.7,10,600,'unit',0,1,'Seçili düşmanı yerden fışkıran bir alev sütunuyla sarar. Yarısı ilk patlamada, kalanı 1 saniye içinde vurur.')
+define(13,1,1,'Göktaşı',20,6.15,85,1.15,22,690,'ground',245,1,'Seçtiğin yere göktaşı düşürür. 0,58 saniye sonra çarpar ve 245 birimlik alandaki bütün düşmanlara hasar verir.')
 define(14,2,2,'Kırağı',5,0,0,0,0,0,'passive',0,1,'Hareket hızın ve savunman sürekli %10 artar. Buz büyülerin vurduğu düşmanı 2 saniye %20 yavaşlatır. Buz İğnesi yavaşlatmaz.')
 define(15,2,2,'Buz Mızrakları',5,3.18,18,0.35,3.2,615,'line',0,3,'Seçtiğin yöne art arda üç buz mızrağı atar. Hattaki bütün düşmanlara vurur. Yazan hasar üç mızrağın toplamıdır.')
 define(16,2,2,'Buz Novası',7,2.57,23,0.2,5.5,0,'self',220,1,'Çevrende 220 birimlik bir buz dalgası patlatır. İçindeki düşmanlara hasar verir ve onları 1 saniye dondurur.')
-define(32,2,2,'Buz İğnesi',9,0.36,3,0,0.6,810,'unit',0,1,'Seçili düşmana yürürken de atabileceğin çok uzun menzilli bir iğne. Düşmanı peşine takmak içindir. Yavaşlatmaz ve dondurmaz.')
-define(33,2,2,'Donmuş Zemin',11,2.85,25,0.44,9,590,'ground',220,4,'Seçtiğin yerde 4 saniye donmuş zemin oluşturur. 220 birimlik alandaki düşmanlar saniyede bir hasar alır ve %35 yavaşlar. Yazan hasar dört isabetin toplamıdır.')
-define(34,2,2,'Buz Yürüyüşü',13,0,21,0,30,0,'self',0,1,'10 saniye boyunca %30 daha hızlı koşarsın. Kırağı pasifin açıksa toplam artış %40 olur.')
-define(17,2,2,'Kristal Hapis',15,2.85,28,0.32,9,535,'unit',0,1,'Seçili düşmana hasar verir ve onu 1,8 saniye kristale hapseder. Hapsolan düşman yürüyemez ama yanındaysan saldırabilir.')
-define(35,2,2,'Buz Dikeni',20,4.13,38,0.36,6,675,'line',0,1,'Seçtiğin yöndeki hat boyunca yerden buz dikenleri çıkarır. Hattaki bütün düşmanlara vurur.')
-define(18,2,2,'Kar Fırtınası',25,4.86,53,0.56,13,625,'ground',235,4,'Seçtiğin yerde 4 saniye kar fırtınası koparır. 235 birimlik alandaki düşmanlara saniyede bir vurur. İçeride kaldıkça yavaşlama artar: %30, %40, %50, %60.')
-define(19,2,2,'Ayaz Tacı',30,0,42,0.18,24,0,'self',0,1,'7 saniye boyunca %20 daha az hasar alırsın ve seni yavaşlatan etkiler daha az işler.')
-define(20,2,2,'Mutlak Sıfır',35,5.49,79,0.78,21,625,'ground',255,1,'Seçtiğin yerde 255 birimlik alanı mutlak soğukla kaplar. İçindeki düşmanlara hasar verir ve onları 1,6 saniye dondurur.')
+define(32,2,2,'Buz İğnesi',8,0.36,3,0,0.6,810,'unit',0,1,'Seçili düşmana yürürken de atabileceğin çok uzun menzilli bir iğne. Düşmanı peşine takmak içindir. Yavaşlatmaz ve dondurmaz.')
+define(33,2,2,'Donmuş Zemin',10,2.85,25,0.44,9,590,'ground',220,4,'Seçtiğin yerde 4 saniye donmuş zemin oluşturur. 220 birimlik alandaki düşmanlar saniyede bir hasar alır ve %35 yavaşlar. Yazan hasar dört isabetin toplamıdır.')
+define(34,2,2,'Buz Yürüyüşü',11,0,21,0,30,0,'self',0,1,'10 saniye boyunca %30 daha hızlı koşarsın. Kırağı pasifin açıksa toplam artış %40 olur.')
+define(17,2,2,'Kristal Hapis',13,2.85,28,0.32,9,535,'unit',0,1,'Seçili düşmana hasar verir ve onu 1,8 saniye kristale hapseder. Hapsolan düşman yürüyemez ama yanındaysan saldırabilir.')
+define(35,2,2,'Buz Dikeni',15,4.13,38,0.36,6,675,'line',0,1,'Seçtiğin yöndeki hat boyunca yerden buz dikenleri çıkarır. Hattaki bütün düşmanlara vurur.')
+define(18,2,2,'Kar Fırtınası',16,4.86,53,0.56,13,625,'ground',235,4,'Seçtiğin yerde 4 saniye kar fırtınası koparır. 235 birimlik alandaki düşmanlara saniyede bir vurur. İçeride kaldıkça yavaşlama artar: %30, %40, %50, %60.')
+define(19,2,2,'Ayaz Tacı',18,0,42,0.18,24,0,'self',0,1,'7 saniye boyunca %20 daha az hasar alırsın ve seni yavaşlatan etkiler daha az işler.')
+define(20,2,2,'Mutlak Sıfır',20,5.49,79,0.78,21,625,'ground',255,1,'Seçtiğin yerde 255 birimlik alanı mutlak soğukla kaplar. İçindeki düşmanlara hasar verir ve onları 1,6 saniye dondurur.')
 define(21,3,3,'Statik Yük',5,0,0,0,0,0,'passive',0,1,'Elektrik büyülerini %20 daha kısa sürede hazırlarsın. İsabet eden her üçüncü elektrik büyün %18 fazla hasar verir.')
 define(22,3,3,'Çifte Şimşek',5,3.01,19,0.24,3,580,'unit',0,2,'Seçili düşmana art arda iki şimşek indirir. Yazan hasar iki isabetin toplamıdır.')
 define(23,3,3,'Zincir Yıldırım',7,2.55,23,0.31,5,570,'unit',0,1,'Seçili düşmana vurur, ardından sana saldıran başka düşmanlara sıçrar. En çok 4 düşmana vurur. Her sıçramada hasar %26 azalır. Vurulanlar 5 saniye birbirine bağlanır, Voltaj ve Deşarj bu bağdan yararlanır.')
-define(36,3,3,'Voltaj',9,3.67,27,0,5.5,555,'unit',0,3,'Tuşu basılı tuttukça seçili düşmana 0,5 saniyede bir, giderek güçlenen en çok 3 darbe vurur. Her darbe 9 mana harcar. Zincir Yıldırım ile bağlı diğer düşmanlar hasarın %45’ini alır.')
-define(37,3,3,'Şimşek Adımı',11,1.68,18,0.08,7,420,'blink',0,1,'Seçtiğin noktaya atılırsın. Üzerindeki yavaşlatma silinir. Yolunun üstündeki, sana saldıran düşmanlara bir kez vurursun.')
-define(38,3,3,'Deşarj',13,2.65,29,0.24,6,565,'unit',0,1,'Seçili düşmandaki yükü patlatır. Düşman Zincir Yıldırım ile bağlıysa Voltaj onda en çok 3 yük biriktirir. Her yük hasarı %18 artırır, bağlı diğer düşmanlar hasarın %70’ini alır. Yük yoksa da normal hasarını verir.')
-define(24,3,3,'Şok Halkası',15,2.91,36,0.26,9,0,'self',235,1,'Çevrende 235 birimlik bir elektrik halkası patlatır. İçindeki düşmanlara hasar verir ve onları 1,2 saniye sersemletir.')
-define(39,3,3,'Yıldırım Mızrağı',20,3.93,40,0.38,7,715,'line',0,1,'Seçtiğin yöne yıldırım mızrağı atar. İlk düşman tam hasar alır, arkasındakiler %65’ini alır.')
-define(25,3,3,'Fırtına Bulutu',25,4.49,55,0.55,14,595,'ground',220,4,'Seçtiğin yerin üstüne 4 saniye kalan bir bulut çağırır. 220 birimlik alana saniyede bir yıldırım düşer. Zincir Yıldırım ile bağlı düşmanlara bir yük ekler. Yazan hasar dört isabetin toplamıdır.')
-define(26,3,3,'Fırtınanın Gözü',30,0,55,0.1,27,0,'self',0,1,'7 saniye boyunca %15 daha hızlı koşarsın, büyülerini %15 daha kısa sürede hazırlarsın ve beklemeler %20 daha hızlı dolar. İksir beklemesi değişmez.')
-define(27,3,3,'Göğün Gazabı',35,5.81,82,0.8,20,665,'ground',240,1,'Seçtiğin yere dev bir yıldırım indirir. 240 birimlik alandaki bütün düşmanlara bir kez vurur.')
+define(36,3,3,'Voltaj',8,3.67,27,0,5.5,555,'unit',0,3,'Tuşu basılı tuttukça seçili düşmana 0,5 saniyede bir, giderek güçlenen en çok 3 darbe vurur. Her darbe 9 mana harcar. Zincir Yıldırım ile bağlı diğer düşmanlar hasarın %45’ini alır.')
+define(37,3,3,'Şimşek Adımı',10,1.68,18,0.08,7,420,'blink',0,1,'Seçtiğin noktaya atılırsın. Üzerindeki yavaşlatma silinir. Yolunun üstündeki, sana saldıran düşmanlara bir kez vurursun.')
+define(38,3,3,'Deşarj',11,2.65,29,0.24,6,565,'unit',0,1,'Seçili düşmandaki yükü patlatır. Düşman Zincir Yıldırım ile bağlıysa Voltaj onda en çok 3 yük biriktirir. Her yük hasarı %18 artırır, bağlı diğer düşmanlar hasarın %70’ini alır. Yük yoksa da normal hasarını verir.')
+define(24,3,3,'Şok Halkası',13,2.91,36,0.26,9,0,'self',235,1,'Çevrende 235 birimlik bir elektrik halkası patlatır. İçindeki düşmanlara hasar verir ve onları 1,2 saniye sersemletir.')
+define(39,3,3,'Yıldırım Mızrağı',15,3.93,40,0.38,7,715,'line',0,1,'Seçtiğin yöne yıldırım mızrağı atar. İlk düşman tam hasar alır, arkasındakiler %65’ini alır.')
+define(25,3,3,'Fırtına Bulutu',16,4.49,55,0.55,14,595,'ground',220,4,'Seçtiğin yerin üstüne 4 saniye kalan bir bulut çağırır. 220 birimlik alana saniyede bir yıldırım düşer. Zincir Yıldırım ile bağlı düşmanlara bir yük ekler. Yazan hasar dört isabetin toplamıdır.')
+define(26,3,3,'Fırtınanın Gözü',18,0,55,0.1,27,0,'self',0,1,'7 saniye boyunca %15 daha hızlı koşarsın, büyülerini %15 daha kısa sürede hazırlarsın ve beklemeler %20 daha hızlı dolar. İksir beklemesi değişmez.')
+define(27,3,3,'Göğün Gazabı',20,5.81,82,0.8,20,665,'ground',240,1,'Seçtiğin yere dev bir yıldırım indirir. 240 birimlik alandaki bütün düşmanlara bir kez vurur.')
 define(40,0,4,'Dost Çağır',10,0,60,2,40,0,'self',0,1,'Partindeki bir arkadaşını yanına çağırır. O kabul edince bulunduğun yere ışınlanır. Birden fazla arkadaşın varsa kimi çağıracağını seçersin.')
 spells[40].sprite='dost'
 // Space yuvasına yalnız hareket büyüleri konur.
@@ -169,7 +171,7 @@ function launch(i,m,from){
     hurt(q,amount,c,quiet?-1:i)
     hitBy=null
   }
-  const impact=(p,r=rad||85)=>{effect('impact',p,c,s.lvl===35?1.12:.62,r,{i,a});burst(p,c,14,110,24)}
+  const impact=(p,r=rad||85)=>{effect('impact',p,c,isUlt(i)?1.12:.62,r,{i,a});burst(p,c,14,110,24)}
   function arc(p,q){
     effect('bolt',p,c,.32,1,{end:pos(q.x,q.y-40)})
   }

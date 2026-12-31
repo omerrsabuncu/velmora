@@ -112,7 +112,7 @@ function updateHud(force = false) {
   showText($('xpLabel'), need() ? 'EXP   %' + floor((G.xp * 1000) / need()) / 10 : 'EXP   •   MAKS.')
   $('progress').dataset.hint = need()
     ? 'Seviye ' + G.level + ' · ' + G.xp + ' / ' + need() + ' EXP'
-    : 'Seviye 35 · Seviye sınırı'
+    : 'Seviye ' + TOPLEVEL + ' · Seviye sınırı'
   if (force) $('location').innerHTML = '<strong>' + area().name + '</strong><div>' + area().sub + '</div>'
   $('enemy').hidden = !target
   $('location').hidden = false
@@ -418,7 +418,7 @@ function refreshPanel() {
       showMap()
       break
     case 'guide':
-      drawPanel('Muhafız',station(3)+'<p class="center">Yeni büyücüler batı kapısından çıkar: batı yakası 1–14. seviye içindir. Doğu yakası 15. seviyeden sonra güvenlidir. Büyü Ustası’nda stat ve becerilerini sıfırlayabilirsin.</p>'+action('map','Av alanları · M'),'compact')
+      drawPanel('Muhafız',station(3)+'<p class="center">Yeni büyücüler batı kapısından çıkar: batı yakası 1–10. seviye içindir. Doğu yakası 11. seviyeden sonra güvenlidir. 20. seviyede Lanetli Çöl’deki tapınak seni bekler. Büyü Ustası’nda stat ve becerilerini sıfırlayabilirsin.</p>'+action('map','Av alanları · M'),'compact')
       break
     case 'menu':
       drawPanel(

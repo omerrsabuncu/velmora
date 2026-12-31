@@ -1,36 +1,4 @@
 // Run with node tests/core09.cjs deep96.js. Always in an isolated process.
-const legacy=fresh()
-legacy.version=10
-legacy.hides={};legacy.page=0;legacy.aux=[];delete legacy.main
-legacy.decks=Array.from({length:8},()=>Array(8).fill(null))
-delete legacy.quickPot;delete legacy.reserve
-Object.assign(legacy,{gold:18580,balance:2790,level:35,points:112,talents:30,branches:[0,0,35,0]})
-legacy.bar=[0,1,20,16,17,18,19,null]
-legacy.decks[4][3]=15
-legacy.decks[4][4]=20
-legacy.bag[0].n=2400
-legacy.bag.push({id:'gear68',n:1})
-legacy.bank=[{id:'winter',n:1},{id:'mp',n:55555}]
-const legacyJson=JSON.stringify(legacy)
-localStorage.data[previousKey]=legacyJson
-delete localStorage.data[storeKey]
-const migrated=loadSave()
-assert(valid(migrated))
-assert.equal(migrated.gold,18580)
-assert.equal(migrated.balance,2790)
-assert.equal(migrated.bar.length,23)
-assert(migrated.bar.every(i=>i===null||!spells[i].page))
-assert(!migrated.bar.includes(20))
-assert.equal(migrated.main,0)
-assert.equal(migrated.bar[2],null)
-assert.equal(migrated.bank[0].id,'winter')
-assert.equal(migrated.bag[2].id,'gear68')
-assert.equal(migrated.bag.reduce((a,o)=>a+(o.id==='hp'?o.n:0),0),2400)
-assert.equal([...migrated.bank,...migrated.reserve].reduce((a,o)=>a+(o.id==='mp'?o.n:0),0),55555)
-resetState(migrated)
-assert.equal(localStorage.getItem(previousKey),legacyJson)
-assert.deepEqual(loadSave(),G)
-console.log('Save 10 → 14, legacy equipment, decks → 22 slots, currency, reserve & no duplication OK')
 resetState(fresh())
 assert.equal(monsters.filter(m=>m.elite).length,10)
 for(const m of monsters.filter(m=>m.elite)){
@@ -142,10 +110,10 @@ assert.equal(new Set(spellIds.map(i=>rune(i))).size,35)
 const stub=spawn.find(m=>m.species==='ram')
 function trial(branch=1){
   resetState(fresh())
-  G.level=35;G.points=112;G.main=branch
+  G.level=TOPLEVEL;G.points=statBudget(TOPLEVEL);G.main=branch
   updateStats();G.hp=st.hp;G.mp=st.mp
   enter(3,areas[3].x,areas[3].y,true)
-  monsters=[monster({...stub,level:35,x:G.x+140,y:G.y},0)]
+  monsters=[monster({...stub,level:TOPLEVEL,x:G.x+140,y:G.y},0)]
   target=monsters[0];target.maxhp=target.hp=50000;target.roam=1e9
   now+=5;st.crit=0
   return target
@@ -177,7 +145,7 @@ for(const i of spellIds){
 }
 console.log('35 unique skills and icons, all active casts, target checks, effects, stats OK')
 const q=trial(3)
-const ally=monster({...stub,level:35,x:q.x+100,y:q.y},1)
+const ally=monster({...stub,level:TOPLEVEL,x:q.x+100,y:q.y},1)
 monsters.push(ally);ally.hp=ally.maxhp=30000
 ally.active=true;launch(23,q,G);launch(36,q,G)
 const prev=G.mp

@@ -110,7 +110,7 @@ function enter(id, x, y, initial = false) {
 const warned = {}
 function dangerCheck() {
   const a = areas[G.zone], last = warned[G.zone]
-  if (G.zone && a.low > G.level + 4 && !(now - last < 45) && (warned[G.zone] = now) >= 0) toast('⚠  ' + a.name + ' senin için tehlikeli  ·  ' + a.desc, 3.6)
+  if (G.zone && a.low > G.level + 3 && !(now - last < 45) && (warned[G.zone] = now) >= 0) toast('⚠  ' + a.name + ' senin için tehlikeli  ·  ' + a.desc, 3.6)
 }
 function followDistrict() {
   let z = zoneAt(G.x, G.y)

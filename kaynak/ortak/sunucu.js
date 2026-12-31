@@ -44,7 +44,9 @@ function backup(key) {
 }
 function writeSave(user, text, stamp) {
   if (typeof text !== 'string' || text.length > 600000 || !(stamp > user.stamp)) return false
-  try { const o = JSON.parse(text); if (!o || typeof o !== 'object' || !Number.isInteger(o.level) || !Array.isArray(o.bag)) return false } catch { return false }
+  try { const o = JSON.parse(text); if (!o || typeof o !== 'object' || !Number.isInteger(o.level) || !Array.isArray(o.bag) || !(o.version >= 15)) return false } catch { return false }
+  // 20 seviye düzeni (kayıt 15): eski karakterin üstüne yazmadan önce bir kez kopyası saklanır.
+  try { const f = fileOf(user.key), y = f + '.eski14'; if (fs.existsSync(f) && !fs.existsSync(y) && JSON.parse(fs.readFileSync(f, 'utf8')).version < 15) fs.copyFileSync(f, y) } catch {}
   try { atomic(fileOf(user.key), text) } catch (e) { say('Kayıt yazılamadı: ' + e.message); return false }
   user.stamp = stamp
   return true
@@ -499,13 +501,13 @@ wss.on('connection', (ws) => {
     if (!user) {
       const u = m.t === 'gir' && users.get(String(m.sid))
       if (!u) return ws.send('{"t":"yok"}', () => ws.close())
-      if (m.pr !== 6) return ws.send('{"t":"yok","n":"Oyun yenilendi."}', () => ws.close())
+      if (m.pr !== 7) return ws.send('{"t":"yok","n":"Oyun yenilendi."}', () => ws.close())
       clearTimeout(late)
       const back = u.was
       if (u.ws && u.ws !== ws) u.ws.terminate()
       user = u; u.ws = ws; u.seen = t; u.was = true
       freeAll(u); u.awake = false
-      ws.send(JSON.stringify({ t: 'selam', pr: 6, w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
+      ws.send(JSON.stringify({ t: 'selam', pr: 7, w: world(), id: u.id, ad: u.name, kisiler: [...users.values()].filter((v) => v !== u && online(v)).map((v) => ({ id: v.id, ad: v.name })) }))
       others(u, { t: 'geldi', id: u.id, ad: u.name })
       const p = partyOf(u.key)
       if (p) { p.uyeler.find((v) => v.key === u.key).gitti = 0; pushParty(p) } else tell(u, { t: 'parti', p: null })

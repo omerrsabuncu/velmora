@@ -5,7 +5,7 @@ const stub=spawn.find(o=>o.species==='ram')
 const near=(x,y=0,active=false)=>{let q=monster({...stub,x:G.x+x,y:G.y+y},monsters.length);q.active=active;q.maxhp=q.hp=100000;monsters.push(q);return q}
 function setup(){
  resetState(fresh())
- G.level=35;G.points=112;G.main=3
+ G.level=TOPLEVEL;G.points=statBudget(TOPLEVEL);G.main=3
  updateStats();G.hp=st.hp;G.mp=st.mp
  enter(2,areas[2].x,areas[2].y,true);now+=10
  monsters=[];st.crit=0

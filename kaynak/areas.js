@@ -16,7 +16,7 @@ const areas = PIN.map(([x, y, name, sub, desc], i) => ({
   name,
   sub,
   desc,
-  low: [0, 1, 3, 5, 8, 11, 15, 19, 23, 27, 31, 28][TIER[i]],
+  low: [0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 20][TIER[i]],
 }))
 const citizens = sites
   .filter(([t]) => t >= 18 && t < 22)
@@ -40,17 +40,17 @@ const spawn = CAMPS.flatMap((rows, z) =>
     spots.map(([x, y]) => ({ species: sort, level, x, y, zone: z, camp: z * 10 + n, pack: { parti: 2 }[kind] || 0, elite: kind === 'elit' })),
   ),
 )
-for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 22 : 35, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
+for (const z of [4, 10]) spawn.push({ species: z === 4 ? 'alpha' : 'emperor', level: z === 4 ? 14 : 20, x: PIN[z][0], y: PIN[z][1] - 239, zone: z, camp: z * 10 + 9, pack: 0, elite: false })
 // Lanetli Çöl bekçileri. Sıraları (anahtarları) değişmesin diye listenin sonuna eklenir. [tür, seviye, yerler]
 const GUARDS = [
-  ['warden', 28, [[10460, 10050], [10760, 9880], [10740, 10260]]],
-  ['fury', 30, [[10560, 11160], [10890, 11330], [10850, 10970]]],
-  ['warden', 32, [[11890, 9870], [12180, 9740], [12150, 10050]]],
-  ['fury', 34, [[12560, 11620], [12930, 11740], [12800, 11460]]],
-  ['wyrm', 35, [[12050, 10700]]],
-  ['wyrm', 35, [[14180, 11830]]],
-  ['warden', 31, [[13060, 9900], [13380, 9760], [13370, 10110]]],
-  ['fury', 32, [[11640, 11480], [11830, 11760], [12020, 11500]]],
+  ['warden', 20, [[10460, 10050], [10760, 9880], [10740, 10260]]],
+  ['fury', 20, [[10560, 11160], [10890, 11330], [10850, 10970]]],
+  ['warden', 20, [[11890, 9870], [12180, 9740], [12150, 10050]]],
+  ['fury', 20, [[12560, 11620], [12930, 11740], [12800, 11460]]],
+  ['wyrm', 20, [[12050, 10700]]],
+  ['wyrm', 20, [[14180, 11830]]],
+  ['warden', 20, [[13060, 9900], [13380, 9760], [13370, 10110]]],
+  ['fury', 20, [[11640, 11480], [11830, 11760], [12020, 11500]]],
 ]
 GUARDS.forEach(([species, level, spots], n) => spots.forEach(([x, y]) => spawn.push({ species, level, x, y, zone: 11, camp: 110 + n, pack: 0, elite: species === 'wyrm' })))
 // Zindanın kapısı. İçi yapılana kadar yalnız bilgi penceresi açar.

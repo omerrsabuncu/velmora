@@ -11,33 +11,26 @@ for(const s of [1,7,9,11])assert.equal(catalog.filter(a=>a[2]===s).length,4)
 assert(retired.every(a=>![...Object.values(fieldDrops),...Object.values(eliteDrops)].some(p=>p[a[0]])))
 console.log('72 items, 6 full sets, paper defence lower, retired items never drop')
 // Bölge eşlemesi: gerçek ganimet ve fiyat
-const prices=[1000,2000,3000,5000,9000,14000,20000,28000,38000,50000]
+const prices=[1000,2000,3000,4000,6000,8000,11000,14000,17000,21000]
 for(const [z,list] of habitats.entries())for(const [species] of list){
   const m={species,elite:false},seen=new Set()
   for(let n=0;n<400;n++)for(const e of [false,true])for(const o of lootFor({...m,elite:e&&!!eliteDrops[species]}))if(isMatter(o.id))seen.add(o.id)
   assert.deepEqual([...seen],['mat_'+min(z,10)]);assert.equal(priceFor('mat_'+min(z,10)),prices[TIER[min(z,10)]-1])
 }
 console.log('10 regions, normal, elite and boss give the same material')
-// Eski kayıt
-function v12(extra={}){
-  const s=fresh();s.version=12;for(const k of ['main','wlock'])delete s[k];s.branches=[0,0,0,0];s.talents=0
-  return Object.assign(s,{hides:{},page:0,aux:[],decks:Array.from({length:8},()=>Array(8).fill(null)),bar:[0,...Array(7).fill(null)]},extra)
+// Eski kayıt: 20 seviye düzeniyle karakter baştan başlar, ayarlar kalır, eski kayıt yerinde durur
+{
+  const s=fresh();s.version=14;s.level=35;s.xp=0;s.points=112;s.gold=777777;s.opts.volume=.31
+  const raw=JSON.stringify(s)
+  localStorage.data={[storeKey]:raw}
+  const a=loadSave();assert(valid(a));assert.equal(a.version,15);assert.equal(a.level,1);assert.equal(a.gold,fresh().gold);assert.equal(a.opts.volume,.31)
+  assert.equal(localStorage.data[storeKey],raw)
+  G=a;G.gold=4321;save();assert.equal(loadSave().gold,4321) // yeni kayıt ikinci kez sıfırlanmaz
 }
-let s=v12({hides:{spider:4,moth:3,mantis:2}}),raw=JSON.stringify(s)
-localStorage.data={'Velmora:slot:097':raw}
-let a=loadSave();assert(valid(a));assert.equal(a.bag.find(o=>o.id==='mat_3').n,9);assert.equal(9*priceFor('mat_3'),18000)
-G=a;save();G=loadSave();assert.equal(count('mat_3'),9);assert.equal(localStorage.data['Velmora:slot:097'],raw)
-s=v12({hides:{rat:2500,frost:5,eye:7},bag:Array.from({length:27},()=>({id:'branch',n:1})),bank:[{id:'dragon',n:1}],worn:[...fresh().worn],pin:null})
-s.level=35;s.xp=0;s.points=112;s.talents=0;s.branches=[0,20,25,20];s.decks[4]=[8,9,28,29,null,null,null,null];s.aux=[2];s.decks[2]=[15,16,32,9,null,null,null,null];s.bar=[0,1,2,3,4,8,null,null]
-s=JSON.parse(JSON.stringify(s));a=migrate(s);assert(valid(a))
-const all=id=>[...a.bag,...a.reserve].reduce((n,o)=>n+(o.id===id?o.n:0),0)
-assert.deepEqual(['mat_1','mat_8','mat_10'].map(all),[2500,5,7]);assert.equal(a.bag.length,28);assert.equal(a.bank[0].id,'dragon')
-assert.deepEqual(a.bar.slice(0,8),[0,1,2,3,4,null,null,null]);assert(a.bar.every(i=>i===null||!spells[i].page));assert.equal(a.main,0)
-resetState(a);enter(0,HOME.x,HOME.y,true);openPanel('bank',{});G.bag.length=0;actionDo('recover');assert(!G.reserve.length&&count('mat_1')===2500-999&&count('mat_8')===5)
-console.log('Old saves: totals kept, full bag waits in storage, original untouched, one-time')
+console.log('Old saves: one reset, settings kept, new saves stay')
 // Ana dal
 for(const main of [1,2,3]){
-  resetState(fresh());G.level=35;G.points=112;G.main=main;updateStats()
+  resetState(fresh());G.level=TOPLEVEL;G.points=statBudget(TOPLEVEL);G.main=main;updateStats()
   assert.deepEqual([7,14,21].map(i=>eligible(i)),[1,2,3].map(p=>p===main));assert.deepEqual([8,15,22].map(i=>eligible(i)),[1,2,3].map(p=>p===main))
   assert.equal(st.speed,main===2?10:0)
   assert.equal(castTime(22)<spells[22].cast,main===3)
@@ -66,9 +59,9 @@ console.log('Shops: one step, cancel, poor and full bag never charge')
     for(const id in pool){(where[id]??=new Set()).add(z);assert(items[id].grade<=regionGrade(z),id)}
     assert(Object.keys(pool).length<=7)
   }
-  for(const [id] of catalog)assert.equal(where[id]?.size,1,id)
+  for(const [id,,,g] of catalog)assert.equal(where[id]?.size??0,g===2?0:1,id)
   for(const [z,l] of habitats.entries())for(const [sp] of l)for(const e of [false,true])for(const [id] of extras(sp,e)){
-    if(TIER[z]<=4)assert.equal(id,'lowScroll');else if(TIER[z]<=7)assert.equal(id,'midScroll')
+    if(TIER[z]<=5&&sp!=='alpha')assert.equal(id,'lowScroll');else assert(['midScroll','bus','trina'].includes(id))
   }
   console.log('Regional loot: every piece has one home, grades follow region level')
 }

@@ -76,7 +76,7 @@ module.exports = function ({ bog, roadAt, W, H, townDist, wet, sites, baseZone, 
   for (let v = 3700; v < 6700; v += 260) for (const s of [-1, 1]) { const u = river(v) + s * 205; if (zone(u, v) === 1 && roadGap(u, v) > 90 && rnd() < 0.6 && solid.every(([a, b, w]) => hypot(a - u, b - v) > w * 0.6)) objects.push([7, round(u), round(v), 85, 0, 0, 1, 'derekamis']) }
 
   // ---- 1) Savaş alanları: her bölgede 2 tekli, 1 zor tekli, 1 parti, 1 elit.
-  const LEVEL = [, [1, 2, 2, 2], [3, 4, 4, 4], [5, 6, 7, 7, 7], [8, 9, 10, 10, 10], [11, 13, 14, 14, 14], [15, 17, 18, 18, 18], [19, 21, 22, 22, 22], [23, 25, 26, 26, 26], [27, 29, 30, 30, 30], [31, 33, 35, 35, 35]]
+  const LEVEL = Array.from({ length: 11 }, (_, t) => [2 * t - 1, 2 * t - 1, 2 * t, 2 * t, 2 * t])
   const PARTY = [, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1], ELITE = [, , , 1, 2, 0, 1, 2, 0, 1, 2]
   const RX = 610, RY = 440, arenas = [], camps = [[]]
   // Çok daha kolay bir bölgeye yakınlık: 0 uzak, 1 dibinde. Zor yaratıklar kolay bölgenin sınırına kurulmaz.

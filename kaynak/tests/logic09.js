@@ -37,12 +37,14 @@ openPanel('branch')
 actionDo('branchPick:2')
 actionDo('branchYes')
 assert(G.main===2&&learnable(14)&&learnable(15)&&!learnable(16)&&!learnable(7)&&!learnable(8))
-for(let l=6;l<=35;l++){
+for(let l=6;l<=TOPLEVEL;l++){
  nextLevel()
  for(const i of chapters[2])assert.equal(learnable(i),spells[i].lvl<=l)
  assert(chapters[1].concat(chapters[3]).every(i=>!learnable(i)))
 }
-assert.equal(G.points,102)
+assert.equal(G.points,57)
+assert(G.level===20&&G.xp===0)
+xp(99999);assert(G.level===20&&G.xp===0)
 assert(G.bar.every((v,k)=>v===(k?null:0)))
 openPanel('skills')
 actionDo('leaf:2')
@@ -66,19 +68,21 @@ actionDo('branchYes')
 assert.equal(G.gold,9999-fee())
 assert(G.main===1&&learnable(13)&&!learnable(20)&&G.bar.every(i=>i===null))
 assert(valid(G))
-console.log('Level 1–35, single branch, spells by level, paid change, 23 slots ok')
+console.log('Level 1–20, single branch, spells by level, paid change, 23 slots ok')
 closePanel()
 assert.equal(catalog.length,52)
 assert.equal(retired.length,38)
 assert.equal(new Set(catalog.map(a=>relic(a[0]))).size,52)
 for(const [id,name,slot,g,species,art,req,bonus] of [...catalog,...retired]){
  const v=items[id],src=fieldDrops[species]
- assert(g>2 || Object.values(fieldDrops).some(pool=>pool[id]>0)||Object.values(eliteDrops).some(pool=>pool[id]>0),id)
+ if(g>=2)assert(![...Object.values(fieldDrops),...Object.values(eliteDrops)].some(p=>p[id]>0),id+' haritada düşmemeli')
+ else if(!retired.some(r=>r[0]===id))assert(Object.values(fieldDrops).some(pool=>pool[id]>0)||Object.values(eliteDrops).some(pool=>pool[id]>0),id)
  assert(gearTip(id).includes(name))
  assert(!gearTip(id).includes('undefined'))
  const tmp=fresh()
- tmp.level=35
- tmp.points=112
+ tmp.level=TOPLEVEL
+ tmp.points=statBudget(TOPLEVEL)
+ if(g>2)continue // kaldırılmış eski kademeler: düşmez, satılmaz, sıfırlamadan sonra kimsede yok
  if(req.length){
    const [a,b]=req[0]
    tmp.base[3]=a;tmp.base[4]=b
@@ -189,7 +193,7 @@ G.points=0
 G.worn[9]='gear63'
 assert(!meets(items.lens))
 assert(valid(G))
-const saved={...fresh(),level:25,points:82,pin:'lens'}
+const saved={...fresh(),level:20,points:67,pin:'lens'}
 assert(valid(saved))
 resetState(saved)
 openPanel('map')
